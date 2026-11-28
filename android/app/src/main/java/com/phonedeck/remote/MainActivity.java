@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -13,9 +14,12 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -59,59 +63,12 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
 
-    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        webView = new WebView(this);
-        webView.setBackgroundColor(BG_COLOR);
-        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        webView.setOnLongClickListener(v -> true);
-        webView.setLongClickable(false);
-        webView.setHapticFeedbackEnabled(false);
-        setContentView(webView);
-
         setupSystemBars();
-
-        WebSettings s = webView.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(true);
-        s.setAllowUniversalAccessFromFileURLs(true);
-        s.setAllowFileAccessFromFileURLs(true);
-        s.setMediaPlaybackRequiresUserGesture(false);
-        s.setTextZoom(100);
-        s.setSupportZoom(false);
-        s.setBuiltInZoomControls(false);
-        s.setDisplayZoomControls(false);
-
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
-
-        webView.setWebChromeClient(new WebChromeClient());
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
-                String scheme = uri.getScheme();
-                if ("file".equalsIgnoreCase(scheme)) {
-                    return false;
-                }
-                if (LINK_SCHEME.equalsIgnoreCase(scheme)) {
-                    sendLinkToPage(uri.toString());
-                    return true;
-                }
-                openExternalUrl(uri.toString());
-                return true;
-            }
-
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                pageLoaded = true;
-            }
-        });
-
-        webView.addJavascriptInterface(new NativeBridge(), "PhoneDeckNative");
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -134,7 +91,91 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        webView.loadUrl(START_URL);
+        createWebView();
+    }
+
+    /** Creates and configures the WebView, puts it on screen and loads the page. */
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    private void createWebView() {
+        pageLoaded = false;
+
+        WebView wv = new WebView(this);
+        wv.setBackgroundColor(BG_COLOR);
+        wv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        wv.setOnLongClickListener(v -> true);
+        wv.setLongClickable(false);
+        wv.setHapticFeedbackEnabled(false);
+
+        WebSettings s = wv.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setAllowUniversalAccessFromFileURLs(true);
+        s.setAllowFileAccessFromFileURLs(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setTextZoom(100);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
+
+        wv.setWebChromeClient(new WebChromeClient());
+        wv.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                String scheme = uri.getScheme();
+                if ("file".equalsIgnoreCase(scheme)) {
+                    return false;
+                }
+                if (LINK_SCHEME.equalsIgnoreCase(scheme)) {
+                    sendLinkToPage(uri.toString());
+                    return true;
+                }
+                openExternalUrl(uri.toString());
+                return true;
+            }
+
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                if (view == webView) {
+                    pageLoaded = false;
+                }
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                // Readiness is signalled by the page itself via PhoneDeckNative.ready().
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                recoverFromRenderProcessGone(view);
+                return true;
+            }
+        });
+
+        wv.addJavascriptInterface(new NativeBridge(), "PhoneDeckNative");
+
+        webView = wv;
+        setContentView(wv);
+        wv.loadUrl(START_URL);
+    }
+
+    /** The renderer crashed or was killed: drop the dead WebView and start over with a fresh one. */
+    private void recoverFromRenderProcessGone(WebView dead) {
+        boolean current = dead == webView;
+        ViewParent parent = dead.getParent();
+        if (parent instanceof ViewGroup) {
+            ((ViewGroup) parent).removeView(dead);
+        }
+        dead.destroy();
+        if (current) {
+            webView = null;
+            pageLoaded = false;
+            if (!isFinishing() && !isDestroyed()) {
+                createWebView();
+            }
+        }
     }
 
     private void setupSystemBars() {
@@ -157,11 +198,33 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        if (webView != null) {
+            webView.onPause();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) {
+            webView.onResume();
+        }
+    }
+
+    @Override
     protected void onDestroy() {
         if (webView != null) {
-            webView.removeJavascriptInterface("PhoneDeckNative");
-            webView.destroy();
+            WebView wv = webView;
             webView = null;
+            pageLoaded = false;
+            wv.removeJavascriptInterface("PhoneDeckNative");
+            ViewParent parent = wv.getParent();
+            if (parent instanceof ViewGroup) {
+                ((ViewGroup) parent).removeView(wv);
+            }
+            wv.destroy();
         }
         super.onDestroy();
     }
@@ -175,7 +238,10 @@ public class MainActivity extends AppCompatActivity {
         return data.toString();
     }
 
-    /** Running app: hand the link to the page; page not ready yet: keep it for takePendingLink(). */
+    /**
+     * Page ready (it called PhoneDeckNative.ready()): hand the link over now.
+     * Otherwise keep it: the page takes it via takePendingLink(), or ready() delivers it.
+     */
     private void sendLinkToPage(String link) {
         if (pageLoaded) {
             callJs("window.PhoneDeckApp && window.PhoneDeckApp.onLink(" + jsString(link) + ")");
@@ -319,6 +385,23 @@ public class MainActivity extends AppCompatActivity {
                 pendingLink = null;
                 return link == null ? "" : link;
             }
+        }
+
+        /** The page calls this once its script has initialized (after takePendingLink()). */
+        @JavascriptInterface
+        public void ready() {
+            runOnUiThread(() -> {
+                if (webView == null) return;
+                pageLoaded = true;
+                String link;
+                synchronized (linkLock) {
+                    link = pendingLink;
+                    pendingLink = null;
+                }
+                if (link != null) {
+                    callJs("window.PhoneDeckApp && window.PhoneDeckApp.onLink(" + jsString(link) + ")");
+                }
+            });
         }
 
         @JavascriptInterface

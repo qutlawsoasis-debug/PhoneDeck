@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#121517">
+<meta name="theme-color" content="#111416">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PhoneDeck">
@@ -11,186 +11,228 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600&display=swap">
 <title>PhoneDeck</title>
 <style>
-  @font-face { font-family:"Onest"; src:url(fonts/onest-cyrillic-wght-normal.woff2) format("woff2"); font-weight:100 900; font-display:swap;
-               unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
-  @font-face { font-family:"Onest"; src:url(fonts/onest-latin-wght-normal.woff2) format("woff2"); font-weight:100 900; font-display:swap;
-               unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  /* Шрифты: свои файлы (кладёт сборка) → Google Fonts → системный */
+  @font-face { font-family:"PD Onest"; src:url(fonts/onest-cyrillic-wght-normal.woff2) format("woff2"); font-weight:100 900; font-display:swap; unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+  @font-face { font-family:"PD Onest"; src:url(fonts/onest-latin-wght-normal.woff2) format("woff2"); font-weight:100 900; font-display:swap; unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF; }
+  @font-face { font-family:"PD Unbounded"; src:url(fonts/unbounded-cyrillic-wght-normal.woff2) format("woff2"); font-weight:200 900; font-display:swap; unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+  @font-face { font-family:"PD Unbounded"; src:url(fonts/unbounded-latin-wght-normal.woff2) format("woff2"); font-weight:200 900; font-display:swap; unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF; }
 
   :root {
-    --body:#121517; --plate:#181c1f; --rubber:#22272b; --rubber-hi:#2b3136; --well:#0c0e10;
-    --ink:#e9ece9; --ink-2:#b4bbbf; --ink-3:#7d868c; --line:#2a3035;
-    --amber:#ffb547; --coral:#ff6b5b; --ok:#4fe0a6;
-    --r-pad:18px; --r-ctl:14px;
-    --font:"Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --ease-out:cubic-bezier(.2,.8,.2,1);
+    --body:#111416; --surface:#171b1e; --well:#0b0d0f;
+    --rubber-top:#262b30; --rubber-bot:#1d2125;
+    --ink:#eceeeb; --ink-2:#aab2b7; --ink-3:#6f787e; --line:#23292e;
+    --amber:#ffb547; --coral:#ff6b5b; --mint:#4fe0a6;
+    --sans:"PD Onest","Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --display:"PD Unbounded","Unbounded","PD Onest","Onest",system-ui,sans-serif;
+    /* шкала 12 / 13 / 15 / 17 / 21 / 28, ритм 4px */
+    --t-xs:12px; --t-sm:13px; --t-md:15px; --t-lg:17px; --t-xl:21px; --t-2xl:28px;
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+    --ease:cubic-bezier(.2,.8,.2,1);
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; background:var(--body); color:var(--ink); font-family:var(--font); font-size:15px; line-height:1.45;
-              -webkit-font-smoothing:antialiased; overscroll-behavior:none; font-feature-settings:"tnum" 0; }
+  html,body { margin:0; background:var(--body); color:var(--ink); font-family:var(--sans); font-size:var(--t-md); line-height:1.45;
+              -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; overscroll-behavior:none; }
   body { min-height:100dvh; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
-  button { font:inherit; color:inherit; border:0; background:none; padding:0; cursor:pointer; }
+  button { font:inherit; color:inherit; border:0; background:none; padding:0; cursor:pointer; text-align:inherit; }
   input { font:inherit; color:inherit; user-select:text; -webkit-user-select:text; }
-  svg.i { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; flex:none; }
-  :focus-visible { outline:2px solid var(--amber); outline-offset:2px; }
+  svg.i { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; flex:none; display:block; }
+  .num { font-variant-numeric:tabular-nums; }
+  :focus-visible { outline:2px solid var(--amber); outline-offset:3px; }
   [hidden] { display:none !important; }
 
-  /* ---------- экран подключения ---------- */
-  .connect { min-height:100dvh; display:flex; flex-direction:column; padding:calc(env(safe-area-inset-top) + 48px) 24px calc(env(safe-area-inset-bottom) + 28px); }
-  .mark { width:64px; height:64px; display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:36px; }
-  .mark i { border-radius:9px; background:var(--rubber-hi); }
-  .mark i:nth-child(2) { background:var(--amber); box-shadow:0 0 22px #ffb54766; animation:blink 2.4s var(--ease-out) infinite; }
-  @keyframes blink { 0%,100% { opacity:1; } 50% { opacity:.55; } }
-  .connect h1 { font-size:30px; line-height:1.12; font-weight:650; letter-spacing:-.02em; margin:0 0 12px; max-width:14ch; }
-  .connect p { color:var(--ink-2); margin:0 0 28px; max-width:34ch; }
-  .connect .grow { flex:1; }
-  .primary { width:100%; height:56px; border-radius:var(--r-ctl); background:var(--amber); color:#241600; font-weight:650; font-size:16px;
-             display:flex; align-items:center; justify-content:center; gap:10px; transition:transform .12s var(--ease-out), filter .12s; }
-  .primary:active { transform:scale(.97); filter:brightness(.92); }
-  .primary:disabled { opacity:.6; }
-  .ghost { width:100%; height:52px; border-radius:var(--r-ctl); color:var(--ink-2); margin-top:8px; font-weight:500; }
-  .ghost:active { background:var(--plate); }
-  .field { display:block; margin-bottom:16px; }
-  .field span { display:block; font-size:13px; color:var(--ink-3); margin-bottom:6px; }
-  .field input { width:100%; height:52px; border-radius:var(--r-ctl); border:1px solid var(--line); background:var(--well); padding:0 16px; font-size:17px; outline:none;
-                 font-feature-settings:"tnum" 1; transition:border-color .15s; }
+  /* ================= подключение ================= */
+  .connect { min-height:100dvh; display:flex; flex-direction:column; max-width:480px; margin:0 auto;
+             padding:calc(env(safe-area-inset-top) + var(--s6)) var(--s5) calc(env(safe-area-inset-bottom) + var(--s5)); }
+  .brand { display:flex; align-items:center; gap:10px; font-family:var(--display); font-weight:600; font-size:var(--t-lg); letter-spacing:-.01em; line-height:1; }
+  .mark { width:22px; height:22px; display:grid; grid-template-columns:1fr 1fr; gap:2px; flex:none; }
+  .mark i { border-radius:4px; background:#3a4147; }
+  .mark i:nth-child(2) { background:var(--amber); }
+  .connect .brand { margin-bottom:var(--s7); }
+  .connect h1 { font-family:var(--display); font-weight:600; font-size:var(--t-2xl); line-height:1.12; letter-spacing:-.02em; margin:0 0 var(--s5); max-width:13ch; text-wrap:balance; }
+  .lead { color:var(--ink-2); line-height:1.5; margin:0 0 var(--s5); max-width:34ch; }
+  .steps { list-style:none; margin:0; padding:0; counter-reset:st; }
+  .steps li { counter-increment:st; display:grid; grid-template-columns:28px 1fr; gap:var(--s3); padding:14px 0; border-top:1px solid var(--line); color:var(--ink-2); line-height:1.4; }
+  .steps li:last-child { border-bottom:1px solid var(--line); }
+  .steps li::before { content:counter(st); font-family:var(--display); font-weight:500; font-size:var(--t-sm); color:var(--amber); padding-top:2px; }
+  .steps b { color:var(--ink); font-weight:550; }
+  .grow { flex:1; min-height:var(--s5); }
+  .btn-primary { width:100%; height:56px; border-radius:14px; background:var(--amber); color:#261800; font-weight:650;
+                 display:flex; align-items:center; justify-content:center; gap:10px; transition:transform .12s var(--ease), filter .12s; }
+  .btn-primary:active { transform:scale(.98); filter:brightness(.92); }
+  .btn-primary:disabled { opacity:.55; }
+  .btn-quiet { width:100%; height:48px; border-radius:14px; color:var(--ink-2); margin-top:var(--s2); font-weight:500; text-align:center; }
+  .btn-quiet:active { background:var(--surface); }
+  .field { display:block; margin-bottom:var(--s4); }
+  .field > span { display:block; font-size:var(--t-sm); color:var(--ink-2); margin-bottom:6px; font-weight:500; }
+  .field input { width:100%; height:52px; border-radius:12px; border:1px solid var(--line); background:var(--well); padding:0 var(--s4);
+                 font-size:var(--t-lg); outline:none; font-variant-numeric:tabular-nums; letter-spacing:.02em; transition:border-color .15s; }
   .field input:focus { border-color:var(--amber); }
-  .err { color:var(--coral); font-size:14px; margin:-4px 0 16px; min-height:1.45em; }
+  .field input::placeholder { color:var(--ink-3); letter-spacing:0; }
+  .err { color:var(--coral); font-size:var(--t-sm); line-height:1.4; margin:0 0 var(--s3); }
+  .err:empty { display:none; }
 
-  /* ---------- пульт ---------- */
-  .deck { padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 116px); max-width:720px; margin:0 auto; }
-  .top { display:flex; align-items:center; gap:10px; height:44px; margin-bottom:10px; }
-  .led { width:8px; height:8px; border-radius:50%; background:var(--ink-3); transition:background .3s, box-shadow .3s; flex:none; }
-  .led.on { background:var(--ok); box-shadow:0 0 10px #4fe0a699; }
-  .led.wait { background:var(--amber); animation:blink 1s infinite; }
+  /* ================= пульт ================= */
+  .deck { max-width:720px; margin:0 auto; padding:calc(env(safe-area-inset-top) + var(--s2)) var(--s4) calc(env(safe-area-inset-bottom) + 132px); }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:var(--s3); height:52px; margin-bottom:var(--s3); }
+  .chip { display:flex; align-items:center; gap:8px; height:36px; padding:0 10px 0 12px; border-radius:18px; background:var(--surface);
+          font-size:var(--t-sm); font-weight:500; color:var(--ink-2); max-width:62%; transition:background .2s; }
+  .chip:active { background:var(--rubber-top); }
+  .chip .nm { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chip svg.i { width:16px; height:16px; color:var(--ink-3); }
+  .led { width:7px; height:7px; border-radius:50%; background:var(--ink-3); flex:none; transition:background .3s, box-shadow .3s; }
+  .led.on { background:var(--mint); box-shadow:0 0 8px #4fe0a6aa; }
+  .led.wait { background:var(--amber); animation:breathe 1.2s ease-in-out infinite; }
   .led.off { background:var(--coral); }
-  .host { font-weight:600; font-size:16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .host small { display:block; font-weight:400; font-size:12px; color:var(--ink-3); margin-top:-2px; }
-  .icon-btn { width:44px; height:44px; border-radius:12px; display:grid; place-items:center; color:var(--ink-2); margin-left:auto; flex:none; }
-  .icon-btn:active { background:var(--plate); }
+  @keyframes breathe { 50% { opacity:.35; } }
+  .notice { display:flex; gap:var(--s3); align-items:flex-start; background:var(--surface); border-radius:14px; padding:var(--s3) var(--s4); margin-bottom:var(--s4);
+            color:var(--ink-2); font-size:var(--t-sm); line-height:1.45; }
+  .notice .led { margin-top:6px; }
 
-  .pads { display:grid; gap:10px; --cols:4; grid-template-columns:repeat(var(--cols), 1fr); }
-  .pad { --c:#f2f2ee; position:relative; aspect-ratio:1; border-radius:var(--r-pad); background:var(--rubber); color:var(--ink-2);
-         display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:6px; overflow:hidden;
-         box-shadow:inset 0 1px 0 #ffffff0d, inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, transparent), 0 2px 0 #00000059;
-         transition:background .42s ease-out, box-shadow .42s ease-out, transform .18s var(--ease-out), color .42s; touch-action:manipulation; }
-  .pad svg.i { width:28px; height:28px; color:var(--c); transition:color .42s, transform .18s var(--ease-out); }
-  .pad .em { font-size:28px; line-height:1; }
-  .pad .lb { font-size:12.5px; font-weight:500; line-height:1.15; text-align:center; max-width:100%; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; word-break:break-word; }
-  .pad.lit { background:color-mix(in srgb, var(--c) 26%, var(--rubber)); color:#fff; transition-duration:.04s;
-             box-shadow:inset 0 0 0 1.5px var(--c), inset 0 0 24px color-mix(in srgb, var(--c) 45%, transparent), 0 0 30px color-mix(in srgb, var(--c) 40%, transparent), 0 1px 0 #00000059; }
-  .pad.lit svg.i { color:#fff; }
-  .pad.down { transform:scale(.94) translateY(1px); }
+  /* пэд — резиновая кнопка со светодиодом */
+  .pads { display:grid; gap:10px; --cols:4; grid-template-columns:repeat(var(--cols), minmax(0,1fr)); }
+  .pad { --c:#f2f2ee; position:relative; aspect-ratio:1; border-radius:16px; padding:11px 9px 10px 10px; overflow:hidden;
+         display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start;
+         background:linear-gradient(180deg, var(--rubber-top), var(--rubber-bot)); color:var(--ink);
+         box-shadow:inset 0 1px 0 #ffffff12, inset 0 0 0 1px #ffffff06, 0 3px 0 #05070899, 0 4px 10px #0006;
+         transition:transform .16s var(--ease), box-shadow .45s ease-out, background .5s ease-out; touch-action:manipulation; }
+  .pad svg.i { width:26px; height:26px; color:var(--c); transition:color .4s, filter .4s; }
+  .pad .em { font-size:24px; line-height:1; }
+  .pad .lb { font-size:var(--t-sm); font-weight:550; line-height:1.18; max-width:100%;
+             display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:normal; overflow-wrap:normal; letter-spacing:-.005em; }
+  .pad::after { content:""; position:absolute; top:11px; right:11px; width:6px; height:6px; border-radius:50%;
+                background:var(--c); opacity:.3; transition:opacity .5s ease-out, box-shadow .5s ease-out; }
+  .pad.lit { transition-duration:.05s;
+             background:linear-gradient(180deg, color-mix(in srgb, var(--c) 30%, var(--rubber-top)), color-mix(in srgb, var(--c) 16%, var(--rubber-bot)));
+             box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--c) 70%, transparent), inset 0 0 22px color-mix(in srgb, var(--c) 35%, transparent),
+                        0 0 26px color-mix(in srgb, var(--c) 32%, transparent), 0 1px 0 #050708; }
+  .pad.lit::after { opacity:1; box-shadow:0 0 10px var(--c); transition-duration:.05s; }
+  .pad.lit svg.i { color:#fff; filter:drop-shadow(0 0 6px var(--c)); }
+  .pad.down { transform:translateY(2px) scale(.985); }
   .pad.bad { animation:nudge .32s; }
-  @keyframes nudge { 20% { transform:translateX(-5px); } 60% { transform:translateX(4px); } }
-  .pads-empty { grid-column:1/-1; color:var(--ink-3); padding:28px 4px; text-align:center; }
+  @keyframes nudge { 25% { transform:translateX(-4px); } 70% { transform:translateX(3px); } }
+  .pads.c3 .pad { padding:14px; } .pads.c3 .pad svg.i { width:30px; height:30px; } .pads.c3 .pad .lb { font-size:var(--t-md); }
+  .pads.c5 .pad { padding:9px; border-radius:14px; } .pads.c5 .pad svg.i { width:22px; height:22px; } .pads.c5 .pad .lb { font-size:var(--t-xs); }
+  .pads.c5 .pad::after { top:9px; right:9px; width:5px; height:5px; }
+  .empty { grid-column:1/-1; color:var(--ink-3); padding:var(--s6) var(--s2); text-align:center; line-height:1.5; }
 
-  .sounds-head { display:flex; align-items:baseline; gap:8px; margin:30px 4px 12px; }
-  .sounds-head h2 { font-size:19px; font-weight:650; letter-spacing:-.01em; margin:0; }
-  .sounds-head span { color:var(--ink-3); font-size:14px; font-feature-settings:"tnum" 1; }
-  .search { position:relative; margin-bottom:6px; }
-  .search svg.i { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--ink-3); width:20px; height:20px; pointer-events:none; }
-  .search input { width:100%; height:46px; border-radius:var(--r-ctl); border:1px solid transparent; background:var(--plate); padding:0 14px 0 42px; font-size:16px; outline:none; transition:border-color .15s; }
-  .search input:focus { border-color:var(--line); }
+  /* звуки */
+  .section-head { display:flex; align-items:baseline; justify-content:space-between; margin:var(--s6) 2px var(--s3); }
+  .section-head h2 { font-size:var(--t-xl); font-weight:650; letter-spacing:-.015em; line-height:1.15; margin:0; }
+  .section-head span { color:var(--ink-3); font-size:var(--t-sm); }
+  .search { position:relative; display:block; margin-bottom:var(--s2); }
+  .search svg.i { position:absolute; left:14px; top:50%; transform:translateY(-50%); width:18px; height:18px; color:var(--ink-3); pointer-events:none; }
+  .search input { width:100%; height:44px; border-radius:12px; border:1px solid transparent; background:var(--surface); padding:0 var(--s4) 0 40px;
+                  font-size:var(--t-md); outline:none; transition:border-color .15s, background .15s; -webkit-appearance:none; }
+  .search input:focus { border-color:var(--line); background:var(--well); }
   .search input::placeholder { color:var(--ink-3); }
   .list { list-style:none; margin:0; padding:0; }
-  .row { display:flex; align-items:center; gap:12px; width:100%; min-height:56px; padding:10px 12px; border-radius:12px; text-align:left; position:relative;
-         transition:background .3s ease-out; }
-  .row + .row::before { content:""; position:absolute; left:12px; right:12px; top:0; height:1px; background:var(--line); opacity:.6; }
-  .row:active { background:var(--plate); transition-duration:0s; }
-  .row .t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
-  .row .d { color:var(--ink-3); font-size:13px; font-feature-settings:"tnum" 1; }
-  .row.playing .t { color:var(--amber); }
-  .eq { display:none; gap:2px; align-items:flex-end; height:14px; width:14px; flex:none; }
-  .row.playing .eq { display:flex; }
-  .eq i { flex:1; background:var(--amber); border-radius:1px; animation:eq .9s ease-in-out infinite; }
-  .eq i:nth-child(2) { animation-delay:-.3s; } .eq i:nth-child(3) { animation-delay:-.6s; }
-  .row.paused .eq i { animation-play-state:paused; }
-  @keyframes eq { 0%,100% { height:30%; } 50% { height:100%; } }
-  .hint { color:var(--ink-3); padding:20px 12px; max-width:36ch; }
+  .row { position:relative; display:grid; grid-template-columns:1fr auto; align-items:center; gap:var(--s3); width:100%; min-height:54px;
+         padding:var(--s2) var(--s3) var(--s2) var(--s4); border-radius:12px; transition:background .25s ease-out; }
+  .list li + li .row::before { content:""; position:absolute; left:var(--s4); right:var(--s3); top:0; height:1px; background:var(--line); }
+  .row:active { background:var(--surface); transition-duration:0s; }
+  .row .t { line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
+  .row .d { color:var(--ink-3); font-size:var(--t-sm); }
+  .row.playing { background:linear-gradient(90deg, #ffb5471c, transparent 70%); }
+  .row.playing::after { content:""; position:absolute; left:0; top:12px; bottom:12px; width:3px; border-radius:2px; background:var(--amber); }
+  .row.playing .t { color:var(--amber); font-weight:550; }
+  .row.playing .d { color:var(--amber); opacity:.8; }
+  .hint { color:var(--ink-3); padding:var(--s5) var(--s4); line-height:1.5; max-width:36ch; }
 
-  /* ---------- транспорт ---------- */
-  .transport { position:fixed; left:0; right:0; bottom:0; padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);
-               background:linear-gradient(to top, var(--body) 72%, transparent); z-index:3; }
-  .tp { max-width:720px; margin:0 auto; display:flex; align-items:center; gap:8px; background:var(--well); border-radius:20px; padding:8px 8px 8px 16px;
-        box-shadow:inset 0 1px 0 #ffffff08, 0 0 0 1px #ffffff0a; }
-  .np { flex:1; min-width:0; }
-  .np .title { font-size:14px; font-weight:550; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:color .3s; }
-  .np .title.idle { color:var(--ink-3); font-weight:400; }
-  .np .meta { display:flex; align-items:center; gap:8px; margin-top:6px; }
-  .bar { flex:1; height:3px; border-radius:2px; background:#ffffff14; overflow:hidden; }
+  /* транспорт */
+  .transport { position:fixed; left:0; right:0; bottom:0; z-index:3; padding:var(--s4) var(--s3) calc(env(safe-area-inset-bottom) + var(--s3));
+               background:linear-gradient(to top, var(--body) 70%, #11141600); pointer-events:none; }
+  .tp { pointer-events:auto; max-width:720px; margin:0 auto; display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:var(--s2);
+        background:var(--well); border-radius:20px; padding:var(--s2) var(--s2) var(--s2) var(--s4); box-shadow:0 0 0 1px #ffffff0b, 0 10px 30px #000a; }
+  .np { min-width:0; }
+  .np .title { font-size:var(--t-sm); font-weight:600; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .np .title.idle { color:var(--ink-3); font-weight:500; }
+  .np .meta { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:var(--s2); margin-top:7px; font-size:var(--t-xs); color:var(--ink-3); }
+  .bar { height:3px; border-radius:2px; background:#ffffff12; overflow:hidden; }
   .bar i { display:block; height:100%; width:0; background:var(--amber); border-radius:2px; }
-  .time { font-size:12px; color:var(--ink-3); font-feature-settings:"tnum" 1; min-width:72px; text-align:right; }
-  .tbtn { width:52px; height:52px; border-radius:14px; display:grid; place-items:center; background:var(--rubber); flex:none; transition:transform .15s var(--ease-out), background .3s; }
-  .tbtn:active { transform:scale(.92); }
-  .tbtn.stop { background:color-mix(in srgb, var(--coral) 22%, var(--rubber)); color:#ffd8d3; }
-  .tbtn.stop.lit { background:var(--coral); color:#2a0700; transition-duration:.04s; }
+  .tbtn { width:52px; height:52px; border-radius:14px; display:grid; place-items:center; flex:none;
+          background:linear-gradient(180deg, var(--rubber-top), var(--rubber-bot)); box-shadow:inset 0 1px 0 #ffffff10, 0 2px 0 #050708;
+          transition:transform .14s var(--ease), background .35s, box-shadow .35s; }
+  .tbtn:active { transform:translateY(1px) scale(.96); }
+  .tbtn.stop { color:var(--coral); }
+  .tbtn.stop.lit { background:var(--coral); color:#2b0800; box-shadow:0 0 22px #ff6b5b66; transition-duration:.05s; }
 
-  /* ---------- шторка и тост ---------- */
-  .scrim { position:fixed; inset:0; background:#000a; opacity:0; pointer-events:none; transition:opacity .25s; z-index:5; }
+  /* шторка */
+  .scrim { position:fixed; inset:0; z-index:5; background:#000b; opacity:0; pointer-events:none; transition:opacity .25s; }
   .scrim.open { opacity:1; pointer-events:auto; }
-  .sheet { position:fixed; left:0; right:0; bottom:0; z-index:6; background:var(--plate); border-radius:24px 24px 0 0; padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);
-           transform:translateY(105%); transition:transform .32s var(--ease-out); max-width:720px; margin:0 auto; }
+  .sheet { position:fixed; left:0; right:0; bottom:0; z-index:6; max-width:560px; margin:0 auto; background:var(--surface);
+           border-radius:24px 24px 0 0; padding:var(--s3) var(--s5) calc(env(safe-area-inset-bottom) + var(--s5));
+           transform:translateY(105%); transition:transform .34s var(--ease); }
   .sheet.open { transform:none; }
-  .grab { width:40px; height:4px; border-radius:2px; background:var(--line); margin:0 auto 18px; }
-  .sheet h3 { font-size:20px; font-weight:650; margin:0 0 2px; letter-spacing:-.01em; }
-  .sheet .sub { color:var(--ink-3); margin:0 0 18px; font-size:14px; font-feature-settings:"tnum" 1; }
-  .toggle { display:flex; align-items:center; justify-content:space-between; min-height:54px; gap:12px; border-top:1px solid var(--line); }
-  .toggle span small { display:block; color:var(--ink-3); font-size:13px; }
-  .sw { width:48px; height:28px; border-radius:14px; background:var(--rubber-hi); position:relative; transition:background .2s; flex:none; }
-  .sw::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:var(--ink-2); transition:transform .22s var(--ease-out), background .2s; }
+  .grab { width:36px; height:4px; border-radius:2px; background:#ffffff1f; margin:0 auto var(--s5); }
+  .sheet h3 { font-size:var(--t-xl); font-weight:650; letter-spacing:-.015em; line-height:1.2; margin:0; display:flex; align-items:center; gap:10px; }
+  .sheet .addr { color:var(--ink-3); font-size:var(--t-sm); margin:var(--s1) 0 var(--s5); }
+  .opt { display:flex; align-items:center; justify-content:space-between; gap:var(--s4); min-height:60px; border-top:1px solid var(--line); width:100%; }
+  .opt .tx { line-height:1.3; }
+  .opt .tx small { display:block; color:var(--ink-3); font-size:var(--t-sm); margin-top:2px; }
+  .sw { width:46px; height:28px; border-radius:14px; background:#2c3238; position:relative; transition:background .2s; flex:none; }
+  .sw::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:var(--ink-2); transition:transform .22s var(--ease), background .2s; }
   .sw[aria-checked="true"] { background:var(--amber); }
-  .sw[aria-checked="true"]::after { transform:translateX(20px); background:#241600; }
-  .danger { color:var(--coral); }
-  .sheet .ver { color:var(--ink-3); font-size:12px; margin-top:14px; text-align:center; }
+  .sw[aria-checked="true"]::after { transform:translateX(18px); background:#261800; }
+  .opt.danger { color:var(--coral); font-weight:500; }
+  .ver { color:var(--ink-3); font-size:var(--t-xs); margin:var(--s5) 0 0; text-align:center; }
 
-  .toast { position:fixed; left:16px; right:16px; bottom:calc(env(safe-area-inset-bottom) + 104px); z-index:7; display:flex; justify-content:center; pointer-events:none; }
-  .toast div { background:#2b3136; color:var(--ink); padding:11px 16px; border-radius:12px; font-size:14px; max-width:420px; box-shadow:0 8px 24px #0008;
-               opacity:0; transform:translateY(8px); transition:opacity .2s, transform .25s var(--ease-out); }
+  .toast { position:fixed; left:var(--s4); right:var(--s4); bottom:calc(env(safe-area-inset-bottom) + 108px); z-index:7; display:flex; justify-content:center; pointer-events:none; }
+  .toast div { max-width:420px; background:#2a3035; color:var(--ink); font-size:var(--t-sm); line-height:1.4; padding:11px 16px; border-radius:12px; box-shadow:0 10px 30px #0009;
+               opacity:0; transform:translateY(8px); transition:opacity .2s, transform .25s var(--ease); }
   .toast.show div { opacity:1; transform:none; }
 
   @media (min-width:560px) { .pads { gap:12px; } }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
-  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
 </style>
 </head>
 <body>
 
-<!-- Подключение (приложение или браузер без ключа) -->
+<!-- ============ подключение ============ -->
 <section class="connect" id="connect" hidden>
-  <div class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>PhoneDeck</div>
+
   <div id="connIntro">
     <h1>Подключи пульт к&nbsp;компьютеру</h1>
-    <p id="connText">Запусти PhoneDeck на&nbsp;ПК, открой его окно и&nbsp;отсканируй QR-код. Телефон и&nbsp;компьютер должны быть в&nbsp;одной сети Wi‑Fi.</p>
+    <ol class="steps">
+      <li><span>Запусти <b>PhoneDeck</b> на&nbsp;компьютере</span></li>
+      <li><span>Подключи телефон к&nbsp;той&nbsp;же сети Wi‑Fi, что и&nbsp;компьютер</span></li>
+      <li><span id="stepScan">Нажми «Сканировать QR-код» и&nbsp;наведи камеру на&nbsp;код в&nbsp;окне PhoneDeck</span></li>
+    </ol>
   </div>
+
   <form id="manual" hidden autocomplete="off">
     <h1>Адрес компьютера</h1>
-    <p>Адрес и&nbsp;ключ написаны под QR-кодом в&nbsp;окне PhoneDeck на&nbsp;ПК.</p>
+    <p class="lead">Адрес и&nbsp;ключ написаны в&nbsp;окне PhoneDeck на&nbsp;вкладке «Подключение», рядом с&nbsp;QR-кодом.</p>
     <label class="field"><span>Адрес</span><input id="mHost" inputmode="decimal" placeholder="192.168.1.20" required></label>
     <label class="field"><span>Ключ</span><input id="mToken" placeholder="12 символов" autocapitalize="off" spellcheck="false" required></label>
-    <div class="err" id="mErr" role="alert"></div>
+    <p class="err" id="mErr" role="alert"></p>
   </form>
+
   <div class="grow"></div>
-  <div class="err" id="connErr" role="alert"></div>
-  <button class="primary" id="scanBtn"><svg class="i"><use href="#i-scan"/></svg>Сканировать QR-код</button>
-  <button class="primary" id="mSubmit" form="manual" type="submit" hidden>Подключить</button>
-  <button class="ghost" id="manualBtn">Ввести адрес вручную</button>
+  <p class="err" id="connErr" role="alert"></p>
+  <button class="btn-primary" id="scanBtn"><svg class="i"><use href="#i-scan"/></svg>Сканировать QR-код</button>
+  <button class="btn-primary" id="mSubmit" form="manual" type="submit" hidden>Подключить</button>
+  <button class="btn-quiet" id="manualBtn">Ввести адрес вручную</button>
 </section>
 
-<!-- Пульт -->
+<!-- ============ пульт ============ -->
 <main class="deck" id="deck" hidden>
-  <div class="top">
-    <span class="led wait" id="led"></span>
-    <div class="host" id="host">Подключаюсь…</div>
-    <button class="icon-btn" id="menuBtn" aria-label="Настройки пульта"><svg class="i"><use href="#i-sliders"/></svg></button>
-  </div>
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>PhoneDeck</div>
+    <button class="chip" id="chip" aria-label="Подключение и настройки пульта">
+      <span class="led wait" id="led"></span><span class="nm" id="chipName">Подключаюсь</span><svg class="i"><use href="#i-chevron"/></svg>
+    </button>
+  </header>
+
+  <div class="notice" id="notice" hidden><span class="led" id="noticeLed"></span><span id="noticeText"></span></div>
 
   <div class="pads" id="pads"></div>
 
   <section id="soundsBox">
-    <div class="sounds-head"><h2>Звуки</h2><span id="count"></span></div>
+    <div class="section-head"><h2>Звуки</h2><span class="num" id="count"></span></div>
     <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Найти звук" autocomplete="off" enterkeyhint="search"></label>
     <ul class="list" id="list"></ul>
   </section>
@@ -199,23 +241,24 @@
 <div class="transport" id="transport" hidden>
   <div class="tp">
     <div class="np">
-      <div class="title idle" id="npTitle">Тишина</div>
-      <div class="meta"><div class="bar"><i id="npBar"></i></div><span class="time" id="npTime">—</span></div>
+      <div class="title idle" id="npTitle">Ничего не играет</div>
+      <div class="meta num"><span id="npPos">0:00</span><div class="bar"><i id="npBar"></i></div><span id="npDur">0:00</span></div>
     </div>
     <button class="tbtn" id="pauseBtn" aria-label="Пауза"><svg class="i"><use href="#i-pause" id="pauseUse"/></svg></button>
     <button class="tbtn stop" id="stopBtn" aria-label="Остановить звук"><svg class="i"><use href="#i-stop"/></svg></button>
   </div>
 </div>
 
+<!-- ============ шторка ============ -->
 <div class="scrim" id="scrim"></div>
-<aside class="sheet" id="sheet" aria-hidden="true">
+<aside class="sheet" id="sheet" aria-hidden="true" aria-label="Настройки пульта">
   <div class="grab"></div>
-  <h3 id="shName">Компьютер</h3>
-  <p class="sub" id="shAddr"></p>
-  <div class="toggle"><span>Не гасить экран<small>Пока пульт открыт</small></span><button class="sw" id="swAwake" role="switch" aria-checked="true" aria-label="Не гасить экран"></button></div>
-  <div class="toggle"><span>Вибрация при нажатии</span><button class="sw" id="swHaptic" role="switch" aria-checked="true" aria-label="Вибрация"></button></div>
-  <div class="toggle" id="rowForget"><span class="danger">Отключить этот компьютер</span><button class="icon-btn" id="forgetBtn" aria-label="Отключить" style="margin:0"><svg class="i danger"><use href="#i-x"/></svg></button></div>
-  <div class="ver" id="ver"></div>
+  <h3><span class="led" id="shLed"></span><span id="shName">Компьютер</span></h3>
+  <p class="addr num" id="shAddr"></p>
+  <button class="opt" id="optAwake"><span class="tx">Не гасить экран<small>Пока пульт открыт</small></span><span class="sw" id="swAwake" role="switch" aria-checked="true"></span></button>
+  <button class="opt" id="optHaptic"><span class="tx">Вибрация при нажатии</span><span class="sw" id="swHaptic" role="switch" aria-checked="true"></span></button>
+  <button class="opt danger" id="forgetBtn"><span class="tx">Отключить этот компьютер</span><svg class="i"><use href="#i-x"/></svg></button>
+  <p class="ver" id="ver"></p>
 </aside>
 
 <div class="toast" id="toast" aria-live="polite"><div id="toastText"></div></div>
@@ -250,9 +293,9 @@
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
     <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
-    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
     <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   </defs>
 </svg>
@@ -271,11 +314,11 @@ const store = {
 };
 
 // ---------- подключение ----------
-// conn = { base: 'http://192.168.1.5:8777' | '' (та же страница), token }
+// conn = { base: 'http://192.168.1.5:8777' или '' (та же страница), token, name }
 let conn = null;
 function initConn() {
-  const qs = new URLSearchParams(location.search);
   if (!NATIVE) {
+    const qs = new URLSearchParams(location.search);
     if (qs.get('t')) { store.set('token', qs.get('t')); history.replaceState(null, '', location.pathname); }
     const t = store.get('token', '');
     conn = t ? { base: '', token: t } : null;
@@ -284,16 +327,24 @@ function initConn() {
   }
 }
 
-// Понимает и ссылку для приложения (phonedeck://pair?h=…&t=…), и ссылку для браузера (http://ip:8777/?t=…)
+// Пульт ходит только к компьютерам домашней сети: частные IPv4 и имена .local
+function isPrivateHost(h) {
+  const host = h.replace(/:\d+$/, '');
+  if (/\.local$/i.test(host)) return true;
+  const m = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!m) return false;
+  const [a, b] = [+m[1], +m[2]];
+  return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254);
+}
+// Понимает ссылку для приложения (phonedeck://pair?h=…&t=…) и ссылку для браузера (http://ip:8777/?t=…)
 function parsePairing(text) {
   if (!text) return null;
   try {
-    const u = new URL(text.trim());
-    if (u.protocol === 'phonedeck:') {
-      const h = u.searchParams.get('h'), t = u.searchParams.get('t');
-      if (h && t) return { base: 'http://' + h, token: t };
-    }
-    if (u.protocol === 'http:' && u.searchParams.get('t')) return { base: u.origin, token: u.searchParams.get('t') };
+    const u = new URL(String(text).trim());
+    let h = null, t = u.searchParams.get('t');
+    if (u.protocol === 'phonedeck:') h = u.searchParams.get('h');
+    else if (u.protocol === 'http:') h = u.host;
+    if (h && t && /^[\w.-]+:\d{1,5}$/.test(h) && isPrivateHost(h)) return { base: 'http://' + h, token: t };
   } catch {}
   return null;
 }
@@ -312,7 +363,7 @@ async function api(path, body, c = conn, timeout = 4000) {
     return d;
   } catch (e) {
     if (e.name === 'AbortError' || e instanceof TypeError) {
-      const n = new Error('Компьютер не отвечает. Проверь, что PhoneDeck запущен и телефон в той же сети Wi‑Fi'); n.status = 0; throw n;
+      const n = new Error('Компьютер не отвечает. Проверь, что PhoneDeck запущен, а телефон в той же сети Wi‑Fi'); n.status = 0; throw n;
     }
     throw e;
   } finally { clearTimeout(timer); }
@@ -323,12 +374,12 @@ const prefs = { awake: store.get('awake', true), haptic: store.get('haptic', tru
 function haptic(kind = 'tap') {
   if (!prefs.haptic) return;
   if (NATIVE) { try { NATIVE.haptic(kind); } catch {} return; }
-  try { navigator.vibrate && navigator.vibrate(kind === 'error' ? [30, 40, 30] : kind === 'heavy' ? 24 : 10); } catch {}
+  try { navigator.vibrate && navigator.vibrate(kind === 'error' ? [30, 40, 30] : kind === 'heavy' ? 22 : 9); } catch {}
 }
 let toastT;
 function toast(msg) {
   $('toastText').textContent = msg; $('toast').classList.add('show');
-  clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('show'), 2600);
+  clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('show'), 2800);
 }
 let wakeLock = null;
 async function applyAwake() {
@@ -339,30 +390,33 @@ async function applyAwake() {
   } catch {}
 }
 const fmt = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-function iconMarkup(icon) {
-  if (/^[a-z-]+$/.test(icon || '') && document.getElementById('i-' + icon)) return `<svg class="i"><use href="#i-${icon}"/></svg>`;
+function iconNode(icon) {
+  if (/^[a-z-]+$/.test(icon || '') && document.getElementById('i-' + icon)) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'i');
+    const use = document.createElementNS(ns, 'use'); use.setAttribute('href', '#i-' + icon); svg.appendChild(use);
+    return svg;
+  }
   const span = document.createElement('span'); span.className = 'em'; span.textContent = icon || '•';
-  return span.outerHTML;
+  return span;
 }
 
 // ---------- экраны ----------
 function showConnect(errMsg) {
   $('deck').hidden = true; $('transport').hidden = true; $('connect').hidden = false;
-  closeEs();
+  closeEs(); closeSheet();
   $('connErr').textContent = errMsg || '';
-  if (!NATIVE) {
-    $('scanBtn').hidden = true; $('manualBtn').hidden = true;
-    $('connText').innerHTML = 'Открой окно PhoneDeck на&nbsp;компьютере и&nbsp;отсканируй QR-код камерой телефона. Телефон и&nbsp;компьютер должны быть в&nbsp;одной сети Wi‑Fi.';
-  }
+  if (!NATIVE) $('stepScan').innerHTML = 'Отсканируй камерой телефона QR-код в&nbsp;окне PhoneDeck на&nbsp;вкладке «Подключение»';
   setManual(false);
 }
 function setManual(on) {
   $('manual').hidden = !on; $('connIntro').hidden = on;
-  $('mSubmit').hidden = !on; $('scanBtn').hidden = on || !NATIVE;
-  $('manualBtn').textContent = on ? 'Назад' : 'Ввести адрес вручную';
+  $('mSubmit').hidden = !on;
+  $('scanBtn').hidden = on || !NATIVE;
   $('manualBtn').hidden = !NATIVE;
+  $('manualBtn').textContent = on ? 'Назад' : 'Ввести адрес вручную';
   $('mErr').textContent = '';
-  if (on) setTimeout(() => $('mHost').focus(), 50);
+  if (on) setTimeout(() => $('mHost').focus(), 60);
 }
 function showDeck() { $('connect').hidden = true; $('deck').hidden = false; $('transport').hidden = false; }
 
@@ -375,10 +429,16 @@ async function tryConnect(c, errTarget) {
     start(true);
     return true;
   } catch (e) {
-    const msg = e.status === 401 ? 'Ключ не подходит. В окне PhoneDeck на ПК могли сменить ключ — отсканируй QR-код заново' : e.message;
+    const msg = e.status === 401 ? 'Ключ не подходит: его могли сменить в окне PhoneDeck. Отсканируй QR-код заново' : e.message;
     (errTarget || $('connErr')).textContent = msg; haptic('error');
     return false;
   }
+}
+// Ссылка пришла извне (QR в камере, другое приложение): уже сопряжённый пульт не перепривязываем молча
+function connectFromLink(c) {
+  if (conn && conn.base === c.base && conn.token === c.token) return start(true);
+  if (conn && !confirm('Подключить пульт к компьютеру ' + c.base.replace('http://', '') + '? Текущее подключение будет забыто.')) return;
+  tryConnect(c);
 }
 
 $('scanBtn').onclick = () => { $('connErr').textContent = ''; try { NATIVE.scanQr(); } catch { toast('Камера недоступна. Введи адрес вручную'); } };
@@ -387,6 +447,7 @@ $('manual').onsubmit = async (e) => {
   e.preventDefault();
   let h = $('mHost').value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   if (!/:\d+$/.test(h)) h += ':8777';
+  if (!isPrivateHost(h)) { $('mErr').textContent = 'Нужен адрес из домашней сети, например 192.168.1.20'; return; }
   const btn = $('mSubmit'); btn.disabled = true; btn.textContent = 'Подключаюсь…';
   await tryConnect({ base: 'http://' + h, token: $('mToken').value.trim() }, $('mErr'));
   btn.disabled = false; btn.textContent = 'Подключить';
@@ -397,10 +458,10 @@ window.PhoneDeckApp = {
   onScan(text) {
     if (!text) return;
     const c = parsePairing(text);
-    if (!c) { $('connErr').textContent = 'Это не QR-код PhoneDeck. Открой окно PhoneDeck на ПК и отсканируй код оттуда'; haptic('error'); return; }
+    if (!c) { $('connErr').textContent = 'Это не QR-код PhoneDeck. Отсканируй код из окна PhoneDeck на компьютере'; haptic('error'); return; }
     tryConnect(c);
   },
-  onLink(uri) { const c = parsePairing(uri); if (c) tryConnect(c); },
+  onLink(uri) { const c = parsePairing(uri); if (c) connectFromLink(c); },
   onBack() {
     if ($('sheet').classList.contains('open')) { closeSheet(); return true; }
     if (!$('connect').hidden && !$('manual').hidden) { setManual(false); return true; }
@@ -409,61 +470,87 @@ window.PhoneDeckApp = {
 };
 
 // ---------- пульт ----------
-let state = { buttons: [], sounds: [], columns: 4, showSounds: true };
+let state = { buttons: [], sounds: [], columns: 4, showSounds: true, soundpadOk: true };
 let booted = false;
 
 function renderPads() {
   const g = $('pads');
   g.style.setProperty('--cols', state.columns);
-  g.innerHTML = '';
-  if (!state.buttons.length) { g.innerHTML = '<div class="pads-empty">Кнопок пока нет. Добавь их в&nbsp;окне PhoneDeck на&nbsp;компьютере.</div>'; return; }
-  state.buttons.forEach((b, i) => {
+  g.className = 'pads c' + state.columns;
+  g.replaceChildren();
+  if (!state.buttons.length) {
+    const e = document.createElement('div'); e.className = 'empty';
+    e.innerHTML = 'Кнопок пока нет.<br>Добавь их в&nbsp;окне PhoneDeck на&nbsp;компьютере.';
+    g.appendChild(e); return;
+  }
+  for (const b of state.buttons) {
     const el = document.createElement('button');
-    el.className = 'pad'; el.style.setProperty('--c', b.color || '#f2f2ee');
-    el.innerHTML = iconMarkup(b.icon) + '<span class="lb"></span>';
-    el.lastChild.textContent = b.label;
+    el.className = 'pad'; el.style.setProperty('--c', /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#f2f2ee');
+    const lb = document.createElement('span'); lb.className = 'lb'; lb.textContent = b.label;
+    el.append(iconNode(b.icon), lb);
     el.setAttribute('aria-label', b.label);
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); press(el, b); });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(el, b); } });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     g.appendChild(el);
-  });
+  }
+  fitLabels(g);
 }
+
+// Длинное слово («Микрофон») не рвём посередине: сначала чуть уменьшаем кегль, но не мельче 10 px
+function fitLabels(root) {
+  for (const el of root.querySelectorAll('.pad .lb')) {
+    el.style.fontSize = ''; el.style.overflowWrap = '';
+    let fs = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 0.5 && fs > 10) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+    if (el.scrollWidth > el.clientWidth + 0.5) el.style.overflowWrap = 'anywhere';
+  }
+}
+document.fonts?.ready.then(() => fitLabels($('pads')));
+addEventListener('resize', () => fitLabels($('pads')));
 
 function flash(el) {
   el.classList.add('lit', 'down');
-  setTimeout(() => el.classList.remove('down'), 120);
-  setTimeout(() => el.classList.remove('lit'), 140);
+  setTimeout(() => el.classList.remove('down'), 110);
+  setTimeout(() => el.classList.remove('lit'), 150);
 }
 async function press(el, b) {
   haptic('tap'); flash(el);
   try { await api('press', { id: b.id }); }
-  catch (e) { haptic('error'); el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad'); toast(e.message); if (e.status === 401) showConnect(e.message); }
+  catch (e) {
+    haptic('error'); el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad'); toast(e.message);
+    if (e.status === 401) showConnect(e.message);
+    else if (e.status === 404) load();
+  }
 }
 
-// «загрузочная волна» подсветки — один раз при подключении
+// Волна подсветки по диагонали, как при включении железки — один раз после подключения
 function bootWave() {
   if (reduceMotion) return;
-  [...$('pads').children].forEach((el, i) => {
-    if (!el.classList.contains('pad')) return;
-    setTimeout(() => { el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 160); }, 60 + i * 45);
+  const cols = state.columns;
+  [...$('pads').querySelectorAll('.pad')].forEach((el, i) => {
+    const d = (i % cols + Math.floor(i / cols)) * 55;
+    setTimeout(() => { el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 170); }, 80 + d);
   });
 }
 
 function renderSounds() {
-  const box = $('list'); box.innerHTML = '';
+  const box = $('list'); box.replaceChildren();
   const q = $('q').value.trim().toLowerCase();
   const list = state.sounds.filter((s) => !q || s.title.toLowerCase().includes(q));
-  $('count').textContent = state.sounds.length ? String(state.sounds.length) : '';
-  if (!state.soundpadOk) { box.innerHTML = '<li class="hint">Soundpad на&nbsp;компьютере не&nbsp;запущен. Запусти его, и&nbsp;звуки появятся здесь.</li>'; return; }
-  if (!list.length) { box.innerHTML = `<li class="hint">${state.sounds.length ? 'Ничего не нашлось. Попробуй другое слово.' : 'В Soundpad пока нет звуков. Перетащи файлы в&nbsp;его окно на&nbsp;ПК.'}</li>`; return; }
+  $('count').textContent = state.soundpadOk && state.sounds.length ? (q ? `${list.length} из ${state.sounds.length}` : String(state.sounds.length)) : '';
+  const hint = (html) => { const li = document.createElement('li'); li.className = 'hint'; li.innerHTML = html; box.appendChild(li); };
+  if (!state.soundpadOk) return hint('Soundpad на&nbsp;компьютере не&nbsp;запущен. Запусти его, и&nbsp;звуки появятся здесь.');
+  if (!state.sounds.length) return hint('В&nbsp;Soundpad пока нет звуков. Перетащи аудиофайлы в&nbsp;его окно на&nbsp;компьютере.');
+  if (!list.length) return hint('Ничего не&nbsp;нашлось. Попробуй другое слово.');
   const frag = document.createDocumentFragment();
   for (const s of list) {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.className = 'row'; b.dataset.title = s.title;
-    b.innerHTML = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="t"></span><span class="d"></span>';
-    b.children[1].textContent = s.title; b.children[2].textContent = s.duration;
+    const t = document.createElement('span'); t.className = 't'; t.textContent = s.title;
+    const d = document.createElement('span'); d.className = 'd num'; d.textContent = s.duration;
+    b.append(t, d);
     b.onclick = async () => {
       haptic('tap');
       try { await api('play', { index: s.index }); now.title = s.title; markPlaying(); }
@@ -477,27 +564,25 @@ function renderSounds() {
 
 // ---------- сейчас играет ----------
 let now = { status: 'stopped', pos: 0, dur: 0, title: '', at: 0 };
+const isOn = () => now.status === 'playing' || now.status === 'paused';
 function markPlaying() {
-  for (const r of document.querySelectorAll('.row')) {
-    const on = now.status !== 'stopped' && now.status !== 'off' && r.dataset.title === now.title;
-    r.classList.toggle('playing', on); r.classList.toggle('paused', on && now.status === 'paused');
-  }
+  for (const r of document.querySelectorAll('.row')) r.classList.toggle('playing', isOn() && r.dataset.title === now.title);
 }
 function renderNow() {
-  const playing = now.status === 'playing' || now.status === 'paused';
   const t = $('npTitle');
-  t.textContent = playing ? (now.title || 'Звук из Soundpad') : now.status === 'off' ? 'Soundpad выключен' : 'Тишина';
-  t.classList.toggle('idle', !playing);
-  $('pauseUse').setAttribute('href', now.status === 'paused' ? '#i-play' : '#i-pause');
-  $('pauseBtn').setAttribute('aria-label', now.status === 'paused' ? 'Продолжить' : 'Пауза');
-  if (!playing) { $('npBar').style.width = '0'; $('npTime').textContent = '—'; }
+  t.textContent = isOn() ? (now.title || 'Звук из Soundpad') : now.status === 'off' ? 'Soundpad не запущен' : 'Ничего не играет';
+  t.classList.toggle('idle', !isOn());
+  const paused = now.status === 'paused';
+  $('pauseUse').setAttribute('href', paused ? '#i-play' : '#i-pause');
+  $('pauseBtn').setAttribute('aria-label', paused ? 'Продолжить' : 'Пауза');
+  if (!isOn()) { $('npBar').style.width = '0'; $('npPos').textContent = '0:00'; $('npDur').textContent = '0:00'; }
   markPlaying();
 }
 function tick() {
-  if (now.status === 'playing' || now.status === 'paused') {
+  if (isOn() && !document.hidden) {
     const pos = now.status === 'playing' ? Math.min(now.dur, now.pos + (performance.now() - now.at)) : now.pos;
     $('npBar').style.width = (now.dur ? (pos / now.dur) * 100 : 0) + '%';
-    $('npTime').textContent = fmt(pos) + ' / ' + fmt(now.dur);
+    $('npPos').textContent = fmt(pos); $('npDur').textContent = fmt(now.dur);
   }
   requestAnimationFrame(tick);
 }
@@ -505,7 +590,7 @@ requestAnimationFrame(tick);
 
 $('stopBtn').addEventListener('pointerdown', async (e) => {
   e.preventDefault(); haptic('heavy');
-  const b = $('stopBtn'); b.classList.add('lit'); setTimeout(() => b.classList.remove('lit'), 160);
+  const b = $('stopBtn'); b.classList.add('lit'); setTimeout(() => b.classList.remove('lit'), 170);
   try { await api('stop', {}); now.status = 'stopped'; renderNow(); } catch (er) { toast(er.message); }
 });
 $('pauseBtn').addEventListener('pointerdown', async (e) => {
@@ -514,14 +599,21 @@ $('pauseBtn').addEventListener('pointerdown', async (e) => {
 });
 
 // ---------- живые события ----------
-let es = null, sseOpen = false;
-function closeEs() { if (es) { try { es.close(); } catch {} es = null; } }
+let es = null, sseOpen = false, dropped = false, retryT = null;
+function closeEs() { clearTimeout(retryT); if (es) { try { es.close(); } catch {} es = null; } sseOpen = false; }
 function listen() {
   closeEs();
-  es = new EventSource(conn.base + '/api/events?t=' + encodeURIComponent(conn.token));
-  es.onopen = () => { sseOpen = true; setLed('on', state.soundpadOk === false ? 'Soundpad не запущен' : ''); };
-  es.onerror = () => { sseOpen = false; setLed('wait', 'Переподключаюсь…'); };
-  es.onmessage = (e) => {
+  const src = new EventSource(conn.base + '/api/events?t=' + encodeURIComponent(conn.token));
+  es = src;
+  src.onopen = () => { sseOpen = true; setLed(); if (dropped) { dropped = false; load(); } };
+  src.onerror = () => {
+    sseOpen = false; dropped = true; setLed();
+    // браузер сдался (например, 401 после смены ключа) — проверяем сами и пробуем снова
+    if (src.readyState === 2 && es === src) {
+      load().then(() => { if (!$('deck').hidden && !document.hidden) retryT = setTimeout(listen, 3000); });
+    }
+  };
+  src.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (m.type === 'changed') load();
     if (m.type === 'now') {
@@ -530,27 +622,34 @@ function listen() {
     }
   };
 }
-function setLed(kind, sub) {
+let offline = false;
+function setLed() {
+  const kind = offline ? 'off' : sseOpen ? 'on' : 'wait';
   $('led').className = 'led ' + kind;
-  const name = conn?.name || 'Компьютер';
-  $('host').innerHTML = '';
-  $('host').append(name);
-  if (sub) { const s = document.createElement('small'); s.textContent = sub; $('host').appendChild(s); }
+  $('chipName').textContent = offline ? 'Нет связи' : sseOpen ? (conn?.name || 'Компьютер') : 'Подключаюсь';
+  const n = $('notice');
+  if (offline) {
+    n.hidden = false; $('noticeLed').className = 'led off';
+    $('noticeText').textContent = 'Компьютер не отвечает. Проверь, что PhoneDeck на нём запущен, а телефон в той же сети Wi‑Fi.';
+  } else if (state.soundpadOk === false) {
+    n.hidden = false; $('noticeLed').className = 'led wait';
+    $('noticeText').textContent = 'Soundpad на компьютере не запущен, поэтому звуки не играют. Остальные кнопки работают.';
+  } else n.hidden = true;
 }
 
 async function load() {
   try {
     const s = await api('state');
-    state = s;
+    state = s; offline = false;
     renderPads();
     $('soundsBox').hidden = !s.showSounds;
     renderSounds();
-    setLed(sseOpen ? 'on' : 'wait', s.soundpadOk ? '' : 'Soundpad не запущен');
+    setLed();
     if (!booted) { booted = true; requestAnimationFrame(bootWave); }
     return true;
   } catch (e) {
-    if (e.status === 401) { showConnect('Ключ не подходит. Отсканируй QR-код в окне PhoneDeck на ПК заново'); return false; }
-    setLed('off', 'Нет связи с компьютером');
+    if (e.status === 401) { showConnect('Ключ не подходит: его сменили в окне PhoneDeck. Отсканируй QR-код заново'); return false; }
+    offline = true; setLed();
     return false;
   }
 }
@@ -558,37 +657,38 @@ async function load() {
 async function start(fresh) {
   showDeck();
   if (fresh) booted = false;
-  setLed('wait', 'Подключаюсь…');
-  api('hello').then((h) => { conn.name = h.name; if (NATIVE) store.set('conn', conn); setLed(sseOpen ? 'on' : 'wait', state.soundpadOk === false ? 'Soundpad не запущен' : ''); }).catch(() => {});
+  setLed();
+  api('hello').then((h) => { conn.name = h.name; if (NATIVE) store.set('conn', conn); setLed(); }).catch(() => {});
   listen();
   await load();
   applyAwake();
 }
 
 $('q').addEventListener('input', renderSounds);
+// В фоне соединение закрываем: телефон не тратит батарею, компьютер не опрашивает Soundpad зря
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !conn || $('deck').hidden) return;
-  if (!es || es.readyState === 2) listen();
-  load(); applyAwake();
+  if (!conn || $('deck').hidden) return;
+  if (document.hidden) { closeEs(); return; }
+  listen(); load(); applyAwake();
 });
 
 // ---------- шторка ----------
 function openSheet() {
   $('shName').textContent = conn?.name || 'Компьютер';
-  $('shAddr').textContent = conn?.base ? conn.base.replace('http://', '') : location.host;
-  $('rowForget').hidden = !NATIVE;
-  $('ver').textContent = 'PhoneDeck ' + (NATIVE && NATIVE.appVersion ? NATIVE.appVersion() : 'для браузера');
+  $('shLed').className = $('led').className;
+  $('shAddr').textContent = (conn?.base ? conn.base.replace('http://', '') : location.host) + (sseOpen ? ' — на связи' : ' — нет связи');
+  $('forgetBtn').hidden = !NATIVE;
+  $('ver').textContent = 'PhoneDeck ' + (NATIVE && NATIVE.appVersion ? NATIVE.appVersion() : 'в браузере');
   $('swAwake').setAttribute('aria-checked', prefs.awake); $('swHaptic').setAttribute('aria-checked', prefs.haptic);
   $('sheet').classList.add('open'); $('scrim').classList.add('open'); $('sheet').setAttribute('aria-hidden', 'false');
 }
 function closeSheet() { $('sheet').classList.remove('open'); $('scrim').classList.remove('open'); $('sheet').setAttribute('aria-hidden', 'true'); }
-$('menuBtn').onclick = openSheet;
+$('chip').onclick = openSheet;
 $('scrim').onclick = closeSheet;
-$('swAwake').onclick = () => { prefs.awake = !prefs.awake; store.set('awake', prefs.awake); $('swAwake').setAttribute('aria-checked', prefs.awake); applyAwake(); haptic(); };
-$('swHaptic').onclick = () => { prefs.haptic = !prefs.haptic; store.set('haptic', prefs.haptic); $('swHaptic').setAttribute('aria-checked', prefs.haptic); haptic(); };
-$('forgetBtn').onclick = () => { store.del('conn'); conn = null; closeSheet(); showConnect(); };
-// свайп шторки вниз
-(() => {
+$('optAwake').onclick = () => { prefs.awake = !prefs.awake; store.set('awake', prefs.awake); $('swAwake').setAttribute('aria-checked', prefs.awake); applyAwake(); haptic(); };
+$('optHaptic').onclick = () => { prefs.haptic = !prefs.haptic; store.set('haptic', prefs.haptic); $('swHaptic').setAttribute('aria-checked', prefs.haptic); haptic(); };
+$('forgetBtn').onclick = () => { store.del('conn'); conn = null; showConnect(); };
+(() => { // свайп шторки вниз
   let y0 = null; const sh = $('sheet');
   sh.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
   sh.addEventListener('touchmove', (e) => { if (y0 === null) return; const dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transition = 'none'; sh.style.transform = `translateY(${dy}px)`; }, { passive: true });
@@ -600,9 +700,10 @@ initConn();
 if (NATIVE) {
   let link = ''; try { link = NATIVE.takePendingLink() || ''; } catch {}
   const fromLink = parsePairing(link);
-  if (fromLink) { showConnect(); tryConnect(fromLink); }
+  if (fromLink) { if (!conn) showConnect(); else showDeck(); connectFromLink(fromLink); }
   else if (conn) start(true);
   else showConnect();
+  try { NATIVE.ready && NATIVE.ready(); } catch {}
 } else if (conn) start(true);
 else showConnect();
 })();

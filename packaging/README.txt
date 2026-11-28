@@ -23,4 +23,4 @@ Discord
 Выключить: правый клик по значку в трее → «Выключить PhoneDeck».
 
 Node.js лежит в папке node (лицензия MIT, node\LICENSE).
-Шрифт Onest — SIL Open Font License (web\fonts\OFL.txt).
+Шрифты Onest и Unbounded — SIL Open Font License (web\fonts\OFL-*.txt).

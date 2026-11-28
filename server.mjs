@@ -28,7 +28,14 @@ const DEFAULT_BUTTONS = [
 
 function loadConfig() {
   let c = {};
-  try { c = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8')); } catch {}
+  if (fs.existsSync(CONFIG_PATH)) {
+    try { c = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8')); }
+    catch {
+      // битый файл не затираем молча: откладываем в сторону, чтобы кнопки можно было восстановить руками
+      const bad = path.join(DIR, `config.bad-${Date.now()}.json`);
+      try { fs.renameSync(CONFIG_PATH, bad); console.error(`config.json не читается, сохранён как ${path.basename(bad)}`); } catch {}
+    }
+  }
   const cfg = {
     token: c.token || crypto.randomBytes(6).toString('hex'),
     columns: [3, 4, 5].includes(c.columns) ? c.columns : 4,
@@ -39,7 +46,12 @@ function loadConfig() {
 }
 let config = loadConfig();
 saveConfig();
-function saveConfig() { fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2)); }
+// запись через временный файл: при сбое посреди записи старый config.json остаётся целым
+function saveConfig() {
+  const tmp = CONFIG_PATH + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(config, null, 2));
+  fs.renameSync(tmp, CONFIG_PATH);
+}
 
 function cleanButton(b) {
   const types = ['hotkey', 'sound', 'sp_stop', 'sp_pause'];
@@ -109,6 +121,8 @@ function startKeyProc() {
     const s = d.toString().trim();
     if (s && !s.startsWith('#< CLIXML') && !s.startsWith('<Objs')) console.error('[keys]', s);
   });
+  // если PowerShell умер раньше, чем пришёл 'exit', запись в stdin даст EPIPE — не роняем из-за этого сервер
+  keyProc.stdin.on('error', () => {});
   keyProc.on('exit', () => { keyProc = null; setTimeout(startKeyProc, 1000); });
 }
 startKeyProc();
@@ -120,19 +134,32 @@ function pressCombo(combo) {
 }
 
 // ---------- Soundpad (named pipe) ----------
-function soundpad(cmd, timeoutMs = 2000) {
+// Один запрос — одно соединение с pipe. Короткие ответы («R-200», «PLAYING», «12345») приходят одним куском,
+// список звуков (XML) может прийти несколькими — его дочитываем до закрывающего тега.
+function soundpadRaw(cmd, timeoutMs) {
   return new Promise((resolve, reject) => {
     const sock = net.connect('\\\\.\\pipe\\sp_remote_control');
-    let buf = '';
-    const done = (err) => { clearTimeout(t); sock.destroy(); err ? reject(err) : resolve(buf); };
+    const isList = cmd.startsWith('GetSoundlist');
+    let buf = '', finished = false;
+    const done = (err) => { if (finished) return; finished = true; clearTimeout(t); clearTimeout(ct); sock.destroy(); err ? reject(err) : resolve(buf); };
     const t = setTimeout(() => (buf ? done() : done(new Error('Soundpad не ответил'))), timeoutMs);
-    sock.on('connect', () => sock.write(cmd));
+    // к несуществующему pipe Windows подключается «вечно» — не ждём дольше 400 мс
+    const ct = setTimeout(() => done(new Error('Soundpad не запущен')), 400);
+    sock.on('connect', () => { clearTimeout(ct); sock.write(cmd); });
     sock.on('data', (d) => {
       buf += d.toString('utf8');
-      if (buf.startsWith('R-') || buf.trimEnd().endsWith('</Soundlist>')) done();
+      const tail = buf.trimEnd();
+      if (!isList || tail.endsWith('</Soundlist>') || /<Soundlist\s*\/>$/.test(tail)) done();
     });
     sock.on('error', () => done(new Error('Soundpad не запущен')));
   });
+}
+// Все обращения к Soundpad идут строго по очереди: pipe не любит параллельные соединения
+let spQueue = Promise.resolve();
+function soundpad(cmd, timeoutMs = 2000) {
+  const run = spQueue.then(() => soundpadRaw(cmd, timeoutMs));
+  spQueue = run.catch(() => {});
+  return run;
 }
 
 const decodeXml = (s) => s.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -159,9 +186,13 @@ async function playSound(index, title) {
 }
 
 // «Сейчас играет»: пока к серверу подключён хоть один пульт, раз в секунду спрашиваем Soundpad
-let lastNow = '';
+let lastNow = '', ticking = false;
 async function nowTick() {
-  if (!clients.size) return;
+  if (!clients.size || ticking) return;
+  ticking = true;
+  try { await nowTickInner(); } finally { ticking = false; }
+}
+async function nowTickInner() {
   let now;
   try {
     const status = (await soundpad('GetPlayStatus()', 800)).trim();
@@ -189,10 +220,10 @@ async function runButton(b) {
 }
 
 // ---------- система: брандмауэр, автозапуск ----------
-function ps(command) {
+function ps(command, timeout = 15000) {
   return new Promise((resolve) => {
     execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$ProgressPreference='SilentlyContinue'; ${command}`],
-      { windowsHide: true, timeout: 15000 }, (err, stdout) => resolve(err ? '' : stdout.trim()));
+      { windowsHide: true, timeout }, (err, stdout) => resolve(err ? '' : stdout.trim()));
   });
 }
 
@@ -218,7 +249,8 @@ function fixFirewall() {
     `New-NetFirewallRule -DisplayName 'PhoneDeck ${PORT}' -Direction Inbound -Protocol TCP -LocalPort ${PORT} -RemoteAddress LocalSubnet -Action Allow -Profile Any | Out-Null`;
   const enc = Buffer.from(inner, 'utf16le').toString('base64');
   // Окно UAC подтверждает сам пользователь
-  return ps(`Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '-NoProfile','-EncodedCommand','${enc}'`);
+  // ждём, пока человек ответит на окно UAC: до 3 минут
+  return ps(`Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '-NoProfile','-EncodedCommand','${enc}'`, 180000);
 }
 
 const STARTUP_LNK = path.join(os.homedir(), 'AppData', 'Roaming', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'PhoneDeck.lnk');
