@@ -46,6 +46,9 @@
   .tab[aria-selected="true"]::after { content:""; position:absolute; left:var(--s3); right:var(--s3); bottom:-1px; height:2px; border-radius:2px; background:var(--amber); }
   .status { margin-left:auto; display:flex; align-items:center; gap:var(--s5); color:var(--ink-3); font-size:var(--t-sm); }
   .status span { display:flex; align-items:center; gap:8px; }
+  .upd-pill { display:flex; align-items:center; gap:8px; height:30px; padding:0 12px; border-radius:15px; background:#ffb5471f; color:var(--amber); font-weight:550; font-size:var(--t-sm); }
+  .upd-pill:hover { background:#ffb5472e; }
+  .check .acts { display:flex; gap:var(--s2); align-items:center; }
   .saved { transition:opacity .4s; } .saved.fade { opacity:0; }
   .led { width:7px; height:7px; border-radius:50%; background:var(--ink-3); flex:none; }
   .led.on { background:var(--mint); box-shadow:0 0 8px #4fe0a6aa; } .led.off { background:var(--coral); } .led.wait { background:var(--amber); }
@@ -251,6 +254,7 @@
   </nav>
   <div class="status">
     <span class="saved fade" id="saved">Сохранено</span>
+    <button class="upd-pill" id="updPill" hidden></button>
     <span id="phones"><span class="led" id="phonesLed"></span><span id="phonesText">Телефон не подключён</span></span>
   </div>
 </header>
@@ -314,6 +318,8 @@
           <div class="check"><span class="led" id="fwLed"></span><span class="tx"><b id="fwTitle">Проверяю брандмауэр</b><span id="fwText"></span></span><button class="btn primary" id="fwBtn" hidden>Разрешить</button></div>
           <div class="check"><span class="led" id="phLed"></span><span class="tx"><b id="phTitle">Телефон не подключён</b><span>Пульт на&nbsp;телефоне показывает зелёную точку, когда связь есть.</span></span><span></span></div>
           <div class="check"><span></span><span class="tx"><b>Запускать вместе с&nbsp;Windows</b><span>PhoneDeck будет ждать телефон в&nbsp;трее с&nbsp;самого включения компьютера.</span></span><span class="sw" id="swAuto" role="switch" tabindex="0" aria-checked="false"></span></div>
+          <div class="check"><span class="led" id="updLed"></span><span class="tx"><b id="updTitle">Проверяю обновления</b><span id="updText"></span></span><span class="acts"><button class="btn" id="updCheck">Проверить</button><button class="btn primary" id="updBtn" hidden>Обновить</button></span></div>
+          <div class="check"><span></span><span class="tx"><b>Обновлять автоматически</b><span>Новая версия ставится сама, когда пультом никто не&nbsp;пользуется. Кнопки и&nbsp;ключ сохраняются.</span></span><span class="sw" id="swUpd" role="switch" tabindex="0" aria-checked="true"></span></div>
         </div>
 
         <div class="danger-links">
@@ -753,6 +759,7 @@ function renderAdmin() {
   $('phonesLed').className = 'led ' + (n ? 'on' : ''); $('phonesText').textContent = phoneText;
   $('swAuto').setAttribute('aria-checked', admin.autostart);
   $('foot').textContent = `PhoneDeck ${admin.version} на компьютере ${admin.name}`;
+  renderUpdate();
   $('dName').textContent = admin.name;
 }
 $('ipSel').onchange = (e) => { ipIdx = +e.target.value; renderAdmin(); };
@@ -772,6 +779,50 @@ $('fwBtn').onclick = async () => {
   catch (e) { toast(e.message); }
   btn.disabled = false; btn.textContent = 'Разрешить';
 };
+// ---------- обновления ----------
+function renderUpdate() {
+  const u = admin?.update; if (!u) return;
+  const busy = u.state === 'downloading' || u.state === 'installing';
+  const avail = u.state === 'available';
+  let led = 'on', title, text;
+  if (!u.isRelease) { led = ''; title = `Версия ${u.current}, папка разработки`; text = 'Эта копия запущена из&nbsp;исходников, поэтому обновляется через git, а&nbsp;не&nbsp;сама.'; }
+  else if (u.state === 'downloading') { led = 'wait'; title = `Скачиваю версию ${u.latest}`; text = 'Обычно это занимает несколько секунд.'; }
+  else if (u.state === 'installing') { led = 'wait'; title = `Ставлю версию ${u.latest}`; text = 'PhoneDeck перезапустится и&nbsp;откроет это окно снова через пару секунд.'; }
+  else if (avail) { led = 'wait'; title = `Вышла версия ${u.latest}`; text = u.auto ? 'Поставится сама, как только пульт будет свободен. Или нажми «Обновить».' : 'Нажми «Обновить»: PhoneDeck скачает её и&nbsp;перезапустится.'; }
+  else if (u.state === 'error') { led = 'off'; title = `Версия ${u.current}`; text = esc(u.error); }
+  else if (u.state === 'uptodate') { title = `Версия ${u.current} — последняя`; text = 'Проверяю новые версии на&nbsp;GitHub раз в&nbsp;6&nbsp;часов.'; }
+  else { led = ''; title = `Версия ${u.current}`; text = 'Скоро проверю обновления.'; }
+  $('updLed').className = 'led ' + led; $('updTitle').textContent = title; $('updText').innerHTML = text;
+  $('updBtn').hidden = !(avail && u.isRelease); $('updCheck').hidden = busy;
+  $('swUpd').setAttribute('aria-checked', u.auto);
+  const pill = $('updPill');
+  pill.hidden = !(u.isRelease && (avail || busy));
+  pill.textContent = busy ? 'Обновляюсь…' : `Обновление ${u.latest}`;
+}
+$('updPill').onclick = () => showTab('conn');
+$('updCheck').onclick = async () => {
+  const b = $('updCheck'); b.disabled = true; b.textContent = 'Проверяю…';
+  try { const r = await api('update/check', {}); admin.update = r.update; renderUpdate(); if (r.update.state === 'uptodate') toast('Это последняя версия'); }
+  catch (e) { toast(e.message); }
+  b.disabled = false; b.textContent = 'Проверить';
+};
+$('updBtn').onclick = async () => {
+  try {
+    await api('update/install', {});
+    admin.update.state = 'downloading'; renderUpdate();
+    // сервер перезапустится: ждём, пока он вернётся, и перезагружаем окно
+    const wait = setInterval(async () => {
+      try { const a = await api('admin'); if (a.version !== admin.version) { clearInterval(wait); location.reload(); } else { admin.update = a.update; renderUpdate(); } } catch {}
+    }, 2000);
+  } catch (e) { toast(e.message); }
+};
+const toggleUpd = async () => {
+  const on = $('swUpd').getAttribute('aria-checked') !== 'true';
+  try { await api('config', { autoUpdate: on }); admin.update.auto = on; renderUpdate(); } catch (e) { toast(e.message); }
+};
+$('swUpd').onclick = toggleUpd;
+$('swUpd').onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleUpd(); } };
+
 const toggleAuto = async () => { try { const r = await api('autostart', { on: $('swAuto').getAttribute('aria-checked') !== 'true' }); admin.autostart = r.autostart; renderAdmin(); } catch (e) { toast(e.message); } };
 $('swAuto').onclick = toggleAuto;
 $('swAuto').onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleAuto(); } };

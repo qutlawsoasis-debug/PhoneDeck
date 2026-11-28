@@ -90,6 +90,11 @@
   .notice { display:flex; gap:var(--s3); align-items:flex-start; background:var(--surface); border-radius:14px; padding:var(--s3) var(--s4); margin-bottom:var(--s4);
             color:var(--ink-2); font-size:var(--t-sm); line-height:1.45; }
   .notice .led { margin-top:6px; }
+  .notice.upd { align-items:center; color:var(--ink); }
+  .notice.upd .tx { flex:1; line-height:1.35; }
+  .notice.upd .tx small { display:block; color:var(--ink-3); font-size:var(--t-xs); margin-top:1px; }
+  .notice.upd button { height:36px; padding:0 14px; border-radius:10px; background:var(--amber); color:#261800; font-weight:650; font-size:var(--t-sm); flex:none; }
+  .notice.upd button:disabled { opacity:.6; }
 
   /* пэд — резиновая кнопка со светодиодом */
   .pads { display:grid; gap:10px; --cols:4; grid-template-columns:repeat(var(--cols), minmax(0,1fr)); }
@@ -227,6 +232,7 @@
     </button>
   </header>
 
+  <div class="notice upd" id="updNotice" hidden><span class="led wait"></span><span class="tx"><span id="updTitle">Вышла новая версия</span><small id="updSub">Приложение обновится, кнопки и подключение сохранятся</small></span><button id="updBtn">Обновить</button></div>
   <div class="notice" id="notice" hidden><span class="led" id="noticeLed"></span><span id="noticeText"></span></div>
 
   <div class="pads" id="pads"></div>
@@ -462,6 +468,12 @@ window.PhoneDeckApp = {
     tryConnect(c);
   },
   onLink(uri) { const c = parsePairing(uri); if (c) connectFromLink(c); },
+  onUpdateProgress(stage) {
+    $('updBtn').disabled = true;
+    $('updBtn').textContent = stage === 'installing' ? 'Установка…' : 'Скачиваю…';
+    $('updSub').textContent = stage === 'installing' ? 'Подтверди установку в окне Android' : 'Это займёт несколько секунд';
+  },
+  onUpdateError(msg) { $('updBtn').disabled = false; $('updBtn').textContent = 'Обновить'; toast(msg || 'Обновление не скачалось'); },
   onBack() {
     if ($('sheet').classList.contains('open')) { closeSheet(); return true; }
     if (!$('connect').hidden && !$('manual').hidden) { setManual(false); return true; }
@@ -699,7 +711,41 @@ $('forgetBtn').onclick = () => { store.del('conn'); conn = null; showConnect(); 
 })();
 
 // ---------- старт ----------
+// ---------- обновление приложения (только Android) ----------
+// Раз в 6 часов смотрим последний релиз на GitHub; если он новее установленного — показываем плашку
+const REPO = 'qutlawsoasis-debug/PhoneDeck';
+function isNewer(a, b) {
+  const pa = String(a).split(/[.-]/).map((x) => parseInt(x, 10) || 0), pb = String(b).split(/[.-]/).map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
+  return false;
+}
+async function checkAppUpdate() {
+  if (!NATIVE || !NATIVE.appVersion) return;
+  const current = NATIVE.appVersion();
+  let rel = store.get('rel', null);
+  if (!rel || Date.now() - rel.at > 6 * 3600 * 1000) {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
+      if (!r.ok) return;
+      const j = await r.json();
+      const apk = (j.assets || []).find((a) => /^PhoneDeck-[\w.-]+\.apk$/.test(a.name));
+      rel = { at: Date.now(), v: String(j.tag_name || '').replace(/^v/, ''), apk: apk ? apk.browser_download_url : '', page: j.html_url || '' };
+      store.set('rel', rel);
+    } catch { return; }
+  }
+  if (!rel.v || !isNewer(rel.v, current)) { $('updNotice').hidden = true; return; }
+  $('updTitle').textContent = `Вышла версия ${rel.v}`;
+  $('updNotice').hidden = false;
+  $('updBtn').onclick = () => {
+    haptic('tap');
+    if (rel.apk && NATIVE.installUpdate) { window.PhoneDeckApp.onUpdateProgress('downloading'); NATIVE.installUpdate(rel.apk); }
+    else if (NATIVE.openExternal) NATIVE.openExternal(rel.page || `https://github.com/${REPO}/releases/latest`);
+  };
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppUpdate(); });
+
 initConn();
+setTimeout(checkAppUpdate, 1500);
 if (NATIVE) {
   let link = ''; try { link = NATIVE.takePendingLink() || ''; } catch {}
   const fromLink = parsePairing(link);

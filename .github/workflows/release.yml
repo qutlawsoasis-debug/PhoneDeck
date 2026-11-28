@@ -216,6 +216,13 @@ jobs:
           pkg="$stage/PhoneDeck"
           mkdir -p "$pkg/node"
           cp server.mjs PhoneDeck.ps1 icon.ico "$pkg/"
+          sed -i "s/^const VERSION = '[^']*';/const VERSION = '$PD_VERSION';/" "$pkg/server.mjs"
+          if ! grep -q "const VERSION = '$PD_VERSION';" "$pkg/server.mjs"; then
+            echo "::error::VERSION constant not replaced in server.mjs"
+            exit 1
+          fi
+          # marker: this is an installed release, not a dev checkout
+          touch "$pkg/.release"
           cp -r web "$pkg/web"
           cp start.bat "$pkg/Запустить PhoneDeck.bat"
           cp packaging/README.txt "$pkg/README.txt"

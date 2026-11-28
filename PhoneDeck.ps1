@@ -1,5 +1,5 @@
 ﻿# PhoneDeck — запускалка: поднимает сервер и сидит значком в трее.
-param([switch]$Background)
+param([switch]$Background, [switch]$Updated)
 
 $ErrorActionPreference = 'Stop'
 $dir  = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -70,7 +70,10 @@ $timer.Interval = 1500
 $timer.add_Tick({ if ($proc.HasExited) { [System.Windows.Forms.Application]::Exit() } })
 $timer.Start()
 
-if ($Background) {
+if ($Updated) {
+  $ver = (Select-String -Path "$dir\server.mjs" -Pattern "^const VERSION = '([^']+)'" | Select-Object -First 1).Matches.Groups[1].Value
+  $tray.ShowBalloonTip(4000, 'PhoneDeck обновлён', "Теперь версия $ver. Пульт на телефоне переподключится сам.", 'Info')
+} elseif ($Background) {
   $tray.ShowBalloonTip(3000, 'PhoneDeck запущен', 'Пульт готов. Двойной клик по значку — настройки.', 'Info')
 } else {
   Open-Settings

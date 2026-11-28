@@ -2,16 +2,22 @@ package com.phonedeck.remote;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.provider.Settings;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
@@ -31,6 +37,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
@@ -39,17 +46,32 @@ import com.journeyapps.barcodescanner.ScanOptions;
 
 import org.json.JSONObject;
 
+import java.io.File;
+
 public class MainActivity extends AppCompatActivity {
 
     private static final String START_URL = "file:///android_asset/www/index.html";
     private static final String LINK_SCHEME = "phonedeck";
     private static final int BG_COLOR = 0xFF0B0D10;
+    private static final String UPDATE_URL_PREFIX =
+            "https://github.com/qutlawsoasis-debug/PhoneDeck/releases/download/";
+    private static final String UPDATE_FILE_NAME = "PhoneDeck-update.apk";
+    private static final String APK_MIME = "application/vnd.android.package-archive";
 
     private WebView webView;
     private volatile boolean pageLoaded = false;
 
     private final Object linkLock = new Object();
     private String pendingLink = null;
+
+    // ---- self-update state (UI thread only) ----
+    private long updateDownloadId = -1;
+    private BroadcastReceiver downloadReceiver = null;
+    private boolean resumed = false;
+    /** Install is waiting for onResume (permission screen, or the app was in the background). */
+    private boolean pendingInstall = false;
+    /** The user was already sent to the "install unknown apps" screen for this update. */
+    private boolean askedInstallPermission = false;
 
     private final ActivityResultLauncher<ScanOptions> scanLauncher =
             registerForActivityResult(new ScanContract(), result -> deliverScan(result.getContents()));
@@ -200,6 +222,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        resumed = false;
         if (webView != null) {
             webView.onPause();
         }
@@ -208,13 +231,31 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
         if (webView != null) {
             webView.onResume();
+        }
+        if (pendingInstall) {
+            pendingInstall = false;
+            if (askedInstallPermission && !canInstallPackages()) {
+                askedInstallPermission = false;
+                reportUpdateError("Нет разрешения на установку приложений");
+            } else {
+                tryInstallUpdate();
+            }
         }
     }
 
     @Override
     protected void onDestroy() {
+        if (downloadReceiver != null) {
+            try {
+                unregisterReceiver(downloadReceiver);
+            } catch (IllegalArgumentException ignored) {
+                // already unregistered
+            }
+            downloadReceiver = null;
+        }
         if (webView != null) {
             WebView wv = webView;
             webView = null;
@@ -358,6 +399,167 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // ---------------------------------------------------------------- self-update
+
+    private static boolean isAllowedUpdateUrl(String url) {
+        return url != null
+                && url.startsWith(UPDATE_URL_PREFIX)
+                && url.endsWith(".apk")
+                && url.length() > UPDATE_URL_PREFIX.length() + 4
+                && !url.contains("..")
+                && !url.contains("?")
+                && !url.contains("#")
+                && !url.contains("\\")
+                && url.indexOf(' ') < 0;
+    }
+
+    private File updateFile() {
+        File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        return dir == null ? null : new File(dir, UPDATE_FILE_NAME);
+    }
+
+    private void reportUpdateError(String msg) {
+        callJs("window.PhoneDeckApp && window.PhoneDeckApp.onUpdateError && window.PhoneDeckApp.onUpdateError("
+                + jsString(msg) + ")");
+    }
+
+    private void reportUpdateProgress(String state) {
+        callJs("window.PhoneDeckApp && window.PhoneDeckApp.onUpdateProgress && window.PhoneDeckApp.onUpdateProgress("
+                + jsString(state) + ")");
+    }
+
+    private boolean canInstallPackages() {
+        return Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls();
+    }
+
+    private void ensureDownloadReceiver() {
+        if (downloadReceiver != null) return;
+        downloadReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (intent == null || !DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())) return;
+                long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+                if (id == -1 || id != updateDownloadId) return;
+                onUpdateDownloadComplete(id);
+            }
+        };
+        // ACTION_DOWNLOAD_COMPLETE comes from the system DownloadManager process, so the receiver must be exported.
+        ContextCompat.registerReceiver(this, downloadReceiver,
+                new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+                ContextCompat.RECEIVER_EXPORTED);
+    }
+
+    private void startUpdateDownload(String url) {
+        if (!isAllowedUpdateUrl(url)) return;
+        DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+        File target = updateFile();
+        if (dm == null || target == null) {
+            reportUpdateError("Загрузка недоступна на этом устройстве");
+            return;
+        }
+        try {
+            if (updateDownloadId != -1) {
+                dm.remove(updateDownloadId);
+                updateDownloadId = -1;
+            }
+            if (target.exists() && !target.delete()) {
+                reportUpdateError("Не удалось удалить старый файл обновления");
+                return;
+            }
+            pendingInstall = false;
+            askedInstallPermission = false;
+            ensureDownloadReceiver();
+
+            DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+            req.setTitle("PhoneDeck");
+            req.setDescription("Скачиваю обновление");
+            req.setMimeType(APK_MIME);
+            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
+            req.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, UPDATE_FILE_NAME);
+            updateDownloadId = dm.enqueue(req);
+            reportUpdateProgress("downloading");
+        } catch (RuntimeException e) {
+            updateDownloadId = -1;
+            reportUpdateError("Не удалось начать загрузку: " + e.getMessage());
+        }
+    }
+
+    private void onUpdateDownloadComplete(long id) {
+        updateDownloadId = -1;
+        DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+        if (dm == null) {
+            reportUpdateError("Загрузка недоступна на этом устройстве");
+            return;
+        }
+        int status = -1;
+        int reason = 0;
+        Cursor c = null;
+        try {
+            c = dm.query(new DownloadManager.Query().setFilterById(id));
+            if (c != null && c.moveToFirst()) {
+                int si = c.getColumnIndex(DownloadManager.COLUMN_STATUS);
+                int ri = c.getColumnIndex(DownloadManager.COLUMN_REASON);
+                if (si >= 0) status = c.getInt(si);
+                if (ri >= 0) reason = c.getInt(ri);
+            }
+        } catch (RuntimeException e) {
+            status = -1;
+        } finally {
+            if (c != null) c.close();
+        }
+        if (status != DownloadManager.STATUS_SUCCESSFUL) {
+            reportUpdateError(status == -1
+                    ? "Загрузка отменена"
+                    : "Ошибка загрузки обновления (код " + reason + ")");
+            return;
+        }
+        askedInstallPermission = false;
+        if (resumed) {
+            tryInstallUpdate();
+        } else {
+            // activity starts from the background are blocked: finish when the user returns
+            pendingInstall = true;
+        }
+    }
+
+    private void tryInstallUpdate() {
+        File apk = updateFile();
+        if (apk == null || !apk.isFile() || apk.length() == 0) {
+            reportUpdateError("Файл обновления не найден");
+            return;
+        }
+        if (!canInstallPackages()) {
+            if (askedInstallPermission) {
+                askedInstallPermission = false;
+                reportUpdateError("Нет разрешения на установку приложений");
+                return;
+            }
+            try {
+                Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName()));
+                askedInstallPermission = true;
+                pendingInstall = true;
+                startActivity(s);
+            } catch (ActivityNotFoundException | SecurityException e) {
+                askedInstallPermission = false;
+                pendingInstall = false;
+                reportUpdateError("Не удалось открыть настройки разрешений");
+            }
+            return;
+        }
+        askedInstallPermission = false;
+        try {
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".files", apk);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(uri, APK_MIME);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            reportUpdateProgress("installing");
+        } catch (ActivityNotFoundException | IllegalArgumentException | SecurityException e) {
+            reportUpdateError("Не удалось запустить установку: " + e.getMessage());
+        }
+    }
+
     // ---------------------------------------------------------------- JS bridge
 
     /** Exposed to the page as window.PhoneDeckNative. Called on a WebView background thread. */
@@ -412,6 +614,13 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public void openExternal(String url) {
             runOnUiThread(() -> openExternalUrl(url));
+        }
+
+        /** Downloads a release APK from GitHub and hands it to the system installer. */
+        @JavascriptInterface
+        public void installUpdate(String url) {
+            if (!isAllowedUpdateUrl(url)) return;
+            runOnUiThread(() -> startUpdateDownload(url));
         }
     }
 }

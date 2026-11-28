@@ -13,7 +13,7 @@ const DIR = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(DIR, 'web');
 const CONFIG_PATH = path.join(DIR, 'config.json');
 const PORT = 8777;
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 
 // ---------- конфиг ----------
 const uid = () => crypto.randomBytes(4).toString('hex');
@@ -40,6 +40,7 @@ function loadConfig() {
     token: c.token || crypto.randomBytes(6).toString('hex'),
     columns: [3, 4, 5].includes(c.columns) ? c.columns : 4,
     showSounds: c.showSounds !== false,
+    autoUpdate: c.autoUpdate !== false,
     buttons: Array.isArray(c.buttons) ? c.buttons : DEFAULT_BUTTONS.map((b) => ({ id: uid(), ...b })),
   };
   return cfg;
@@ -253,7 +254,97 @@ function fixFirewall() {
   return ps(`Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '-NoProfile','-EncodedCommand','${enc}'`, 180000);
 }
 
-const STARTUP_LNK = path.join(os.homedir(), 'AppData', 'Roaming', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'PhoneDeck.lnk');
+// ---------- обновление программы ----------
+// Проверяем последний релиз на GitHub при запуске и раз в 6 часов. Если вышла новая версия,
+// скачиваем zip, сверяем SHA-256 из API, распаковываем и отдаём отдельному скрипту:
+// он ждёт, пока этот процесс завершится, копирует файлы поверх (кроме config.json) и запускает PhoneDeck снова.
+const REPO = 'qutlawsoasis-debug/PhoneDeck';
+const IS_RELEASE = fs.existsSync(path.join(DIR, '.release')); // в папке разработки (git) сами себя не обновляем
+let update = { state: 'idle', latest: null, url: null, digest: null, page: null, checkedAt: 0, error: '' };
+
+function isNewer(a, b) {
+  const pa = String(a).split(/[.-]/).map((x) => parseInt(x, 10) || 0), pb = String(b).split(/[.-]/).map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
+  return false;
+}
+
+async function checkUpdate() {
+  if (update.state === 'downloading' || update.state === 'installing') return;
+  update.state = 'checking';
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'PhoneDeck-updater' }, signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok) throw new Error(`GitHub ответил ${r.status}`);
+    const j = await r.json();
+    const latest = String(j.tag_name || '').replace(/^v/, '');
+    const asset = (j.assets || []).find((a) => /^PhoneDeck-[\w.-]+-windows\.zip$/.test(a.name));
+    update = { ...update, latest, url: asset?.browser_download_url || null, digest: asset?.digest || null, page: j.html_url || null, checkedAt: Date.now(), error: '' };
+    update.state = isNewer(latest, VERSION) && update.url ? 'available' : 'uptodate';
+  } catch (e) {
+    update = { ...update, state: 'error', error: 'Не получилось проверить обновления: ' + e.message, checkedAt: Date.now() };
+  }
+  maybeAutoInstall();
+}
+setTimeout(checkUpdate, 10000);
+setInterval(checkUpdate, 6 * 3600 * 1000);
+
+// Ставим само, только когда пультом никто не пользуется: перезапуск занимает несколько секунд
+let autoT = null;
+function maybeAutoInstall() {
+  clearTimeout(autoT);
+  if (!IS_RELEASE || !config.autoUpdate || update.state !== 'available') return;
+  autoT = setTimeout(() => { if (!clients.size && update.state === 'available') installUpdate().catch(() => {}); }, clients.size ? 0 : 30000);
+}
+
+const UPDATER_PS1 = `param([string]$Src, [string]$Dst, [int]$ProcId, [string]$Work)
+for ($i = 0; $i -lt 80; $i++) { if (-not (Get-Process -Id $ProcId -ErrorAction SilentlyContinue)) { break }; Start-Sleep -Milliseconds 250 }
+Start-Sleep -Seconds 2
+robocopy "$Src" "$Dst" /E /XF config.json /R:5 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+Start-Process powershell.exe -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',"\`"$Dst\\PhoneDeck.ps1\`"",'-Background','-Updated'
+Start-Sleep -Seconds 1
+Remove-Item -LiteralPath $Work -Recurse -Force -ErrorAction SilentlyContinue
+`;
+
+async function installUpdate() {
+  if (!IS_RELEASE) throw new Error('Это папка разработки — обновляй через git');
+  if (update.state === 'downloading' || update.state === 'installing') return;
+  if (!update.url || !update.url.startsWith(`https://github.com/${REPO}/releases/download/`)) throw new Error('Обновление не найдено');
+  update.state = 'downloading';
+  try {
+    const r = await fetch(update.url, { headers: { 'User-Agent': 'PhoneDeck-updater' }, signal: AbortSignal.timeout(300000) });
+    if (!r.ok) throw new Error(`архив не скачался (${r.status})`);
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (update.digest && update.digest.startsWith('sha256:')) {
+      const hash = crypto.createHash('sha256').update(buf).digest('hex');
+      if (hash !== update.digest.slice(7).toLowerCase()) throw new Error('контрольная сумма архива не совпала');
+    }
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'phonedeck-update-'));
+    const zip = path.join(work, 'update.zip'), out = path.join(work, 'x');
+    fs.writeFileSync(zip, buf);
+    const q = (s) => s.replace(/'/g, "''");
+    await ps(`Expand-Archive -LiteralPath '${q(zip)}' -DestinationPath '${q(out)}' -Force`, 180000);
+    const src = path.join(out, 'PhoneDeck');
+    if (!fs.existsSync(path.join(src, 'server.mjs')) || !fs.existsSync(path.join(src, 'PhoneDeck.ps1'))) throw new Error('в архиве не та структура');
+    const script = path.join(work, 'apply.ps1');
+    fs.writeFileSync(script, '﻿' + UPDATER_PS1, 'utf8');
+    update.state = 'installing';
+    // Запуск через «cmd /c start»: обычный detached-процесс Windows убивает вместе со скрытым node,
+    // а процесс, запущенный через start, живёт дальше и успевает заменить файлы.
+    const cmdline = `"start "" /b powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "${script}" ` +
+      `-Src "${src}" -Dst "${DIR}" -ProcId ${process.pid} -Work "${work}""`;
+    const child = spawn('cmd.exe', ['/d', '/s', '/c', cmdline], { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true });
+    child.on('error', (e) => console.error('Не запустился установщик обновления:', e.message));
+    child.unref();
+    console.log(`Ставлю обновление ${update.latest}, перезапускаюсь`);
+    setTimeout(() => process.exit(0), 600);
+  } catch (e) {
+    update = { ...update, state: 'error', error: 'Обновление не установилось: ' + e.message };
+    throw e;
+  }
+}
+
+const STARTUP_LNK =path.join(os.homedir(), 'AppData', 'Roaming', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'PhoneDeck.lnk');
 async function setAutostart(on) {
   if (!on) { try { fs.unlinkSync(STARTUP_LNK); } catch {} return; }
   const target = path.join(DIR, 'PhoneDeck.ps1').replace(/'/g, "''");
@@ -351,7 +442,7 @@ const server = http.createServer(async (req, res) => {
       res.write('data: {"type":"hello"}\n\n');
       clients.add(res);
       lastNow = ''; nowTick();
-      req.on('close', () => clients.delete(res));
+      req.on('close', () => { clients.delete(res); maybeAutoInstall(); });
       return;
     }
     if (p === '/api/admin' && req.method === 'GET') {
@@ -363,6 +454,7 @@ const server = http.createServer(async (req, res) => {
         firewall: await firewallStatusCached(),
         autostart: fs.existsSync(STARTUP_LNK),
         phones: clients.size,
+        update: { ...update, current: VERSION, isRelease: IS_RELEASE, auto: config.autoUpdate },
       });
     }
     if (req.method !== 'POST') return json(res, 405, { error: 'POST' });
@@ -391,6 +483,7 @@ const server = http.createServer(async (req, res) => {
         ...config,
         columns: [3, 4, 5].includes(body.columns) ? body.columns : config.columns,
         showSounds: typeof body.showSounds === 'boolean' ? body.showSounds : config.showSounds,
+        autoUpdate: typeof body.autoUpdate === 'boolean' ? body.autoUpdate : config.autoUpdate,
         buttons: Array.isArray(body.buttons) ? body.buttons.slice(0, 60).map(cleanButton) : config.buttons,
       };
       config = next; saveConfig(); broadcast('{"type":"changed"}');
@@ -408,6 +501,13 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/token') {
       config.token = crypto.randomBytes(6).toString('hex'); saveConfig();
       for (const c of clients) c.end(); clients.clear();
+      return json(res, 200, { ok: true });
+    }
+    if (p === '/api/update/check') { await checkUpdate(); return json(res, 200, { update: { ...update, current: VERSION, isRelease: IS_RELEASE, auto: config.autoUpdate } }); }
+    if (p === '/api/update/install') {
+      if (update.state !== 'available') await checkUpdate();
+      if (update.state !== 'available') return json(res, 400, { error: update.error || 'Новой версии нет' });
+      installUpdate().catch(() => {});
       return json(res, 200, { ok: true });
     }
     if (p === '/api/quit') { json(res, 200, { ok: true }); setTimeout(() => process.exit(0), 200); return; }
