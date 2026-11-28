@@ -794,7 +794,16 @@ async function loadAdmin() { admin = await api('admin'); renderAdmin(); }
   try { await loadState(); } catch (e) { toast(e.message); }
   renderPreview(); renderInspector(false);
   loadAdmin().catch((e) => toast(e.message));
-  setInterval(() => loadAdmin().catch(() => {}), 5000);
+  setInterval(async () => {
+    loadAdmin().catch(() => {});
+    // подхватываем запуск/выключение Soundpad и новые звуки, не сбивая то, что сейчас редактируется
+    try {
+      const s = await api('state');
+      const changed = s.soundpadOk !== state.soundpadOk || s.sounds.length !== state.sounds.length;
+      state.soundpadOk = s.soundpadOk; state.sounds = s.sounds;
+      if (changed) { renderPreview(); if (!recording && document.activeElement?.id !== 'fLabel') renderInspector(false); }
+    } catch {}
+  }, 5000);
 })();
 })();
 </script>

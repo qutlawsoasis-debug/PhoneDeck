@@ -13,7 +13,7 @@ const DIR = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(DIR, 'web');
 const CONFIG_PATH = path.join(DIR, 'config.json');
 const PORT = 8777;
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 
 // ---------- конфиг ----------
 const uid = () => crypto.randomBytes(4).toString('hex');

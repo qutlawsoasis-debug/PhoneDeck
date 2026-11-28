@@ -619,6 +619,9 @@ function listen() {
     if (m.type === 'now') {
       now = { status: m.status, pos: m.pos || 0, dur: m.dur || 0, title: m.title || now.title, at: performance.now() };
       renderNow();
+      // Soundpad включили или выключили, пока пульт открыт: перерисовываем звуки и плашку
+      if (m.status === 'off' && state.soundpadOk !== false) { state.soundpadOk = false; state.sounds = []; renderSounds(); setLed(); }
+      else if (m.status !== 'off' && state.soundpadOk === false) load();
     }
   };
 }
