@@ -318,6 +318,7 @@
           <div class="check"><span class="led" id="fwLed"></span><span class="tx"><b id="fwTitle">Проверяю брандмауэр</b><span id="fwText"></span></span><button class="btn primary" id="fwBtn" hidden>Разрешить</button></div>
           <div class="check"><span class="led" id="phLed"></span><span class="tx"><b id="phTitle">Телефон не подключён</b><span>Пульт на&nbsp;телефоне показывает зелёную точку, когда связь есть.</span></span><span></span></div>
           <div class="check"><span></span><span class="tx"><b>Запускать вместе с&nbsp;Windows</b><span>PhoneDeck будет ждать телефон в&nbsp;трее с&nbsp;самого включения компьютера.</span></span><span class="sw" id="swAuto" role="switch" tabindex="0" aria-checked="false"></span></div>
+          <div class="check"><span class="led" id="admLed"></span><span class="tx"><b>Поверх игр от&nbsp;администратора</b><span id="admText"></span></span><span class="sw" id="swAdmin" role="switch" tabindex="0" aria-checked="false"></span></div>
           <div class="check"><span class="led" id="updLed"></span><span class="tx"><b id="updTitle">Проверяю обновления</b><span id="updText"></span></span><span class="acts"><button class="btn" id="updCheck">Проверить</button><button class="btn primary" id="updBtn" hidden>Обновить</button></span></div>
           <div class="check"><span></span><span class="tx"><b>Обновлять автоматически</b><span>Новая версия ставится сама, когда пультом никто не&nbsp;пользуется. Кнопки и&nbsp;ключ сохраняются.</span></span><span class="sw" id="swUpd" role="switch" tabindex="0" aria-checked="true"></span></div>
         </div>
@@ -760,6 +761,7 @@ function renderAdmin() {
   $('swAuto').setAttribute('aria-checked', admin.autostart);
   $('foot').textContent = `PhoneDeck ${admin.version} на компьютере ${admin.name}`;
   renderUpdate();
+  renderAdminMode();
   $('dName').textContent = admin.name;
 }
 $('ipSel').onchange = (e) => { ipIdx = +e.target.value; renderAdmin(); };
@@ -822,6 +824,35 @@ const toggleUpd = async () => {
 };
 $('swUpd').onclick = toggleUpd;
 $('swUpd').onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleUpd(); } };
+
+// ---------- поверх игр от администратора ----------
+let admBusy = false;
+function renderAdminMode() {
+  const a = admin?.admin; if (!a || admBusy) return;
+  const on = a.mode && a.task;
+  $('swAdmin').setAttribute('aria-checked', on);
+  if (on && a.elevated) { $('admLed').className = 'led on'; $('admText').innerHTML = 'Включено. PhoneDeck работает с&nbsp;правами администратора, мьют и&nbsp;клавиши доходят до&nbsp;любой игры.'; }
+  else if (on) { $('admLed').className = 'led wait'; $('admText').innerHTML = 'Включено, но&nbsp;сейчас PhoneDeck запущен без прав. Выключи его через значок в&nbsp;трее и&nbsp;запусти снова ярлыком.'; }
+  else { $('admLed').className = 'led'; $('admText').innerHTML = 'Нужно, если Steam или игра запущены от&nbsp;администратора: иначе Windows не&nbsp;пропускает нажатия, и&nbsp;мьют срабатывает только в&nbsp;свёрнутой игре. Windows один раз спросит разрешение.'; }
+}
+const toggleAdmin = async () => {
+  if (admBusy) return;
+  const on = $('swAdmin').getAttribute('aria-checked') !== 'true';
+  if (on && !confirm('PhoneDeck будет запускаться с правами администратора, чтобы нажатия доходили до игр, запущенных от администратора. Windows сейчас один раз спросит разрешение. Включить?')) return;
+  admBusy = true; $('swAdmin').setAttribute('aria-checked', on); $('admLed').className = 'led wait';
+  $('admText').textContent = on ? 'Подтверди запрос Windows…' : 'Выключаю…';
+  try {
+    await api('adminmode', { on });
+    $('admText').textContent = 'PhoneDeck перезапускается, окно обновится само…';
+    const t0 = Date.now();
+    const wait = setInterval(async () => {
+      try { const a = await api('admin'); if (a.admin.mode === on && Date.now() - t0 > 3000) { clearInterval(wait); location.reload(); } } catch {}
+      if (Date.now() - t0 > 30000) { clearInterval(wait); admBusy = false; toast('PhoneDeck не вернулся сам — запусти его ярлыком'); }
+    }, 1500);
+  } catch (e) { admBusy = false; toast(e.message); renderAdminMode(); }
+};
+$('swAdmin').onclick = toggleAdmin;
+$('swAdmin').onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleAdmin(); } };
 
 const toggleAuto = async () => { try { const r = await api('autostart', { on: $('swAuto').getAttribute('aria-checked') !== 'true' }); admin.autostart = r.autostart; renderAdmin(); } catch (e) { toast(e.message); } };
 $('swAuto').onclick = toggleAuto;

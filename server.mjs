@@ -13,7 +13,7 @@ const DIR = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(DIR, 'web');
 const CONFIG_PATH = path.join(DIR, 'config.json');
 const PORT = 8777;
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 
 // ---------- конфиг ----------
 const uid = () => crypto.randomBytes(4).toString('hex');
@@ -41,6 +41,7 @@ function loadConfig() {
     columns: [3, 4, 5].includes(c.columns) ? c.columns : 4,
     showSounds: c.showSounds !== false,
     autoUpdate: c.autoUpdate !== false,
+    adminMode: c.adminMode === true,
     buttons: Array.isArray(c.buttons) ? c.buttons : DEFAULT_BUTTONS.map((b) => ({ id: uid(), ...b })),
   };
   return cfg;
@@ -99,24 +100,58 @@ using System; using System.Runtime.InteropServices; using System.Threading;
 public static class K {
   [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
   [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint acc, bool inh, uint pid);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+  [DllImport("advapi32.dll")] static extern bool OpenProcessToken(IntPtr h, uint acc, out IntPtr t);
+  [DllImport("advapi32.dll")] static extern bool GetTokenInformation(IntPtr t, int cls, out int info, int len, out int ret);
   static uint Ext(byte v){ return (v>=0xA6 && v<=0xB7) || (v>=0x21 && v<=0x2E) || v==0x6F ? 1u : 0u; }
   public static void Press(byte[] vks){
     foreach(var v in vks) keybd_event(v,(byte)MapVirtualKey(v,0),Ext(v),UIntPtr.Zero);
     Thread.Sleep(40);
     for(int i=vks.Length-1;i>=0;i--) keybd_event(vks[i],(byte)MapVirtualKey(vks[i],0),Ext(vks[i])|2u,UIntPtr.Zero);
   }
+  // 1 — процесс с правами администратора, 0 — обычный, -1 — токен не открыть (значит, выше наших прав)
+  static int Elevated(IntPtr proc){ IntPtr t; if(!OpenProcessToken(proc,8,out t)) return -1; int e=0,r; GetTokenInformation(t,20,out e,4,out r); CloseHandle(t); return e!=0?1:0; }
+  public static bool SelfElevated(){ return Elevated(System.Diagnostics.Process.GetCurrentProcess().Handle)==1; }
+  // Имя окна на переднем плане, если оно запущено с правами выше наших (тогда Windows отбросит нажатия), иначе ""
+  public static string BlockedForeground(){
+    uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid); if(pid==0) return "";
+    IntPtr h=OpenProcess(0x1000,false,pid); int e = h==IntPtr.Zero ? -1 : Elevated(h); if(h!=IntPtr.Zero) CloseHandle(h);
+    if(e==0) return "";
+    try { return System.Diagnostics.Process.GetProcessById((int)pid).ProcessName; } catch { return "game"; }
+  }
 }
 "@
+$self = [K]::SelfElevated()
+[Console]::Out.WriteLine($(if ($self) { 'elevated' } else { 'normal' })); [Console]::Out.Flush()
 while (($l = [Console]::In.ReadLine()) -ne $null) {
-  if ($l) { [K]::Press([byte[]]($l -split ',' | ForEach-Object { [int]$_ })) }
+  if (-not $l) { continue }
+  $fg = if ($self) { '' } else { [K]::BlockedForeground() }
+  if ($fg) { [Console]::Out.WriteLine('uipi:' + $fg) }
+  else { [K]::Press([byte[]]($l -split ',' | ForEach-Object { [int]$_ })); [Console]::Out.WriteLine('ok') }
+  [Console]::Out.Flush()
 }
 `;
 
-let keyProc = null;
+let keyProc = null, keysElevated = false;
+const keyWaiters = []; // ответы модуля клавиш приходят строго по порядку команд
 function startKeyProc() {
   const enc = Buffer.from(PS_SCRIPT, 'utf16le').toString('base64');
   keyProc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', enc], {
-    stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true,
+    stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
+  });
+  let first = true, buf = '';
+  keyProc.stdout.on('data', (d) => {
+    buf += d.toString();
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line) continue;
+      if (first) { first = false; keysElevated = line === 'elevated'; continue; }
+      const w = keyWaiters.shift(); if (w) { clearTimeout(w.t); w.resolve(line); }
+    }
   });
   keyProc.stderr.on('data', (d) => {
     const s = d.toString().trim();
@@ -124,14 +159,28 @@ function startKeyProc() {
   });
   // если PowerShell умер раньше, чем пришёл 'exit', запись в stdin даст EPIPE — не роняем из-за этого сервер
   keyProc.stdin.on('error', () => {});
-  keyProc.on('exit', () => { keyProc = null; setTimeout(startKeyProc, 1000); });
+  keyProc.on('exit', () => {
+    keyProc = null;
+    while (keyWaiters.length) { const w = keyWaiters.shift(); clearTimeout(w.t); w.resolve('ok'); }
+    setTimeout(startKeyProc, 1000);
+  });
 }
 startKeyProc();
 
-function pressCombo(combo) {
+async function pressCombo(combo) {
   const vks = comboToVks(combo);
   if (!keyProc) throw new Error('Модуль клавиш перезапускается, попробуй ещё раз');
-  keyProc.stdin.write(vks.join(',') + '\n');
+  const reply = await new Promise((resolve) => {
+    const w = { resolve, t: setTimeout(() => { const k = keyWaiters.indexOf(w); if (k >= 0) keyWaiters.splice(k, 1); resolve('ok'); }, 3000) };
+    keyWaiters.push(w);
+    keyProc.stdin.write(vks.join(',') + '\n');
+  });
+  if (reply.startsWith('uipi:')) {
+    const name = reply.slice(5);
+    const e = new Error(`${name === 'game' ? 'Игра' : name} запущена от администратора, и Windows не пропускает нажатия. ` +
+      'Включи «Поверх игр от администратора» в окне PhoneDeck на вкладке «Подключение»');
+    e.code = 'UIPI'; throw e;
+  }
 }
 
 // ---------- Soundpad (named pipe) ----------
@@ -344,6 +393,59 @@ async function installUpdate() {
   }
 }
 
+// ---------- режим «поверх игр от администратора» ----------
+// Игры, запущенные от администратора (например, если так запущен Steam), не принимают нажатия от обычных программ —
+// Windows их молча отбрасывает (UIPI). Решение: PhoneDeck запускается через задачу Планировщика с наивысшими правами.
+// Задачу создаём один раз (одно окно UAC), дальше PhoneDeck.ps1 сам перезапускается через неё без вопросов.
+const TASK = 'PhoneDeck';
+const qps = (s) => String(s).replace(/'/g, "''");
+
+// Процесс, запущенный через «cmd /c start», переживает выход node (обычный detached — нет)
+function launchDetached(psCommand) {
+  const enc = Buffer.from(psCommand, 'utf16le').toString('base64');
+  const cmdline = `"start "" /b powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand ${enc}"`;
+  const child = spawn('cmd.exe', ['/d', '/s', '/c', cmdline], { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true });
+  child.on('error', (e) => console.error('Не запустился фоновый процесс:', e.message));
+  child.unref();
+}
+function runElevated(psCommand) {
+  const enc = Buffer.from(psCommand, 'utf16le').toString('base64');
+  return ps(`Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '-NoProfile','-EncodedCommand','${enc}'`, 180000);
+}
+let taskCache = null, taskAt = 0;
+async function adminTaskExists(fresh) {
+  if (fresh || taskCache === null || Date.now() - taskAt > 20000) {
+    taskCache = (await ps(`if (Get-ScheduledTask -TaskName '${TASK}' -ErrorAction SilentlyContinue) { 'yes' }`)) === 'yes';
+    taskAt = Date.now();
+  }
+  return taskCache;
+}
+const waitMe = () => `while (Get-Process -Id ${process.pid} -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 250 }; Start-Sleep -Seconds 2; `;
+
+async function enableAdminMode() {
+  const ps1 = path.join(DIR, 'PhoneDeck.ps1');
+  await runElevated(
+    `$a = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "${qps(ps1)}" -Background' -WorkingDirectory '${qps(DIR)}'\n` +
+    `$p = New-ScheduledTaskPrincipal -UserId ("$env:USERDOMAIN\\$env:USERNAME") -LogonType Interactive -RunLevel Highest\n` +
+    `$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew\n` +
+    `Register-ScheduledTask -TaskName '${TASK}' -Description 'PhoneDeck с правами администратора: нажатия доходят до игр, запущенных от администратора' -Action $a -Principal $p -Settings $s -Force | Out-Null`);
+  if (!(await adminTaskExists(true))) return { ok: false, error: 'Windows не дал прав администратора — окно подтверждения закрыли?' };
+  config.adminMode = true; saveConfig();
+  launchDetached(waitMe() + `Start-ScheduledTask -TaskName '${TASK}'`);
+  return { ok: true };
+}
+
+async function disableAdminMode() {
+  const cmd = `Unregister-ScheduledTask -TaskName '${TASK}' -Confirm:$false -ErrorAction SilentlyContinue`;
+  if (await adminTaskExists(true)) { if (keysElevated) await ps(cmd); else await runElevated(cmd); }
+  if (await adminTaskExists(true)) return { ok: false, error: 'Не получилось удалить задачу — окно подтверждения закрыли?' };
+  config.adminMode = false; saveConfig();
+  // explorer.exe запускает файл с обычными правами, даже если мы сами сейчас от администратора
+  const bat = ['Запустить PhoneDeck.bat', 'start.bat'].map((f) => path.join(DIR, f)).find((f) => fs.existsSync(f));
+  if (bat) launchDetached(waitMe() + `Start-Process explorer.exe -ArgumentList '"${qps(bat)}"'`);
+  return { ok: true };
+}
+
 const STARTUP_LNK =path.join(os.homedir(), 'AppData', 'Roaming', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'PhoneDeck.lnk');
 async function setAutostart(on) {
   if (!on) { try { fs.unlinkSync(STARTUP_LNK); } catch {} return; }
@@ -455,6 +557,7 @@ const server = http.createServer(async (req, res) => {
         autostart: fs.existsSync(STARTUP_LNK),
         phones: clients.size,
         update: { ...update, current: VERSION, isRelease: IS_RELEASE, auto: config.autoUpdate },
+        admin: { mode: config.adminMode, elevated: keysElevated, task: await adminTaskExists() },
       });
     }
     if (req.method !== 'POST') return json(res, 405, { error: 'POST' });
@@ -502,6 +605,13 @@ const server = http.createServer(async (req, res) => {
       config.token = crypto.randomBytes(6).toString('hex'); saveConfig();
       for (const c of clients) c.end(); clients.clear();
       return json(res, 200, { ok: true });
+    }
+    if (p === '/api/adminmode') {
+      const r = body.on ? await enableAdminMode() : await disableAdminMode();
+      if (!r.ok) return json(res, 400, { error: r.error });
+      json(res, 200, { ok: true, restarting: true });
+      setTimeout(() => process.exit(0), 500);
+      return;
     }
     if (p === '/api/update/check') { await checkUpdate(); return json(res, 200, { update: { ...update, current: VERSION, isRelease: IS_RELEASE, auto: config.autoUpdate } }); }
     if (p === '/api/update/install') {

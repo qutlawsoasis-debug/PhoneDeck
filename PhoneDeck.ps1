@@ -8,12 +8,21 @@ $url  = "http://localhost:$port/settings"
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+
 function Open-Settings {
   $chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
               "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
               "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe",
               "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-  if ($chrome) { Start-Process $chrome -ArgumentList "--app=$url", '--window-size=1180,860' }
+  if ($isAdmin) {
+    # браузер от администратора — плохая идея: открываем через explorer, он запускает с обычными правами
+    if ($chrome) {
+      $lnk = Join-Path $env:TEMP 'PhoneDeck-settings.lnk'
+      $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk); $s.TargetPath = $chrome; $s.Arguments = "--app=$url --window-size=1180,860"; $s.Save()
+      Start-Process explorer.exe -ArgumentList "`"$lnk`""
+    } else { Start-Process explorer.exe -ArgumentList $url }
+  } elseif ($chrome) { Start-Process $chrome -ArgumentList "--app=$url", '--window-size=1180,860' }
   else { Start-Process $url }
 }
 
@@ -23,6 +32,17 @@ function Test-Running {
 
 # уже запущен — просто открываем настройки
 if (Test-Running) { if (-not $Background) { Open-Settings }; exit }
+
+# режим «поверх игр от администратора»: перезапускаемся через задачу Планировщика с наивысшими правами
+$cfg = $null; try { $cfg = Get-Content "$dir\config.json" -Raw -Encoding UTF8 | ConvertFrom-Json } catch {}
+if ($cfg -and $cfg.adminMode -and -not $isAdmin -and (Get-ScheduledTask -TaskName 'PhoneDeck' -ErrorAction SilentlyContinue)) {
+  Start-ScheduledTask -TaskName 'PhoneDeck'
+  if (-not $Background) {
+    for ($i = 0; $i -lt 60 -and -not (Test-Running); $i++) { Start-Sleep -Milliseconds 200 }
+    Open-Settings
+  }
+  exit
+}
 
 # ищем node
 $node = @("$dir\node\node.exe", 'D:\Steam\steamapps\common\REPO\JavaScript\node-v26.1.0-win-x64\node.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
