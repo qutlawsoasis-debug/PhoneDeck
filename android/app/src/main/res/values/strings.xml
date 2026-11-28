@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PhoneDeck</string>
+    <string name="scan_prompt">Наведи на QR-код в настройках PhoneDeck на ПК</string>
+</resources>

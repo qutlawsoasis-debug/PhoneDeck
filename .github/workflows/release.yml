@@ -1,0 +1,231 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fonts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch Onest from @fontsource-variable/onest
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/onest"
+          mkdir -p "$work" out
+          tgz=$(cd "$work" && npm pack @fontsource-variable/onest --silent | tail -n 1)
+          tar -xzf "$work/$tgz" -C "$work"
+          files="$work/package/files"
+          ls -la "$files"
+          pick() {
+            if [ -f "$files/onest-$1-wght-normal.woff2" ]; then
+              echo "$files/onest-$1-wght-normal.woff2"
+            else
+              ls "$files"/*-"$1"-wght-normal.woff2 | head -n 1
+            fi
+          }
+          cyr=$(pick cyrillic)
+          lat=$(pick latin)
+          if [ ! -f "$cyr" ] || [ ! -f "$lat" ]; then
+            echo "::error::Onest woff2 files not found"
+            exit 1
+          fi
+          cp "$cyr" out/onest-cyrillic-wght-normal.woff2
+          cp "$lat" out/onest-latin-wght-normal.woff2
+          cp "$work/package/LICENSE" out/OFL.txt
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fonts
+          path: out/
+          if-no-files-found: error
+
+  android:
+    needs: fonts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: fonts
+          path: web/fonts
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Version
+        id: ver
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [[ "$GITHUB_REF_NAME" == v* ]]; then
+            v="${GITHUB_REF_NAME#v}"
+          else
+            v="0.0.0-dev"
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare signing key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
+            echo "::warning::ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASSWORD not set - APK will be debug-signed"
+            exit 0
+          fi
+          ks="$RUNNER_TEMP/release.p12"
+          printf '%s' "$KS_B64" | tr -d ' \r\n' | base64 -d > "$ks"
+          alias=$(keytool -list -keystore "$ks" -storetype pkcs12 -storepass "$KS_PASS" | grep -i PrivateKeyEntry | head -n 1 | cut -d, -f1)
+          if [ -z "$alias" ]; then
+            echo "::error::No PrivateKeyEntry found in the keystore"
+            exit 1
+          fi
+          echo "PD_KEYSTORE=$ks" >> "$GITHUB_ENV"
+          echo "PD_KEY_ALIAS=$alias" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        env:
+          PD_VERSION: ${{ steps.ver.outputs.version }}
+          PD_VERSION_CODE: ${{ github.run_number }}
+          PD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          gradle -p android assembleRelease --stacktrace
+          apk=$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)
+          mkdir -p dist
+          cp "$apk" "dist/PhoneDeck-$PD_VERSION.apk"
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhoneDeck-android
+          path: dist/*.apk
+          if-no-files-found: error
+
+  windows:
+    needs: fonts
+    runs-on: ubuntu-latest
+    env:
+      NODE_VERSION: 22.11.0
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: fonts
+          path: web/fonts
+
+      - name: Version
+        id: ver
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [[ "$GITHUB_REF_NAME" == v* ]]; then
+            v="${GITHUB_REF_NAME#v}"
+          else
+            v="0.0.0-dev"
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Download Node.js (win-x64) and verify checksum
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/node"
+          cd "$RUNNER_TEMP/node"
+          base="https://nodejs.org/dist/v$NODE_VERSION"
+          zipname="node-v$NODE_VERSION-win-x64.zip"
+          curl -fsSL --retry 3 -o "$zipname" "$base/$zipname"
+          curl -fsSL --retry 3 -o SHASUMS256.txt "$base/SHASUMS256.txt"
+          grep "  $zipname\$" SHASUMS256.txt > check.txt
+          sha256sum -c check.txt
+          unzip -q "$zipname"
+
+      - name: Assemble package
+        env:
+          PD_VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          nodedir="$RUNNER_TEMP/node/node-v$NODE_VERSION-win-x64"
+          stage="$RUNNER_TEMP/stage"
+          pkg="$stage/PhoneDeck"
+          mkdir -p "$pkg/node"
+          cp server.mjs PhoneDeck.ps1 icon.ico "$pkg/"
+          cp -r web "$pkg/web"
+          cp start.bat "$pkg/Запустить PhoneDeck.bat"
+          cp packaging/README.txt "$pkg/README.txt"
+          cp "$nodedir/node.exe" "$pkg/node/node.exe"
+          cp "$nodedir/LICENSE" "$pkg/node/LICENSE"
+          find "$pkg" -type f | sort
+          mkdir -p dist
+          # zip via Python: zipfile sets the UTF-8 name flag, so Explorer shows the Cyrillic .bat name correctly
+          python3 -c '
+          import os, sys, zipfile
+          root, out = sys.argv[1], sys.argv[2]
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+              for d, dirs, files in os.walk(root):
+                  dirs.sort()
+                  for f in sorted(files):
+                      p = os.path.join(d, f)
+                      z.write(p, os.path.relpath(p, root))
+          ' "$stage" "dist/PhoneDeck-$PD_VERSION-windows.zip"
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhoneDeck-windows
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: [android, windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: PhoneDeck-*
+          path: dist
+          merge-multiple: true
+
+      - name: Release info
+        id: info
+        run: |
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          if [ -f packaging/RELEASE_NOTES.md ]; then
+            echo "body_path=packaging/RELEASE_NOTES.md" >> "$GITHUB_OUTPUT"
+            echo "generate=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "body_path=" >> "$GITHUB_OUTPUT"
+            echo "generate=true" >> "$GITHUB_OUTPUT"
+          fi
+          ls -la dist
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: PhoneDeck ${{ steps.info.outputs.version }}
+          tag_name: ${{ github.ref_name }}
+          body_path: ${{ steps.info.outputs.body_path }}
+          generate_release_notes: ${{ steps.info.outputs.generate }}
+          files: |
+            dist/*.apk
+            dist/*.zip
+          fail_on_unmatched_files: true

@@ -1,0 +1,13 @@
+config.json
+log*.txt
+.signing/
+*.lnk
+node/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/www/
+web/fonts/*.woff2
+.idea/
+*.iml

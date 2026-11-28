@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pd_bg">#0B0D10</color>
+    <color name="pd_key">#2A2F37</color>
+    <color name="pd_accent">#F2B33D</color>
+    <color name="ic_launcher_background">#0B0D10</color>
+</resources>
