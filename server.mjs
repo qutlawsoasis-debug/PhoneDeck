@@ -13,7 +13,7 @@ const DIR = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(DIR, 'web');
 const CONFIG_PATH = path.join(DIR, 'config.json');
 const PORT = Number(process.env.PD_PORT) || 8777; // PD_PORT — только для разработки
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 
 // ---------- конфиг ----------
 const uid = () => crypto.randomBytes(4).toString('hex');

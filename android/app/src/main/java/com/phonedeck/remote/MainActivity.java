@@ -27,6 +27,7 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -47,6 +48,8 @@ import com.journeyapps.barcodescanner.ScanOptions;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -57,6 +60,8 @@ public class MainActivity extends AppCompatActivity {
             "https://github.com/qutlawsoasis-debug/PhoneDeck/releases/download/";
     private static final String UPDATE_FILE_NAME = "PhoneDeck-update.apk";
     private static final String APK_MIME = "application/vnd.android.package-archive";
+    private static final String ASSET_PREFIX = "file:///android_asset/";
+    private static final Pattern HOME_QUERY = Pattern.compile("^\\?[A-Za-z0-9=&%._~:/+-]{0,2000}$");
 
     private WebView webView;
     private volatile boolean pageLoaded = false;
@@ -139,6 +144,7 @@ public class MainActivity extends AppCompatActivity {
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
 
         wv.setWebChromeClient(new WebChromeClient());
         wv.setWebViewClient(new WebViewClient() {
@@ -146,7 +152,7 @@ public class MainActivity extends AppCompatActivity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme();
-                if ("file".equalsIgnoreCase(scheme)) {
+                if (isAllowedInWebView(uri)) {
                     return false;
                 }
                 if (LINK_SCHEME.equalsIgnoreCase(scheme)) {
@@ -167,6 +173,16 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 // Readiness is signalled by the page itself via PhoneDeckNative.ready().
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (view != webView || request == null || !request.isForMainFrame()) return;
+                Uri u = request.getUrl();
+                String sc = u == null ? null : u.getScheme();
+                if ("http".equalsIgnoreCase(sc) || "https".equalsIgnoreCase(sc)) {
+                    view.loadUrl(START_URL + "?offline=1");
+                }
             }
 
             @Override
@@ -271,6 +287,59 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /** In-WebView navigation is allowed only for bundled assets and http pages on LAN hosts. */
+    private static boolean isAllowedInWebView(Uri uri) {
+        if (uri == null) return false;
+        String scheme = uri.getScheme();
+        if ("file".equalsIgnoreCase(scheme)) {
+            String path = uri.getPath();
+            return uri.toString().startsWith(ASSET_PREFIX)
+                    && path != null
+                    && path.startsWith("/android_asset/")
+                    && !path.contains("..");
+        }
+        if ("http".equalsIgnoreCase(scheme)) {
+            return isLanHost(uri.getHost());
+        }
+        return false;
+    }
+
+    private static boolean isLanHost(String host) {
+        if (host == null || host.isEmpty()) return false;
+        String h = host.toLowerCase(Locale.ROOT);
+        if (h.endsWith(".local")) {
+            return h.length() > ".local".length() && h.matches("^[a-z0-9.-]+$");
+        }
+        int[] ip = parseIpv4(h);
+        if (ip == null) return false;
+        int a = ip[0];
+        int b = ip[1];
+        return a == 10
+                || a == 127
+                || (a == 172 && b >= 16 && b <= 31)
+                || (a == 192 && b == 168)
+                || (a == 169 && b == 254);
+    }
+
+    /** Strict dotted-quad parser: exactly 4 decimal parts, each 0..255. Returns null otherwise. */
+    private static int[] parseIpv4(String s) {
+        String[] parts = s.split("\\.", -1);
+        if (parts.length != 4) return null;
+        int[] out = new int[4];
+        for (int i = 0; i < 4; i++) {
+            String p = parts[i];
+            if (p.isEmpty() || p.length() > 3) return null;
+            for (int j = 0; j < p.length(); j++) {
+                char c = p.charAt(j);
+                if (c < '0' || c > '9') return null;
+            }
+            int v = Integer.parseInt(p);
+            if (v > 255) return null;
+            out[i] = v;
+        }
+        return out;
+    }
 
     private static String extractLink(Intent intent) {
         if (intent == null) return null;
@@ -609,6 +678,20 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public String appVersion() {
             return BuildConfig.VERSION_NAME;
+        }
+
+        /**
+         * Returns to the bundled launcher page. Needed because Chromium blocks http -> file
+         * navigation initiated by page JS. Only a sanitized query string is passed through.
+         */
+        @JavascriptInterface
+        public void goHome(String query) {
+            String q = (query != null && HOME_QUERY.matcher(query).matches()) ? query : "";
+            runOnUiThread(() -> {
+                if (webView != null) {
+                    webView.loadUrl(START_URL + q);
+                }
+            });
         }
 
         @JavascriptInterface

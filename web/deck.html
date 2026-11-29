@@ -311,6 +311,13 @@
 'use strict';
 const $ = (s) => document.getElementById(s);
 const NATIVE = window.PhoneDeckNative || null;
+// В приложении страница бывает в двух ролях:
+//  LAUNCHER — встроенная в APK (file://): экран подключения, потом переход на пульт с компьютера;
+//  HOSTED   — пульт, который отдаёт программа на ПК (всегда свежая версия, обновляется вместе с ПК).
+const LAUNCHER = !!NATIVE && location.protocol === 'file:';
+const HOSTED = !!NATIVE && location.protocol === 'http:';
+const CAN_HOST = LAUNCHER && typeof NATIVE.goHome === 'function'; // старые APK переход на ПК не умеют
+const goHome = (q = '') => { try { NATIVE.goHome(q); } catch { location.reload(); } };
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const store = {
@@ -323,7 +330,7 @@ const store = {
 // conn = { base: 'http://192.168.1.5:8777' или '' (та же страница), token, name }
 let conn = null;
 function initConn() {
-  if (!NATIVE) {
+  if (!LAUNCHER) {
     const qs = new URLSearchParams(location.search);
     if (qs.get('t')) { store.set('token', qs.get('t')); history.replaceState(null, '', location.pathname); }
     const t = store.get('token', '');
@@ -426,12 +433,21 @@ function setManual(on) {
 }
 function showDeck() { $('connect').hidden = true; $('deck').hidden = false; $('transport').hidden = false; }
 
+// Из встроенной страницы приложения уходим на пульт, который отдаёт компьютер
+let hostNotBefore = 0;
+function goToPc(c) {
+  if (!CAN_HOST || !c || !c.base || Date.now() < hostNotBefore) return false;
+  location.replace(c.base + '/?t=' + encodeURIComponent(c.token));
+  return true;
+}
+
 async function tryConnect(c, errTarget) {
   try {
     const hello = await api('hello', null, c);
     conn = { ...c, name: hello.name };
-    if (NATIVE) store.set('conn', conn);
+    if (LAUNCHER) store.set('conn', conn);
     haptic('heavy');
+    if (goToPc(conn)) return true;
     start(true);
     return true;
   } catch (e) {
@@ -463,11 +479,16 @@ $('manual').onsubmit = async (e) => {
 window.PhoneDeckApp = {
   onScan(text) {
     if (!text) return;
+    if (HOSTED) return goHome('?link=' + encodeURIComponent(text));
     const c = parsePairing(text);
     if (!c) { $('connErr').textContent = 'Это не QR-код PhoneDeck. Отсканируй код из окна PhoneDeck на компьютере'; haptic('error'); return; }
     tryConnect(c);
   },
-  onLink(uri) { const c = parsePairing(uri); if (c) connectFromLink(c); },
+  onLink(uri) {
+    const c = parsePairing(uri); if (!c) return;
+    if (HOSTED) { if (c.token === conn?.token && (c.base === location.origin)) return; return goHome('?link=' + encodeURIComponent(uri)); }
+    connectFromLink(c);
+  },
   onUpdateProgress(stage) {
     $('updBtn').disabled = true;
     $('updBtn').textContent = stage === 'installing' ? 'Установка…' : 'Скачиваю…';
@@ -660,10 +681,14 @@ async function load() {
     $('soundsBox').hidden = !s.showSounds;
     renderSounds();
     setLed();
+    if (goToPc(conn)) return true; // компьютер на связи — переходим на его пульт
     if (!booted) { booted = true; requestAnimationFrame(bootWave); }
     return true;
   } catch (e) {
-    if (e.status === 401) { showConnect('Ключ не подходит: его сменили в окне PhoneDeck. Отсканируй QR-код заново'); return false; }
+    if (e.status === 401) {
+      if (HOSTED) { goHome('?forget=1'); return false; }
+      showConnect('Ключ не подходит: его сменили в окне PhoneDeck. Отсканируй QR-код заново'); return false;
+    }
     offline = true; setLed();
     return false;
   }
@@ -673,7 +698,11 @@ async function start(fresh) {
   showDeck();
   if (fresh) booted = false;
   setLed();
-  api('hello').then((h) => { conn.name = h.name; if (NATIVE) store.set('conn', conn); setLed(); }).catch(() => {});
+  api('hello').then((h) => {
+    conn.name = h.name; if (LAUNCHER) store.set('conn', conn); setLed();
+    // на ПК уже версия новее приложения — проверяем обновление сразу, не дожидаясь таймера
+    if (NATIVE && NATIVE.appVersion && h.version && isNewer(h.version, NATIVE.appVersion())) checkAppUpdate(true);
+  }).catch(() => {});
   listen();
   await load();
   applyAwake();
@@ -702,7 +731,10 @@ $('chip').onclick = openSheet;
 $('scrim').onclick = closeSheet;
 $('optAwake').onclick = () => { prefs.awake = !prefs.awake; store.set('awake', prefs.awake); $('swAwake').setAttribute('aria-checked', prefs.awake); applyAwake(); haptic(); };
 $('optHaptic').onclick = () => { prefs.haptic = !prefs.haptic; store.set('haptic', prefs.haptic); $('swHaptic').setAttribute('aria-checked', prefs.haptic); haptic(); };
-$('forgetBtn').onclick = () => { store.del('conn'); conn = null; showConnect(); };
+$('forgetBtn').onclick = () => {
+  if (HOSTED) return goHome('?forget=1');
+  store.del('conn'); conn = null; showConnect();
+};
 (() => { // свайп шторки вниз
   let y0 = null; const sh = $('sheet');
   sh.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
@@ -712,18 +744,19 @@ $('forgetBtn').onclick = () => { store.del('conn'); conn = null; showConnect(); 
 
 // ---------- старт ----------
 // ---------- обновление приложения (только Android) ----------
-// Раз в 6 часов смотрим последний релиз на GitHub; если он новее установленного — показываем плашку
+// Раз в 30 минут (и сразу, если на ПК версия новее) смотрим последний релиз на GitHub;
+// если он новее установленного приложения — показываем плашку
 const REPO = 'qutlawsoasis-debug/PhoneDeck';
 function isNewer(a, b) {
   const pa = String(a).split(/[.-]/).map((x) => parseInt(x, 10) || 0), pb = String(b).split(/[.-]/).map((x) => parseInt(x, 10) || 0);
   for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
   return false;
 }
-async function checkAppUpdate() {
+async function checkAppUpdate(force) {
   if (!NATIVE || !NATIVE.appVersion) return;
   const current = NATIVE.appVersion();
   let rel = store.get('rel', null);
-  if (!rel || Date.now() - rel.at > 6 * 3600 * 1000) {
+  if (force || !rel || Date.now() - rel.at > 30 * 60 * 1000) {
     try {
       const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
       if (!r.ok) return;
@@ -745,13 +778,22 @@ async function checkAppUpdate() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppUpdate(); });
 
 initConn();
-setTimeout(checkAppUpdate, 1500);
-if (NATIVE) {
-  let link = ''; try { link = NATIVE.takePendingLink() || ''; } catch {}
+setTimeout(() => checkAppUpdate(), 1500);
+if (LAUNCHER) {
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('forget')) { store.del('conn'); conn = null; }
+  if (qs.get('offline')) hostNotBefore = Date.now() + 5000; // пульт с ПК не загрузился — не долбим его сразу
+  let link = qs.get('link') || ''; try { link = link || NATIVE.takePendingLink() || ''; } catch {}
   const fromLink = parsePairing(link);
   if (fromLink) { if (!conn) showConnect(); else showDeck(); connectFromLink(fromLink); }
   else if (conn) start(true);
   else showConnect();
+  try { NATIVE.ready && NATIVE.ready(); } catch {}
+} else if (HOSTED) {
+  let link = ''; try { link = NATIVE.takePendingLink() || ''; } catch {}
+  if (link && parsePairing(link)) goHome('?link=' + encodeURIComponent(link));
+  else if (conn) start(true);
+  else goHome();
   try { NATIVE.ready && NATIVE.ready(); } catch {}
 } else if (conn) start(true);
 else showConnect();
