@@ -12,8 +12,8 @@ import { fileURLToPath } from 'node:url';
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(DIR, 'web');
 const CONFIG_PATH = path.join(DIR, 'config.json');
-const PORT = 8777;
-const VERSION = '1.2.0';
+const PORT = Number(process.env.PD_PORT) || 8777; // PD_PORT — только для разработки
+const VERSION = '1.3.0';
 
 // ---------- конфиг ----------
 const uid = () => crypto.randomBytes(4).toString('hex');
@@ -56,7 +56,7 @@ function saveConfig() {
 }
 
 function cleanButton(b) {
-  const types = ['hotkey', 'sound', 'sp_stop', 'sp_pause'];
+  const types = ['hotkey', 'sound', 'sp_stop', 'sp_pause', 'chat'];
   const out = {
     id: typeof b.id === 'string' && /^[\w-]{1,20}$/.test(b.id) ? b.id : uid(),
     label: String(b.label ?? '').slice(0, 30),
@@ -64,8 +64,13 @@ function cleanButton(b) {
     color: /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#334155',
     type: types.includes(b.type) ? b.type : 'hotkey',
   };
-  if (out.type === 'hotkey') { out.keys = String(b.keys ?? '').toLowerCase().slice(0, 60); comboToVks(out.keys); }
+  // пустое сочетание допустимо (кнопку ещё настраивают), а вот неизвестные клавиши — нет
+  if (out.type === 'hotkey') { out.keys = String(b.keys ?? '').toLowerCase().slice(0, 60); if (out.keys) comboToVks(out.keys); }
   if (out.type === 'sound') { out.sound = String(b.sound ?? '').slice(0, 200); }
+  if (out.type === 'chat') {
+    out.text = String(b.text ?? '').replace(/\r/g, '').slice(0, 250);
+    out.scope = b.scope === 'team' ? 'team' : 'all';
+  }
   return out;
 }
 
@@ -122,14 +127,38 @@ public static class K {
     if(e==0) return "";
     try { return System.Diagnostics.Process.GetProcessById((int)pid).ProcessName; } catch { return "game"; }
   }
+  public static string ForegroundName(){
+    uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid); if(pid==0) return "";
+    try { return System.Diagnostics.Process.GetProcessById((int)pid).ProcessName; } catch { return ""; }
+  }
 }
 "@
+Add-Type -AssemblyName System.Windows.Forms
+# Сообщение в чат CS2: открыть чат (Y или U), вставить текст из буфера, Enter. Прошлый текст в буфере возвращаем.
+function Send-Chat([int]$key, [string]$text) {
+  $old = $null; try { if ([Windows.Forms.Clipboard]::ContainsText()) { $old = [Windows.Forms.Clipboard]::GetText() } } catch {}
+  [Windows.Forms.Clipboard]::SetText($text)
+  [K]::Press([byte[]]@($key)); Start-Sleep -Milliseconds 220
+  [K]::Press([byte[]]@(0x11, 0x56)); Start-Sleep -Milliseconds 160
+  [K]::Press([byte[]]@(0x0D)); Start-Sleep -Milliseconds 250
+  if ($null -ne $old) { try { [Windows.Forms.Clipboard]::SetText($old) } catch {} }
+}
 $self = [K]::SelfElevated()
 [Console]::Out.WriteLine($(if ($self) { 'elevated' } else { 'normal' })); [Console]::Out.Flush()
 while (($l = [Console]::In.ReadLine()) -ne $null) {
   if (-not $l) { continue }
   $fg = if ($self) { '' } else { [K]::BlockedForeground() }
-  if ($fg) { [Console]::Out.WriteLine('uipi:' + $fg) }
+  if ($l.StartsWith('chat:')) {
+    $parts = $l.Split(':', 3)
+    $name = [K]::ForegroundName()
+    if ($name -notmatch '^(cs2|csgo)$') { [Console]::Out.WriteLine('notgame:' + $name) }
+    elseif ($fg) { [Console]::Out.WriteLine('uipi:' + $fg) }
+    else {
+      try { Send-Chat ([int]$parts[1]) ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($parts[2]))); [Console]::Out.WriteLine('ok') }
+      catch { [Console]::Out.WriteLine('fail:' + $_.Exception.Message) }
+    }
+  }
+  elseif ($fg) { [Console]::Out.WriteLine('uipi:' + $fg) }
   else { [K]::Press([byte[]]($l -split ',' | ForEach-Object { [int]$_ })); [Console]::Out.WriteLine('ok') }
   [Console]::Out.Flush()
 }
@@ -167,20 +196,32 @@ function startKeyProc() {
 }
 startKeyProc();
 
-async function pressCombo(combo) {
-  const vks = comboToVks(combo);
+function keyCommand(line) {
   if (!keyProc) throw new Error('Модуль клавиш перезапускается, попробуй ещё раз');
-  const reply = await new Promise((resolve) => {
-    const w = { resolve, t: setTimeout(() => { const k = keyWaiters.indexOf(w); if (k >= 0) keyWaiters.splice(k, 1); resolve('ok'); }, 3000) };
+  return new Promise((resolve) => {
+    const w = { resolve, t: setTimeout(() => { const k = keyWaiters.indexOf(w); if (k >= 0) keyWaiters.splice(k, 1); resolve('ok'); }, 5000) };
     keyWaiters.push(w);
-    keyProc.stdin.write(vks.join(',') + '\n');
+    keyProc.stdin.write(line + '\n');
   });
+}
+function checkReply(reply) {
   if (reply.startsWith('uipi:')) {
     const name = reply.slice(5);
     const e = new Error(`${name === 'game' ? 'Игра' : name} запущена от администратора, и Windows не пропускает нажатия. ` +
       'Включи «Поверх игр от администратора» в окне PhoneDeck на вкладке «Подключение»');
     e.code = 'UIPI'; throw e;
   }
+  if (reply.startsWith('notgame:')) throw new Error('Сообщение отправляется, только когда на экране CS2. Переключись в игру и нажми ещё раз');
+  if (reply.startsWith('fail:')) throw new Error('Не получилось отправить сообщение: ' + reply.slice(5));
+}
+async function pressCombo(combo) {
+  checkReply(await keyCommand(comboToVks(combo).join(',')));
+}
+// Переносы строк в чате CS2: обычный Enter отправил бы сообщение, поэтому меняем его на U+2028
+async function sendChat(text, scope) {
+  if (!text.trim()) throw new Error('У кнопки не задан текст сообщения');
+  const payload = Buffer.from(text.replace(/\n/g, ' '), 'utf8').toString('base64');
+  checkReply(await keyCommand(`chat:${scope === 'team' ? 0x55 : 0x59}:${payload}`));
 }
 
 // ---------- Soundpad (named pipe) ----------
@@ -260,6 +301,7 @@ setInterval(nowTick, 1000);
 
 async function runButton(b) {
   if (b.type === 'hotkey') return pressCombo(b.keys);
+  if (b.type === 'chat') return sendChat(b.text || '', b.scope);
   if (b.type === 'sp_stop') return void (await soundpad('DoStopSound()'));
   if (b.type === 'sp_pause') return void (await soundpad('DoTogglePause()'));
   if (b.type === 'sound') {
@@ -503,8 +545,9 @@ const server = http.createServer(async (req, res) => {
   // Доверяем «своим» только запросам со страницы настроек: без чужого Origin и с правильным Host.
   // Иначе любой сайт, открытый на этом ПК, мог бы слать POST на localhost (CSRF / DNS rebinding).
   const origin = req.headers.origin;
-  const hostOk = /^(localhost|127\.0\.0\.1):8777$/.test(req.headers.host || '');
-  const isLocal = fromLoopback && hostOk && (!origin || /^http:\/\/(localhost|127\.0\.0\.1):8777$/.test(origin));
+  const host = req.headers.host || '';
+  const hostOk = host === `localhost:${PORT}` || host === `127.0.0.1:${PORT}`;
+  const isLocal = fromLoopback && hostOk && (!origin || origin === `http://localhost:${PORT}` || origin === `http://127.0.0.1:${PORT}`);
   const tokenOk = req.headers['x-token'] === config.token || url.searchParams.get('t') === config.token;
   const authed = isLocal || tokenOk;
 

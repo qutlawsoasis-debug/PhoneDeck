@@ -28,7 +28,7 @@
               -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
   body { display:flex; flex-direction:column; min-height:100vh; }
   button { font:inherit; color:inherit; border:0; background:none; padding:0; cursor:pointer; text-align:inherit; }
-  input, select { font:inherit; color:inherit; }
+  input, select, textarea { font:inherit; color:inherit; }
   svg.i { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; flex:none; display:block; }
   .num { font-variant-numeric:tabular-nums; }
   :focus-visible { outline:2px solid var(--amber); outline-offset:2px; }
@@ -159,6 +159,8 @@
   .combo { display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-height:56px; padding:var(--s2) var(--s3); border-radius:12px; background:var(--well);
            border:1px solid var(--line-2); transition:border-color .15s; }
   .combo.rec { border-color:var(--amber); }
+  textarea.input.chat-text { height:auto; min-height:120px; padding:var(--s3); line-height:1.5; resize:vertical; font:inherit; }
+  .note kbd { min-width:22px; height:22px; padding:0 6px; font-size:var(--t-xs); vertical-align:1px; }
   .combo .plus { color:var(--ink-3); font-size:var(--t-sm); }
   .combo .ph { color:var(--ink-3); }
   .combo.rec .ph { color:var(--amber); }
@@ -388,6 +390,7 @@ const ACTIONS = [
   { type:'hotkey',   icon:'keyboard', title:'Сочетание клавиш',     desc:'Мьют в Discord, музыка, что угодно' },
   { type:'sp_stop',  icon:'stop',     title:'Остановить звук',      desc:'То, что сейчас играет в Soundpad' },
   { type:'sp_pause', icon:'pause',    title:'Пауза звука',          desc:'Пауза и продолжение в Soundpad' },
+  { type:'chat',     icon:'chat',     title:'Сообщение в чат CS2',  desc:'Открывает чат, вставляет текст и отправляет' },
 ];
 const SPECIAL = { media_play_pause:'Музыка: плей/пауза', media_next:'Музыка: следующий трек', media_prev:'Музыка: предыдущий трек', media_stop:'Музыка: стоп',
                   volume_up:'Громкость +', volume_down:'Громкость −', volume_mute:'Звук вкл/выкл' };
@@ -410,6 +413,7 @@ const PRESETS = [
   { label:'Дальше', icon:'skip-next', color:'#f2f2ee', type:'hotkey', keys:'media_next', hint:'Следующий трек' },
   { label:'Громче', icon:'volume-up', color:'#f2f2ee', type:'hotkey', keys:'volume_up', hint:'Громкость Windows +' },
   { label:'Тише', icon:'volume-down', color:'#f2f2ee', type:'hotkey', keys:'volume_down', hint:'Громкость Windows −' },
+  { label:'Чат', icon:'chat', color:'#4fe0a6', type:'chat', text:'', scope:'all', hint:'Сообщение в чат CS2 одним нажатием' },
 ];
 
 let state = { buttons: [], columns: 4, showSounds: true, sounds: [], soundpadOk: false };
@@ -463,6 +467,7 @@ function codeToName(code) {
 function describe(b) {
   if (b.type === 'hotkey') return b.keys ? comboText(b.keys) : 'Сочетание не задано';
   if (b.type === 'sound') return b.sound ? 'Звук «' + b.sound + '»' : 'Звук не выбран';
+  if (b.type === 'chat') { const t = (b.text || '').replace(/\n+/g, ' ').trim(); return t ? `${b.scope === 'team' ? 'Команде' : 'Всем'}: «${t.length > 40 ? t.slice(0, 40) + '…' : t}»` : 'Текст сообщения не задан'; }
   return b.type === 'sp_stop' ? 'Останавливает звук в Soundpad' : 'Пауза и продолжение звука';
 }
 
@@ -597,6 +602,12 @@ function renderInspector(animate) {
         <p class="note">${!state.soundpadOk ? 'Soundpad не&nbsp;запущен — включи его, потом обнови список.' : soundMissing ? 'Этого звука больше нет в&nbsp;Soundpad. Выбери другой.' : 'Звуки берутся из&nbsp;Soundpad. Новые появятся после обновления списка.'}</p>
       </div>
 
+      <div class="detail" ${b.type === 'chat' ? '' : 'hidden'}>
+        <div class="row2" style="margin-bottom:var(--s3)"><span class="seg" id="fScope"><button data-scope="all" aria-pressed="${b.scope !== 'team'}">Всем</button><button data-scope="team" aria-pressed="${b.scope === 'team'}">Команде</button></span></div>
+        <textarea class="input chat-text" id="fText" maxlength="250" rows="5" placeholder="Текст сообщения. Enter — новая строка">${esc(b.text || '')}</textarea>
+        <p class="note">Работает, когда на&nbsp;экране CS2: PhoneDeck нажмёт ${b.scope === 'team' ? '<kbd>U</kbd>' : '<kbd>Y</kbd>'}, вставит текст и&nbsp;нажмёт Enter. Если чат в&nbsp;игре открывается другими клавишами, верни стандартные Y и&nbsp;U. Если CS2 запущена от&nbsp;администратора, включи «Поверх игр от&nbsp;администратора» на&nbsp;вкладке «Подключение».</p>
+      </div>
+
       <div class="detail" ${b.type === 'hotkey' ? '' : 'hidden'}>
         <div class="combo" id="fCombo" tabindex="0" aria-label="Сочетание клавиш">${b.keys ? comboKbd(b.keys) : '<span class="ph">Сочетание не задано</span>'}</div>
         <div class="builder">
@@ -637,8 +648,11 @@ function renderInspector(animate) {
     const patch = { type: t };
     if (t === 'sound' && !b.sound && state.sounds[0]) patch.sound = state.sounds[0].title;
     if (t === 'hotkey' && b.keys === undefined) patch.keys = '';
+    if (t === 'chat') { if (b.text === undefined) patch.text = ''; if (!b.scope) patch.scope = 'all'; }
     upd(patch, true);
   });
+  $('fText').oninput = (e) => upd({ text: e.target.value });
+  box.querySelectorAll('[data-scope]').forEach((x) => x.onclick = () => upd({ scope: x.dataset.scope }, true));
   const fs = $('fSound');
   if (fs) fs.onchange = (e) => upd({ sound: e.target.value, ...(b.label === 'Кнопка' || !b.label ? { label: e.target.value.slice(0, 30) } : {}) }, true);
   $('fRefresh').onclick = async () => { await loadState(); renderInspector(false); toast(state.soundpadOk ? `Звуков в Soundpad: ${state.sounds.length}` : 'Soundpad не запущен'); };
