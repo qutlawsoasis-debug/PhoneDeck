@@ -11,6 +11,8 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
+import android.net.ConnectivityManager;
+import android.net.Network;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -55,7 +57,7 @@ public class MainActivity extends AppCompatActivity {
 
     private static final String START_URL = "file:///android_asset/www/index.html";
     private static final String LINK_SCHEME = "phonedeck";
-    private static final int BG_COLOR = 0xFF0B0D10;
+    private static final int BG_COLOR = 0xFF090B0F;
     private static final String UPDATE_URL_PREFIX =
             "https://github.com/qutlawsoasis-debug/PhoneDeck/releases/download/";
     private static final String UPDATE_FILE_NAME = "PhoneDeck-update.apk";
@@ -72,6 +74,7 @@ public class MainActivity extends AppCompatActivity {
     // ---- self-update state (UI thread only) ----
     private long updateDownloadId = -1;
     private BroadcastReceiver downloadReceiver = null;
+    private ConnectivityManager.NetworkCallback networkCallback = null;
     private boolean resumed = false;
     /** Install is waiting for onResume (permission screen, or the app was in the background). */
     private boolean pendingInstall = false;
@@ -119,6 +122,25 @@ public class MainActivity extends AppCompatActivity {
         }
 
         createWebView();
+        registerNetworkWatcher();
+    }
+
+    private void registerNetworkWatcher() {
+        ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) return;
+        networkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(Network network) {
+                if (resumed && pageLoaded) {
+                    callJs("window.PhoneDeckApp && window.PhoneDeckApp.onNetworkRestore && window.PhoneDeckApp.onNetworkRestore()");
+                }
+            }
+        };
+        try {
+            cm.registerDefaultNetworkCallback(networkCallback);
+        } catch (RuntimeException ignored) {
+            networkCallback = null;
+        }
     }
 
     /** Creates and configures the WebView, puts it on screen and loads the page. */
@@ -264,6 +286,16 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (networkCallback != null) {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm != null) {
+                try {
+                    cm.unregisterNetworkCallback(networkCallback);
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+            networkCallback = null;
+        }
         if (downloadReceiver != null) {
             try {
                 unregisterReceiver(downloadReceiver);

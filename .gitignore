@@ -3,6 +3,8 @@ log*.txt
 .signing/
 *.lnk
 node/
+target/
+*.exe
 android/.gradle/
 android/build/
 android/app/build/

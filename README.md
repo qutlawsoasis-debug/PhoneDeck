@@ -19,7 +19,7 @@
 **Компьютер (Windows 10 и 11)**
 
 1. Скачай `PhoneDeck-…-windows.zip` из [релизов](https://github.com/qutlawsoasis-debug/PhoneDeck/releases/latest) и распакуй в любую папку.
-2. Запусти «Запустить PhoneDeck.bat». Откроется окно настроек, в трее появится значок.
+2. Запусти `PhoneDeck.exe`. Откроется нативное окно настроек, в трее появится значок.
 3. Если в окне написано, что брандмауэр блокирует телефон, нажми «Разрешить доступ с телефона». Откроется только порт 8777 и только для домашней сети.
 
 **Телефон**
@@ -41,15 +41,14 @@ Discord → Настройки → Горячие клавиши. Добавь �
 
 ## Сборка из исходников
 
-- ПК: нужен Node.js 18+. `node server.mjs`, затем открой `http://localhost:8777/settings`.
+- ПК: нужен Rust (MSVC toolchain). `cargo build --release` собирает `target/release/PhoneDeck.exe`.
 - Android: `gradle -p android assembleRelease` (Gradle 8.9, JDK 17, Android SDK 34).
 - Релиз собирается в GitHub Actions по тегу `v*`, смотри `.github/workflows/release.yml`.
 
 ```
-server.mjs        сервер: Soundpad, клавиши, API для пульта
+src/              нативное приложение на Rust (WinAPI, Soundpad, HTTP/SSE, трей, WebView2)
 web/deck.html     пульт (телефон и приложение)
-web/settings.html окно настроек на ПК
-PhoneDeck.ps1     значок в трее и запуск
+web/settings.html интерфейс настроек (встроен в PhoneDeck.exe)
 android/          приложение для Android (WebView + сканер QR)
 ```
 
