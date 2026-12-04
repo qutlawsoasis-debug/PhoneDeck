@@ -13,7 +13,7 @@ const DIR = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(DIR, 'web');
 const CONFIG_PATH = path.join(DIR, 'config.json');
 const PORT = Number(process.env.PD_PORT) || 8777; // PD_PORT — только для разработки
-const VERSION = '1.4.0';
+const VERSION = '1.4.1';
 
 // ---------- конфиг ----------
 const uid = () => crypto.randomBytes(4).toString('hex');
@@ -101,21 +101,77 @@ function comboToVks(combo) {
 const PS_SCRIPT = `
 $ProgressPreference = 'SilentlyContinue'
 Add-Type @"
-using System; using System.Runtime.InteropServices; using System.Threading;
+using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Threading;
+[Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IAudioEndpointVolume {
+  int f0(); int f1(); int f2(); int f3(); int f4(); int f5(); int f6(); int f7(); int f8(); int f9(); int f10();
+  int SetMute([MarshalAs(UnmanagedType.Bool)] bool bMute, Guid ctx);
+  int GetMute([MarshalAs(UnmanagedType.Bool)] out bool pbMute);
+  int f13();
+  int VolumeStepUp(Guid ctx);
+  int VolumeStepDown(Guid ctx);
+}
+[Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IMMDevice { int Activate(ref Guid id, int clsCtx, IntPtr act, [MarshalAs(UnmanagedType.IUnknown)] out object iface); }
+[Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IMMDeviceEnumerator { int f0(); int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice dev); }
+[ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumerator {}
+
 public static class K {
+  [StructLayout(LayoutKind.Explicit)]
+  struct INPUT { [FieldOffset(0)] public uint type; [FieldOffset(8)] public KEYBDINPUT ki; [FieldOffset(8)] public MOUSEINPUT mi; }
+  [StructLayout(LayoutKind.Sequential)] struct KEYBDINPUT { public ushort wVk, wScan; public uint dwFlags, time; public UIntPtr extra; }
+  [StructLayout(LayoutKind.Sequential)] struct MOUSEINPUT { public int dx, dy; public uint mouseData, dwFlags, time; public UIntPtr extra; }
+  [DllImport("user32.dll")] static extern uint SendInput(uint n, INPUT[] p, int cb);
   [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
   [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
+  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint acc, bool inh, uint pid);
   [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
   [DllImport("advapi32.dll")] static extern bool OpenProcessToken(IntPtr h, uint acc, out IntPtr t);
   [DllImport("advapi32.dll")] static extern bool GetTokenInformation(IntPtr t, int cls, out int info, int len, out int ret);
-  static uint Ext(byte v){ return (v>=0xA6 && v<=0xB7) || (v>=0x21 && v<=0x2E) || v==0x6F ? 1u : 0u; }
+  static uint Ext(byte v){ return (v>=0xA6 && v<=0xB7) || (v>=0x21 && v<=0x2E) || v==0x6F || v==0xA3 || v==0xA5 || v==0x5B || v==0x5C ? 1u : 0u; }
+  static void SendKey(byte v, bool up) {
+    uint flags = Ext(v) | (up ? 2u : 0u);
+    byte scan = (byte)MapVirtualKey(v, 0);
+    if (IntPtr.Size == 8) {
+      var arr = new INPUT[1];
+      arr[0].type = 1; arr[0].ki.wVk = v; arr[0].ki.wScan = scan; arr[0].ki.dwFlags = flags;
+      if (SendInput(1, arr, Marshal.SizeOf(typeof(INPUT))) == 1) return;
+    }
+    keybd_event(v, scan, flags, UIntPtr.Zero);
+  }
+  public static void ReleaseMods() {
+    byte[] mods = { 0xA2, 0xA3, 0xA0, 0xA1, 0xA4, 0xA5, 0x5B, 0x5C };
+    bool any = false;
+    foreach (var v in mods) if ((GetAsyncKeyState(v) & 0x8000) != 0) { SendKey(v, true); any = true; }
+    if (any) Thread.Sleep(15);
+  }
   public static void Press(byte[] vks){
-    foreach(var v in vks) keybd_event(v,(byte)MapVirtualKey(v,0),Ext(v),UIntPtr.Zero);
-    Thread.Sleep(40);
-    for(int i=vks.Length-1;i>=0;i--) keybd_event(vks[i],(byte)MapVirtualKey(vks[i],0),Ext(vks[i])|2u,UIntPtr.Zero);
+    foreach(var v in vks) SendKey(v, false);
+    Thread.Sleep(55);
+    for(int i=vks.Length-1;i>=0;i--) SendKey(vks[i], true);
+  }
+  public static bool Volume(byte vk){
+    IMMDeviceEnumerator en = null; IMMDevice dev = null; object o = null;
+    try {
+      en = (IMMDeviceEnumerator)(new MMDeviceEnumerator());
+      if (en.GetDefaultAudioEndpoint(0, 0, out dev) != 0 || dev == null) return false;
+      Guid iid = typeof(IAudioEndpointVolume).GUID;
+      if (dev.Activate(ref iid, 23, IntPtr.Zero, out o) != 0 || o == null) return false;
+      var ep = (IAudioEndpointVolume)o;
+      if (vk == 0xAF) return ep.VolumeStepUp(Guid.Empty) == 0;
+      if (vk == 0xAE) return ep.VolumeStepDown(Guid.Empty) == 0;
+      if (vk == 0xAD) { bool m; return ep.GetMute(out m) == 0 && ep.SetMute(!m, Guid.Empty) == 0; }
+      return false;
+    } catch { return false; }
+    finally {
+      if (o != null) Marshal.ReleaseComObject(o);
+      if (dev != null) Marshal.ReleaseComObject(dev);
+      if (en != null) Marshal.ReleaseComObject(en);
+    }
   }
   // 1 — процесс с правами администратора, 0 — обычный, -1 — токен не открыть (значит, выше наших прав)
   static int Elevated(IntPtr proc){ IntPtr t; if(!OpenProcessToken(proc,8,out t)) return -1; int e=0,r; GetTokenInformation(t,20,out e,4,out r); CloseHandle(t); return e!=0?1:0; }
@@ -134,38 +190,90 @@ public static class K {
 }
 "@
 Add-Type -AssemblyName System.Windows.Forms
+$script:mediaMgr = $null
+$script:mediaTried = $false
+$script:asTaskGeneric = $null
+function Invoke-Media([int]$vk) {
+  if (-not $script:mediaTried) {
+    $script:mediaTried = $true
+    try {
+      Add-Type -AssemblyName System.Runtime.WindowsRuntime
+      $script:asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation\`1' })[0]
+      $null = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType=WindowsRuntime]
+      $op = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]::RequestAsync()
+      $script:mediaMgr = $script:asTaskGeneric.MakeGenericMethod([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]).Invoke($null, @($op)).GetAwaiter().GetResult()
+    } catch {}
+  }
+  if (-not $script:mediaMgr -or -not $script:asTaskGeneric) { return $false }
+  try {
+    $s = $script:mediaMgr.GetCurrentSession()
+    if (-not $s) { $all = @($script:mediaMgr.GetSessions()); if ($all.Count -gt 0) { $s = $all[0] } }
+    if (-not $s) { return $false }
+    $op = switch ($vk) {
+      0xB3 { $s.TryTogglePlayPauseAsync() }
+      0xB0 { $s.TrySkipNextAsync() }
+      0xB1 { $s.TrySkipPreviousAsync() }
+      0xB2 { $s.TryStopAsync() }
+      default { $null }
+    }
+    if (-not $op) { return $false }
+    return [bool]$script:asTaskGeneric.MakeGenericMethod([bool]).Invoke($null, @($op)).GetAwaiter().GetResult()
+  } catch { return $false }
+}
+function Test-AntiCheat {
+  $svc = Get-Service -Name 'FACEIT' -ErrorAction SilentlyContinue
+  if ($svc -and $svc.Status -eq 'Running' -and (Get-Process -Name 'cs2' -ErrorAction SilentlyContinue)) { return 'FACEIT' }
+  return ''
+}
 # Сообщение в чат CS2: открыть чат (Y или U), вставить текст из буфера, Enter. Прошлый текст в буфере возвращаем.
 function Send-Chat([int]$key, [string]$text) {
   $old = $null; try { if ([Windows.Forms.Clipboard]::ContainsText()) { $old = [Windows.Forms.Clipboard]::GetText() } } catch {}
-  [Windows.Forms.Clipboard]::SetText($text)
-  [K]::Press([byte[]]@($key)); Start-Sleep -Milliseconds 220
-  [K]::Press([byte[]]@(0x11, 0x56)); Start-Sleep -Milliseconds 160
+  [Windows.Forms.Clipboard]::SetDataObject($text, $true, 6, 30)
+  [K]::ReleaseMods()
+  [K]::Press([byte[]]@($key)); Start-Sleep -Milliseconds 250
+  [K]::ReleaseMods()
+  [K]::Press([byte[]]@(0x11, 0x56)); Start-Sleep -Milliseconds 180
   [K]::Press([byte[]]@(0x0D)); Start-Sleep -Milliseconds 250
-  if ($null -ne $old) { try { [Windows.Forms.Clipboard]::SetText($old) } catch {} }
+  if ($null -ne $old) { try { [Windows.Forms.Clipboard]::SetDataObject($old, $true, 3, 20) } catch {} }
 }
 $self = [K]::SelfElevated()
 [Console]::Out.WriteLine($(if ($self) { 'elevated' } else { 'normal' })); [Console]::Out.Flush()
-while (($l = [Console]::In.ReadLine()) -ne $null) {
-  if (-not $l) { continue }
+while (($raw = [Console]::In.ReadLine()) -ne $null) {
+  if (-not $raw) { continue }
+  $id = ''; $l = $raw
+  if ($raw -match '^#([0-9]+):(.*)$') { $id = $Matches[1] + ':'; $l = $Matches[2] }
   $fg = if ($self) { '' } else { [K]::BlockedForeground() }
   if ($l.StartsWith('chat:')) {
     $parts = $l.Split(':', 3)
     $name = [K]::ForegroundName()
-    if ($name -notmatch '^(cs2|csgo)$') { [Console]::Out.WriteLine('notgame:' + $name) }
-    elseif ($fg) { [Console]::Out.WriteLine('uipi:' + $fg) }
+    if ($name -notmatch '^(cs2|csgo)$') { [Console]::Out.WriteLine($id + 'notgame:' + $name) }
+    elseif ($fg) { [Console]::Out.WriteLine($id + 'uipi:' + $fg) }
+    elseif (Test-AntiCheat) { [Console]::Out.WriteLine($id + 'anticheat:' + (Test-AntiCheat)) }
     else {
-      try { Send-Chat ([int]$parts[1]) ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($parts[2]))); [Console]::Out.WriteLine('ok') }
-      catch { [Console]::Out.WriteLine('fail:' + $_.Exception.Message) }
+      try { Send-Chat ([int]$parts[1]) ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($parts[2]))); [Console]::Out.WriteLine($id + 'ok') }
+      catch { [Console]::Out.WriteLine($id + 'fail:' + $_.Exception.Message) }
     }
   }
-  elseif ($fg) { [Console]::Out.WriteLine('uipi:' + $fg) }
-  else { [K]::Press([byte[]]($l -split ',' | ForEach-Object { [int]$_ })); [Console]::Out.WriteLine('ok') }
+  else {
+    $vks = [byte[]]($l -split ',' | ForEach-Object { [int]$_ })
+    if ($vks.Length -eq 1 -and $vks[0] -in 0xAD, 0xAE, 0xAF -and [K]::Volume($vks[0])) {
+      [Console]::Out.WriteLine($id + 'ok')
+    } elseif ($vks.Length -eq 1 -and $vks[0] -in 0xB0, 0xB1, 0xB2, 0xB3 -and (Invoke-Media ([int]$vks[0]))) {
+      [Console]::Out.WriteLine($id + 'ok')
+    } elseif ($fg) {
+      [Console]::Out.WriteLine($id + 'uipi:' + $fg)
+    } else {
+      $ac = Test-AntiCheat
+      if ($ac) { [K]::Press($vks); [Console]::Out.WriteLine($id + 'anticheat:' + $ac) }
+      else { [K]::Press($vks); [Console]::Out.WriteLine($id + 'ok') }
+    }
+  }
   [Console]::Out.Flush()
 }
 `;
 
-let keyProc = null, keysElevated = false;
-const keyWaiters = []; // ответы модуля клавиш приходят строго по порядку команд
+let keyProc = null, keysElevated = false, keySeq = 0;
+const keyWaiters = new Map();
 function startKeyProc() {
   const enc = Buffer.from(PS_SCRIPT, 'utf16le').toString('base64');
   keyProc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', enc], {
@@ -179,7 +287,14 @@ function startKeyProc() {
       const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
       if (!line) continue;
       if (first) { first = false; keysElevated = line === 'elevated'; continue; }
-      const w = keyWaiters.shift(); if (w) { clearTimeout(w.t); w.resolve(line); }
+      const m = line.match(/^(\d+):(.*)$/);
+      if (m) {
+        const w = keyWaiters.get(m[1]);
+        if (w) { keyWaiters.delete(m[1]); clearTimeout(w.t); w.resolve(m[2]); }
+      } else {
+        const firstKey = keyWaiters.keys().next().value;
+        if (firstKey) { const w = keyWaiters.get(firstKey); keyWaiters.delete(firstKey); clearTimeout(w.t); w.resolve(line); }
+      }
     }
   });
   keyProc.stderr.on('data', (d) => {
@@ -190,7 +305,8 @@ function startKeyProc() {
   keyProc.stdin.on('error', () => {});
   keyProc.on('exit', () => {
     keyProc = null;
-    while (keyWaiters.length) { const w = keyWaiters.shift(); clearTimeout(w.t); w.resolve('ok'); }
+    for (const w of keyWaiters.values()) { clearTimeout(w.t); w.resolve('ok'); }
+    keyWaiters.clear();
     setTimeout(startKeyProc, 1000);
   });
 }
@@ -198,10 +314,11 @@ startKeyProc();
 
 function keyCommand(line) {
   if (!keyProc) throw new Error('Модуль клавиш перезапускается, попробуй ещё раз');
+  const id = String(++keySeq);
   return new Promise((resolve) => {
-    const w = { resolve, t: setTimeout(() => { const k = keyWaiters.indexOf(w); if (k >= 0) keyWaiters.splice(k, 1); resolve('ok'); }, 5000) };
-    keyWaiters.push(w);
-    keyProc.stdin.write(line + '\n');
+    const w = { resolve, t: setTimeout(() => { keyWaiters.delete(id); resolve('ok'); }, 5000) };
+    keyWaiters.set(id, w);
+    keyProc.stdin.write(`#${id}:${line}\n`);
   });
 }
 function checkReply(reply) {
@@ -210,6 +327,10 @@ function checkReply(reply) {
     const e = new Error(`${name === 'game' ? 'Игра' : name} запущена от администратора, и Windows не пропускает нажатия. ` +
       'Включи «Поверх игр от администратора» в окне PhoneDeck на вкладке «Подключение»');
     e.code = 'UIPI'; throw e;
+  }
+  if (reply.startsWith('anticheat:')) {
+    const name = reply.slice(10);
+    throw new Error(`Античит ${name} блокирует эмуляцию клавиш, пока запущена игра — громкость, музыка и Soundpad работают, а горячие клавиши и чат CS2 античит не пропускает`);
   }
   if (reply.startsWith('notgame:')) throw new Error('Сообщение отправляется, только когда на экране CS2. Переключись в игру и нажми ещё раз');
   if (reply.startsWith('fail:')) throw new Error('Не получилось отправить сообщение: ' + reply.slice(5));
@@ -500,7 +621,12 @@ async function setAutostart(on) {
 
 // ---------- живые обновления для телефона (SSE) ----------
 const clients = new Set();
-function broadcast(data) { for (const res of clients) res.write(`data: ${data}\n\n`); }
+function broadcast(data) {
+  for (const res of clients) {
+    try { res.write(`data: ${data}\n\n`); }
+    catch { clients.delete(res); }
+  }
+}
 setInterval(() => broadcast('{"type":"ping"}'), 25000);
 
 // ---------- HTTP ----------
@@ -583,11 +709,14 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { buttons: config.buttons, columns: config.columns, showSounds: config.showSounds, sounds, soundpadOk });
     }
     if (p === '/api/events') {
+      req.socket.setNoDelay(true);
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
       res.write('data: {"type":"hello"}\n\n');
       clients.add(res);
       lastNow = ''; nowTick();
-      req.on('close', () => { clients.delete(res); maybeAutoInstall(); });
+      const drop = () => { clients.delete(res); maybeAutoInstall(); };
+      req.on('close', drop);
+      res.on('error', drop);
       return;
     }
     if (p === '/api/admin' && req.method === 'GET') {
@@ -666,9 +795,14 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/quit') { json(res, 200, { ok: true }); setTimeout(() => process.exit(0), 200); return; }
     return json(res, 404, { error: 'нет такого' });
   } catch (e) {
+    console.error('[http]', p, e.message);
     return json(res, 500, { error: e.message });
   }
 });
+
+// Держим keep-alive дольше пула браузера (45–60 с), чтобы POST с телефона не попадал в момент закрытия сокета
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;
 
 server.on('error', (e) => {
   if (e.code === 'EADDRINUSE') { console.error('PhoneDeck уже запущен (порт занят).'); process.exit(2); }
