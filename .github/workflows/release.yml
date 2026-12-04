@@ -220,7 +220,7 @@ jobs:
           python -c '
           import os, sys, zipfile
           root, out = sys.argv[1], sys.argv[2]
-          with zipfile.ZipFile(out, "w", zipfile.ZipFile.ZIP_DEFLATED if hasattr(zipfile, "ZIP_DEFLATED") else zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
               for d, dirs, files in os.walk(root):
                   dirs.sort()
                   for f in sorted(files):
