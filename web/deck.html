@@ -551,7 +551,7 @@ function makeIcon(icon) {
 const NATIVE = window.PhoneDeckNative || null;
 const LAUNCHER = !!NATIVE && location.protocol === 'file:';
 const HOSTED = !!NATIVE && location.protocol === 'http:';
-const CAN_HOST = LAUNCHER && typeof NATIVE.goHome === 'function';
+const CAN_HOST = typeof NATIVE?.goHome === 'function';
 const REPO = 'qutlawsoasis-debug/PhoneDeck';
 
 const STORE_KEY = 'phonedeck_pref_v2';
@@ -589,12 +589,21 @@ function isPrivateHost(host) {
   if (o.some((n) => n > 255)) return false;
   return o[0] === 10 || o[0] === 127 || (o[0] === 172 && o[1] >= 16 && o[1] <= 31) || (o[0] === 192 && o[1] === 168) || (o[0] === 169 && o[1] === 254);
 }
+function splitHostPort(raw, defaultPort) {
+  const s = String(raw || '').trim();
+  const i = s.lastIndexOf(':');
+  if (i > 0 && /^\d+$/.test(s.slice(i + 1))) {
+    return { host: s.slice(0, i), port: Number(s.slice(i + 1)) };
+  }
+  return { host: s, port: defaultPort };
+}
 function parsePairUri(raw) {
   try {
     const u = new URL(String(raw || '').trim());
     if (u.protocol === 'phonedeck:') {
-      const host = u.searchParams.get('h') || '', port = Number(u.searchParams.get('p') || 8777), t = u.searchParams.get('t') || '';
-      if (isPrivateHost(host) && port > 0 && port < 65536 && t) return { host, port, token: t };
+      const hp = splitHostPort(u.searchParams.get('h'), Number(u.searchParams.get('p') || 8777));
+      const t = u.searchParams.get('t') || '';
+      if (isPrivateHost(hp.host) && hp.port > 0 && hp.port < 65536 && t) return { host: hp.host, port: hp.port, token: t };
     }
     if (u.protocol === 'http:') {
       const host = u.hostname, port = Number(u.port || 80), t = u.searchParams.get('t') || '';
@@ -689,7 +698,10 @@ function showLauncher(errText) {
   if (NATIVE) { $('btnScan').hidden = false; $('btnCheckApkUpd').hidden = false; }
   if (pref.host) {
     $('inHost').value = pref.host; $('inPort').value = String(pref.port || 8777);
-    if (CAN_HOST) { $('btnQuickHost').hidden = false; $('btnQuickHost').textContent = `Подключить ${pref.host}:${pref.port || 8777}`; }
+    if (pref.token) {
+      $('btnQuickHost').hidden = false;
+      $('btnQuickHost').textContent = `Подключить ${pref.host}:${pref.port || 8777}`;
+    }
   }
   if (token) $('inToken').value = token;
   if (errText) $('pairErr').textContent = errText;
@@ -697,7 +709,10 @@ function showLauncher(errText) {
 
 function goHost(cfg) {
   pref.host = cfg.host; pref.port = cfg.port || 8777; pref.token = cfg.token; token = cfg.token; savePref();
-  if (LAUNCHER && CAN_HOST) { NATIVE.goHome(`http://${cfg.host}:${pref.port}/?t=${encodeURIComponent(cfg.token)}`); return; }
+  if (LAUNCHER) {
+    location.replace(`http://${cfg.host}:${pref.port}/?t=${encodeURIComponent(cfg.token)}`);
+    return;
+  }
   $('pairErr').textContent = ''; startHosted();
 }
 
@@ -1074,7 +1089,7 @@ $('btnUnpair').onclick = async () => {
   if (!await askConfirm('Сменить компьютер?', 'Отключиться от текущего ПК и вернуться на экран подключения?', 'Сменить', true)) return;
   await closeTopLayer($('sheet'));
   closeEvents(); token = ''; pref.token = ''; savePref();
-  if (HOSTED && NATIVE) { NATIVE.goHome?.(''); return; }
+  if (HOSTED && NATIVE && CAN_HOST) { NATIVE.goHome('?manual=1'); return; }
   showLauncher('');
 };
 
@@ -1154,7 +1169,11 @@ window.addEventListener('resize', () => {
 
 const pending = NATIVE?.takePendingLink?.();
 const pendingCfg = pending ? parsePairUri(pending) : null;
+const offlineFlag = urlParams.has('offline');
+const manualFlag = urlParams.has('manual');
 if (pendingCfg) goHost(pendingCfg);
+else if (LAUNCHER && offlineFlag) showLauncher('Компьютер не отвечает — проверь Wi‑Fi и адрес');
+else if (LAUNCHER && !manualFlag && pref.host && pref.token) goHost({ host: pref.host, port: pref.port || 8777, token: pref.token });
 else if (LAUNCHER) showLauncher('');
 else if (token) startHosted();
 else showLauncher('');
