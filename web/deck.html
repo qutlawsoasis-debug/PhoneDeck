@@ -28,7 +28,8 @@
     --orange:#ff9f0a;
     --red:#ff453a;
     --sans:"PD Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
-    --ease:cubic-bezier(.22,1,.36,1);
+    --spring:cubic-bezier(.32,.72,0,1);
+    --bounce:cubic-bezier(.34,1.56,.64,1);
     --safe-t:env(safe-area-inset-top, 0px);
     --safe-b:env(safe-area-inset-bottom, 0px);
     --scrollbar-thumb:rgba(255,255,255,.16);
@@ -58,17 +59,18 @@
 
   .app { min-height:100dvh; display:flex; flex-direction:column; max-width:740px; margin:0 auto; }
 
-  /* ================= НАВИГАЦИОННАЯ ШАПКА (iOS Large Title + Material Bar) ================= */
+  /* ================= НАВИГАЦИОННАЯ ШАПКА (Без тяжёлого backdrop-filter для 120 FPS скролла) ================= */
   .nav-bar {
     position:sticky; top:0; z-index:20;
-    background:rgba(0,0,0,.82); backdrop-filter:blur(20px) saturate(180%);
+    background:rgba(0,0,0,.94); border-bottom:1px solid rgba(255,255,255,.06);
     padding:calc(12px + var(--safe-t)) 16px 10px;
     display:grid; gap:10px;
+    transform:translateZ(0);
   }
   .nav-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
   .title-wrap { display:flex; align-items:center; gap:9px; min-width:0; }
   .nav-title { margin:0; font-size:28px; font-weight:700; letter-spacing:-.022em; line-height:1.12; }
-  .status-dot { width:8px; height:8px; border-radius:50%; background:var(--label-3); flex:none; margin-top:2px; }
+  .status-dot { width:8px; height:8px; border-radius:50%; background:var(--label-3); flex:none; margin-top:2px; transition:background-color .2s; }
   .status-dot.ok { background:var(--green); }
   .status-dot.warn { background:var(--orange); }
   .status-dot.err { background:var(--red); }
@@ -80,27 +82,34 @@
     font-size:12px; font-weight:600; display:inline-flex; align-items:center;
   }
   .circle-btn {
-    width:34px; height:34px; border-radius:50%;
-    background:var(--fill); color:var(--label);
-    display:grid; place-items:center; transition:background .12s, transform .1s;
+    width:34px; height:34px; border-radius:50%; background:var(--fill); color:var(--label);
+    display:grid; place-items:center; transition:transform .14s var(--bounce), background-color .12s;
   }
-  .circle-btn:active { background:var(--fill-hi); transform:scale(.94); }
+  .circle-btn:active { background:var(--fill-hi); transform:scale(.9); }
   .circle-btn svg.i { width:18px; height:18px; }
 
+  /* Скользящий iOS Segmented Control на GPU transform */
   .seg-wrap { overflow-x:auto; scrollbar-width:none; }
   .seg-wrap::-webkit-scrollbar { display:none; }
-  .seg { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; padding:2px; border-radius:9px; background:var(--fill); min-width:100%; }
+  .seg {
+    position:relative; display:grid; grid-auto-flow:column; grid-auto-columns:1fr;
+    padding:2px; border-radius:9px; background:var(--fill); min-width:100%; isolation:isolate;
+  }
+  .seg-glider {
+    position:absolute; top:2px; bottom:2px; left:2px; z-index:0; border-radius:7px;
+    background:#3a3a3c; pointer-events:none; transform-origin:left center;
+    transition:transform .26s var(--spring), opacity .15s;
+    will-change:transform;
+  }
   .seg-tab {
-    height:30px; padding:0 10px; border-radius:7px; text-align:center;
+    position:relative; z-index:1; height:30px; padding:0 10px; border-radius:7px; text-align:center;
     font-size:13px; font-weight:500; letter-spacing:-.006em; color:var(--label-2);
-    white-space:nowrap; transition:background .16s var(--ease), color .16s, box-shadow .16s;
+    white-space:nowrap; transition:color .18s;
   }
-  .seg-tab[aria-selected="true"] {
-    background:#3a3a3c; color:var(--label); font-weight:600; box-shadow:0 1px 4px rgba(0,0,0,.38);
-  }
+  .seg-tab[aria-selected="true"] { color:var(--label); font-weight:600; }
 
   /* ================= ПОЛОСЫ УВЕДОМЛЕНИЙ ================= */
-  .banners { padding:4px 16px 0; display:grid; gap:8px; }
+  .banners { padding:6px 16px 0; display:grid; gap:8px; }
   .banner {
     display:flex; align-items:center; justify-content:space-between; gap:12px;
     padding:12px 14px; border-radius:14px; background:var(--card);
@@ -112,94 +121,161 @@
   .banner-cta {
     flex:none; height:30px; padding:0 12px; border-radius:99px;
     background:var(--blue); color:#ffffff; font-size:13px; font-weight:600;
+    transition:transform .12s var(--bounce);
   }
+  .banner-cta:active { transform:scale(.94); }
   .banner.err .banner-cta { background:rgba(255,255,255,.14); }
 
-  /* ================= КОНТЕНТ ================= */
-  .main { flex:1; padding:12px 16px calc(24px + var(--safe-b)); display:flex; flex-direction:column; gap:22px; }
-  .main.has-dock { padding-bottom:calc(94px + var(--safe-b)); }
+  /* ================= АНИМАЦИЯ ПЕРЕХОДА ВКЛАДОК ================= */
+  .main {
+    flex:1; padding:12px 16px calc(24px + var(--safe-b));
+    display:flex; flex-direction:column; gap:20px; min-width:0; overflow-x:clip;
+  }
+  .main.has-dock { padding-bottom:calc(98px + var(--safe-b)); }
+  @keyframes tab-in-r { from { opacity:.35; transform:translate3d(18px,0,0); } to { opacity:1; transform:none; } }
+  @keyframes tab-in-l { from { opacity:.35; transform:translate3d(-18px,0,0); } to { opacity:1; transform:none; } }
+  @keyframes tab-in-u { from { opacity:.3; transform:translate3d(0,8px,0); } to { opacity:1; transform:none; } }
+  .main.anim-r { animation:tab-in-r .22s var(--spring); }
+  .main.anim-l { animation:tab-in-l .22s var(--spring); }
+  .main.anim-u { animation:tab-in-u .22s var(--spring); }
+
   .sec-title { margin:0 0 10px 4px; font-size:19px; font-weight:600; letter-spacing:-.016em; color:var(--label); }
 
-  /* --- УРОВЕНЬ 1: APPLE HOME / CONTROL CENTER ПЛИТКИ --- */
+  /* ================= APPLE CONTROL CENTER: ГРОМКОСТЬ И СЕЙЧАС ИГРАЕТ ================= */
+  .cc-wrap { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; min-width:0; }
+  .vol-pill {
+    position:relative; height:48px; border-radius:16px; background:var(--card); overflow:hidden;
+    display:flex; align-items:center; justify-content:space-between; padding:0 14px; gap:12px;
+    touch-action:none; user-select:none; min-width:0;
+  }
+  .vol-fill {
+    position:absolute; inset:0; background:rgba(255,255,255,.14);
+    transform-origin:left center; transform:scaleX(.5); pointer-events:none;
+    transition:transform .12s var(--spring), background-color .15s;
+    will-change:transform;
+  }
+  .vol-pill.dragging .vol-fill { transition:none; }
+  .vol-pill.muted .vol-fill { background:rgba(255,69,58,.18); }
+  .vol-mute {
+    position:relative; z-index:1; width:30px; height:30px; border-radius:50%;
+    display:grid; place-items:center; color:var(--label);
+    transition:transform .14s var(--bounce), color .15s;
+  }
+  .vol-mute:active { transform:scale(.86); }
+  .vol-pill.muted .vol-mute { color:var(--red); }
+  .vol-lbl { position:relative; z-index:1; flex:1; font-size:14.5px; font-weight:550; color:var(--label); pointer-events:none; }
+  .vol-pct { position:relative; z-index:1; font-size:13.5px; font-weight:600; color:var(--label-2); pointer-events:none; }
+
+  .media-card {
+    border-radius:16px; background:var(--card); padding:11px 12px 11px 14px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0;
+    transition:transform .18s var(--spring), opacity .18s;
+  }
+  .media-info { min-width:0; flex:1; }
+  .media-title { font-size:14.5px; font-weight:600; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .media-artist { font-size:12.5px; color:var(--label-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px; }
+  .media-ctrls { display:flex; align-items:center; gap:4px; flex:none; }
+  .mbtn {
+    width:34px; height:34px; border-radius:50%; display:grid; place-items:center; color:var(--label);
+    transition:transform .14s var(--bounce), background-color .12s;
+  }
+  .mbtn:active { transform:scale(.84); background:var(--card-hi); }
+  .mbtn.play { background:rgba(255,255,255,.10); }
+  .mbtn svg.i { width:16px; height:16px; }
+
+  /* ================= УРОВЕНЬ 1: ПЛИТКИ (1x1 и Широкие 2x1) ================= */
   .tiles-grid { display:grid; grid-template-columns:repeat(var(--cols, 3), minmax(0, 1fr)); gap:9px; }
   .tile {
     --k: var(--blue);
-    min-height:98px; padding:12px; border-radius:18px; background:var(--card);
+    position:relative; min-height:98px; padding:12px; border-radius:18px; background:var(--card);
     display:flex; flex-direction:column; justify-content:space-between; gap:9px;
-    user-select:none; touch-action:pan-y; min-width:0;
-    transition:transform .12s var(--ease), background .12s;
+    user-select:none; touch-action:pan-y; min-width:0; contain:layout style;
+    transition:transform .18s var(--bounce), background-color .14s;
+    will-change:transform;
+  }
+  .tile.is-wide {
+    grid-column:span 2; min-height:68px; flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; padding:12px 14px;
   }
   .tile-ico {
-    width:34px; height:34px; border-radius:50%;
+    position:relative; width:34px; height:34px; border-radius:50%; flex:none;
     background:color-mix(in srgb, var(--k) 19%, transparent); color:var(--k);
-    display:grid; place-items:center; transition:background .12s, color .12s;
+    display:grid; place-items:center; transition:transform .18s var(--bounce), background-color .14s, color .14s;
+  }
+  .tile-ico::after {
+    content:""; position:absolute; inset:-4px; border-radius:50%; border:2px solid var(--k);
+    opacity:0; transform:scale(.75); pointer-events:none;
   }
   .tile-ico svg.i { width:18px; height:18px; }
   .tile-ico .em { font-size:17px; line-height:1; }
-  .tile-txt { display:grid; gap:2px; min-width:0; }
+  .tile-txt { display:grid; gap:2px; min-width:0; flex:1; }
   .tile-lbl {
     font-size:14px; font-weight:550; letter-spacing:-.01em; line-height:1.18; color:var(--label);
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;
   }
-  .tile-sub {
-    font-size:11.5px; color:var(--label-2); line-height:1.25;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  }
-  .tile.pressed, .tile.firing { background:var(--card-hi); transform:scale(.955); }
-  .tile.firing .tile-ico { background:var(--k); color:#ffffff; }
-  .tile.fail { background:rgba(255,69,58,.24); }
+  .tile-sub { font-size:11.5px; color:var(--label-2); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
-  /* --- УРОВЕНЬ 2: INSET GROUPED СПИСОК ДЛЯ ЧАТА CS2 --- */
+  .tile.pressed { background:var(--card-hi); transform:scale(.94); transition-duration:.07s; }
+  .tile.firing { background:var(--card-hi); transform:scale(1); }
+  .tile.firing .tile-ico { background:var(--k); color:#ffffff; transform:scale(1.08); }
+  .tile.firing .tile-ico::after { animation:ico-pulse .42s var(--spring) forwards; }
+  .tile.fail { background:rgba(255,69,58,.24); animation:shake .28s ease; }
+
+  @keyframes ico-pulse {
+    0% { opacity:.65; transform:scale(.8); }
+    100% { opacity:0; transform:scale(1.55); }
+  }
+  @keyframes shake {
+    0%,100% { transform:translateX(0); }
+    25% { transform:translateX(-4px); }
+    75% { transform:translateX(4px); }
+  }
+
+  /* ================= УРОВЕНЬ 2: INSET GROUPED ЧАТ CS2 ================= */
   .inset-group { background:var(--card); border-radius:16px; overflow:hidden; }
   .chat-row {
     --k: var(--green);
     position:relative; width:100%; min-height:54px; padding:11px 14px;
     display:flex; align-items:center; gap:12px;
-    user-select:none; touch-action:pan-y; transition:background .1s; min-width:0;
+    user-select:none; touch-action:pan-y; min-width:0;
+    contain:layout style paint; content-visibility:auto; contain-intrinsic-size:auto 56px;
+    transition:transform .14s var(--spring), background-color .12s;
   }
-  .chat-row + .chat-row::before {
-    content:""; position:absolute; left:58px; right:0; top:0; height:1px; background:var(--sep);
-  }
-  .chat-row.pressed, .chat-row.firing { background:var(--card-hi); }
+  .chat-row + .chat-row::before { content:""; position:absolute; left:58px; right:0; top:0; height:1px; background:var(--sep); }
+  .chat-row.pressed { background:var(--card-hi); transform:scale(.985); }
+  .chat-row.firing { background:rgba(48,209,88,.14); }
   .chat-row.fail { background:rgba(255,69,58,.20); }
   .chat-ico {
-    width:32px; height:32px; border-radius:50%; flex:none; margin-top:1px;
-    background:color-mix(in srgb, var(--k) 18%, transparent); color:var(--k);
-    display:grid; place-items:center;
+    width:32px; height:32px; border-radius:50%; flex:none;
+    background:color-mix(in srgb, var(--k) 18%, transparent); color:var(--k); display:grid; place-items:center;
+    transition:background-color .14s, color .14s, transform .18s var(--bounce);
   }
+  .chat-row.firing .chat-ico { background:var(--k); color:#ffffff; transform:scale(1.08); }
   .chat-ico svg.i { width:16px; height:16px; }
   .chat-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
   .chat-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; min-width:0; }
-  .chat-lbl {
-    flex:1; min-width:0; font-size:15.5px; font-weight:550; letter-spacing:-.01em; color:var(--label);
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  }
-  .chat-quote {
-    flex:1; min-width:0; font-size:14.5px; color:var(--label); line-height:1.36; font-weight:450;
-    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;
-  }
+  .chat-lbl { flex:1; min-width:0; font-size:15.5px; font-weight:550; letter-spacing:-.01em; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chat-quote { flex:1; min-width:0; font-size:14.5px; color:var(--label); line-height:1.36; font-weight:450; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
   .chat-quote.sub { font-size:13.5px; color:var(--label-2); font-weight:400; -webkit-line-clamp:2; }
   .chat-scope { font-size:12px; font-weight:500; color:var(--label-3); flex:none; padding-top:2px; }
 
-  /* --- УРОВЕНЬ 3: SOUNDPAD INSET GROUPED --- */
+  /* ================= УРОВЕНЬ 3: SOUNDPAD INSET GROUPED ================= */
   .search-field {
     display:flex; align-items:center; gap:8px; height:38px; padding:0 11px; margin-bottom:10px;
     border-radius:11px; background:var(--fill); color:var(--label-2);
   }
   .search-field svg.i { width:16px; height:16px; color:var(--label-3); }
   .search-in { flex:1; min-width:0; background:none; border:0; outline:0; font-size:16px; color:var(--label); }
-  .search-clear {
-    width:20px; height:20px; border-radius:50%; background:var(--label-3); color:#000000;
-    font-size:13px; font-weight:700; display:grid; place-items:center; line-height:1;
-  }
+  .search-clear { width:20px; height:20px; border-radius:50%; background:var(--label-3); color:#000000; font-size:13px; font-weight:700; display:grid; place-items:center; line-height:1; }
 
   .snd-row {
     position:relative; width:100%; min-height:50px; padding:10px 15px;
     display:flex; align-items:center; gap:12px;
-    user-select:none; touch-action:pan-y; transition:background .1s; min-width:0;
+    user-select:none; touch-action:pan-y; min-width:0;
+    contain:layout style paint; content-visibility:auto; contain-intrinsic-size:auto 50px;
+    transition:transform .14s var(--spring), background-color .12s;
   }
   .snd-row + .snd-row::before { content:""; position:absolute; left:50px; right:0; top:0; height:1px; background:var(--sep); }
-  .snd-row.pressed { background:var(--card-hi); }
+  .snd-row.pressed { background:var(--card-hi); transform:scale(.988); }
   .snd-row.playing { background:rgba(10,132,255,.14); }
   .snd-idx { width:24px; font-size:13px; color:var(--label-3); text-align:right; flex:none; }
   .snd-row.playing .snd-idx { color:var(--blue); font-weight:600; }
@@ -208,27 +284,58 @@
 
   .empty-card { padding:26px 18px; border-radius:16px; background:var(--card); text-align:center; font-size:14.5px; color:var(--label-2); line-height:1.45; }
 
-  /* ================= APPLE MUSIC-STYLE MINI PLAYER DOCK ================= */
-  .dock-host { position:fixed; left:0; right:0; bottom:0; z-index:25; padding:0 12px calc(10px + var(--safe-b)); pointer-events:none; }
+  /* ================= MINI PLAYER DOCK С GPU ЭКВАЛАЙЗЕРОМ И ПРОГРЕСС-БАРОМ ================= */
+  .dock-host {
+    position:fixed; left:0; right:0; bottom:0; z-index:25;
+    padding:0 12px calc(10px + var(--safe-b)); pointer-events:none;
+    transform:translateZ(0);
+  }
   .dock {
-    max-width:716px; margin:0 auto; pointer-events:auto;
-    height:60px; padding:8px 10px 8px 12px; border-radius:16px;
-    background:rgba(36,36,38,.86); backdrop-filter:blur(26px) saturate(180%);
-    border:1px solid rgba(255,255,255,.11); box-shadow:0 12px 34px rgba(0,0,0,.55);
+    position:relative; max-width:716px; margin:0 auto; pointer-events:auto; overflow:hidden;
+    height:62px; padding:8px 10px 10px 12px; border-radius:16px;
+    background:#1f1f22; border:1px solid rgba(255,255,255,.10);
+    box-shadow:0 10px 28px rgba(0,0,0,.6);
     display:flex; align-items:center; justify-content:space-between; gap:12px;
+    transition:transform .24s var(--spring), opacity .2s;
   }
   .dock-left { display:flex; align-items:center; gap:11px; min-width:0; flex:1; }
-  .dock-art { width:40px; height:40px; border-radius:9px; flex:none; background:rgba(10,132,255,.18); color:var(--blue); display:grid; place-items:center; }
+  .dock-art {
+    width:40px; height:40px; border-radius:9px; flex:none;
+    background:rgba(10,132,255,.18); color:var(--blue);
+    display:grid; place-items:center; transition:background-color .2s, color .2s;
+  }
   .dock.active .dock-art { background:var(--blue); color:#ffffff; }
+  .dock-eq { display:none; align-items:center; gap:2.5px; height:16px; }
+  .dock.active .dock-eq { display:flex; }
+  .dock.active .dock-art > svg.i { display:none; }
+  .dock-eq i {
+    width:3px; height:14px; border-radius:2px; background:#ffffff;
+    transform-origin:bottom center; animation:eq-gpu .68s infinite ease-in-out alternate;
+    will-change:transform;
+  }
+  .dock-eq i:nth-child(2) { animation-delay:.16s; animation-duration:.54s; }
+  .dock-eq i:nth-child(3) { animation-delay:.32s; animation-duration:.78s; }
+  .dock-eq i:nth-child(4) { animation-delay:.08s; animation-duration:.62s; }
+  @keyframes eq-gpu { from { transform:scaleY(.22); } to { transform:scaleY(1); } }
+
   .dock-txt { min-width:0; }
   .dock-title { font-size:14.5px; font-weight:600; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .dock-sub { font-size:12px; color:var(--label-2); margin-top:1px; }
   .dock-acts { display:flex; align-items:center; gap:6px; flex:none; }
-  .dock-btn { width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,.10); color:var(--label); display:grid; place-items:center; transition:transform .1s, background .1s; }
-  .dock-btn:active { transform:scale(.92); background:rgba(255,255,255,.18); }
+  .dock-btn { width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,.10); color:var(--label); display:grid; place-items:center; transition:transform .14s var(--bounce), background-color .12s; }
+  .dock-btn:active { transform:scale(.86); background:rgba(255,255,255,.20); }
   .dock-btn svg.i { width:17px; height:17px; }
 
-  /* ================= ЭКРАН ПОДКЛЮЧЕНИЯ (iOS Onboarding) ================= */
+  .dock-prog {
+    position:absolute; left:0; right:0; bottom:0; height:2.5px; background:rgba(255,255,255,.07);
+    pointer-events:none;
+  }
+  .dock-prog-fill {
+    width:100%; height:100%; background:var(--blue); transform-origin:left center; transform:scaleX(0);
+    will-change:transform;
+  }
+
+  /* ================= ЭКРАН ПОДКЛЮЧЕНИЯ ================= */
   .connect-wrap { flex:1; display:flex; flex-direction:column; justify-content:center; padding:28px 20px calc(28px + var(--safe-b)); max-width:440px; width:100%; margin:0 auto; gap:20px; }
   .onb-hero { text-align:center; display:grid; justify-items:center; gap:10px; }
   .onb-icon { width:64px; height:64px; border-radius:16px; background:rgba(10,132,255,.16); color:var(--blue); display:grid; place-items:center; margin-bottom:4px; }
@@ -236,10 +343,10 @@
   .onb-title { margin:0; font-size:28px; font-weight:700; letter-spacing:-.024em; }
   .onb-desc { margin:0; font-size:15px; color:var(--label-2); line-height:1.42; max-width:34ch; }
 
-  .btn-ios-primary { height:50px; padding:0 18px; border-radius:14px; width:100%; background:var(--blue); color:#ffffff; font-size:16px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:filter .12s, transform .1s; }
-  .btn-ios-primary:active { filter:brightness(.88); transform:scale(.985); }
-  .btn-ios-sec { height:46px; padding:0 16px; border-radius:13px; width:100%; background:var(--card); color:var(--blue); font-size:16px; font-weight:550; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
-  .btn-ios-sec:active { background:var(--card-hi); }
+  .btn-ios-primary { height:50px; padding:0 18px; border-radius:14px; width:100%; background:var(--blue); color:#ffffff; font-size:16px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:transform .14s var(--bounce), opacity .12s; }
+  .btn-ios-primary:active { opacity:.86; transform:scale(.97); }
+  .btn-ios-sec { height:46px; padding:0 16px; border-radius:13px; width:100%; background:var(--card); color:var(--blue); font-size:16px; font-weight:550; display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:transform .12s, background-color .12s; }
+  .btn-ios-sec:active { background:var(--card-hi); transform:scale(.98); }
 
   .form-group-lbl { margin:0 0 6px 14px; font-size:13px; color:var(--label-2); }
   .form-row { position:relative; display:flex; align-items:center; gap:12px; min-height:46px; padding:6px 16px; }
@@ -248,27 +355,23 @@
   .form-in { flex:1; min-width:0; background:none; border:0; outline:0; font-size:16px; color:var(--label); }
   .pair-err { font-size:13px; color:var(--red); text-align:center; min-height:18px; }
 
-  /* ================= TOP-LAYER ДИАЛОГИ (iOS Presentation Sheet) ================= */
+  /* ================= TOP-LAYER ДИАЛОГИ ================= */
   dialog {
     padding:0; border:0; background:var(--card); color:var(--label);
     box-shadow:0 24px 64px rgba(0,0,0,.72);
     opacity:0; transform:translateY(24px);
-    transition:opacity .22s var(--ease), transform .28s var(--ease), display .28s, overlay .28s;
+    transition:opacity .2s var(--spring), transform .26s var(--spring), display .26s, overlay .26s;
     transition-behavior:allow-discrete;
   }
   dialog::backdrop {
-    background:rgba(0,0,0,.60);
-    opacity:0; transition:opacity .22s, display .22s, overlay .22s; transition-behavior:allow-discrete;
+    background:rgba(0,0,0,.64);
+    opacity:0; transition:opacity .2s, display .2s, overlay .2s; transition-behavior:allow-discrete;
   }
   dialog[open] { opacity:1; transform:none; }
   dialog[open]::backdrop { opacity:1; }
   dialog[data-closing] { opacity:0; transform:translateY(24px); }
   dialog[data-closing]::backdrop { opacity:0; }
-  @starting-style {
-    dialog[open] { opacity:0; transform:translateY(24px); }
-    dialog[open]::backdrop { opacity:0; }
-  }
-  @media (prefers-reduced-motion:reduce) { dialog, dialog::backdrop { transition-duration:.01ms !important; } }
+  @starting-style { dialog[open] { opacity:0; transform:translateY(24px); } dialog[open]::backdrop { opacity:0; } }
 
   dialog.sheet { margin:auto auto 0 auto; width:min(540px, 100%); max-width:none; max-height:88dvh; border-radius:16px 16px 0 0; }
   .grabber { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.28); margin:8px auto 0; }
@@ -285,14 +388,14 @@
   .s-act { font-size:16px; font-weight:500; color:var(--blue); }
   .s-act.danger { color:var(--red); }
 
-  .switch { position:relative; width:51px; height:31px; border-radius:16px; background:rgba(120,120,128,.34); flex:none; transition:background .2s var(--ease); }
-  .switch::after { content:""; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#ffffff; box-shadow:0 2px 5px rgba(0,0,0,.35); transition:transform .2s var(--ease); }
+  .switch { position:relative; width:51px; height:31px; border-radius:16px; background:rgba(120,120,128,.34); flex:none; transition:background-color .18s var(--spring); }
+  .switch::after { content:""; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#ffffff; transition:transform .2s var(--spring); }
   .switch[aria-checked="true"] { background:var(--green); }
   .switch[aria-checked="true"]::after { transform:translateX(20px); }
 
-  .cols-seg { display:grid; grid-template-columns:repeat(4, 1fr); padding:2px; border-radius:9px; background:var(--fill); width:100%; }
-  .cols-seg button { height:30px; border-radius:7px; text-align:center; font-size:13px; font-weight:500; color:var(--label-2); }
-  .cols-seg button[aria-pressed="true"] { background:#48484a; color:#ffffff; font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.3); }
+  .cols-seg { position:relative; display:grid; grid-template-columns:repeat(4, 1fr); padding:2px; border-radius:9px; background:var(--fill); width:100%; isolation:isolate; }
+  .cols-seg button { position:relative; z-index:1; height:30px; border-radius:7px; text-align:center; font-size:13px; font-weight:500; color:var(--label-2); transition:color .16s; }
+  .cols-seg button[aria-pressed="true"] { color:#ffffff; font-weight:600; }
 
   dialog.confirm { margin:auto; width:min(300px, calc(100% - 40px)); border-radius:14px; background:#252527; text-align:center; transform:scale(.95); }
   dialog.confirm[open] { transform:scale(1); }
@@ -309,11 +412,15 @@
   .toast {
     position:fixed; left:50%; top:calc(16px + var(--safe-t)); z-index:40;
     transform:translateX(-50%) translateY(-16px); opacity:0; pointer-events:none;
-    padding:10px 16px; border-radius:99px; background:rgba(44,44,46,.94); backdrop-filter:blur(16px);
+    padding:10px 16px; border-radius:99px; background:#2c2c2e;
     border:1px solid rgba(255,255,255,.10); color:#ffffff; font-size:14px; font-weight:550;
-    box-shadow:0 10px 30px rgba(0,0,0,.5); transition:opacity .18s, transform .2s;
+    box-shadow:0 10px 30px rgba(0,0,0,.5); transition:opacity .18s, transform .22s var(--spring);
   }
   .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion:reduce) {
+    *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+  }
 </style>
 </head>
 <body>
@@ -371,6 +478,7 @@
 
       <div class="seg-wrap">
         <div class="seg" role="tablist" aria-label="Разделы пульта" id="modeTabs">
+          <span class="seg-glider" id="modeGlider" aria-hidden="true"></span>
           <button type="button" class="seg-tab" role="tab" data-mode="all" aria-selected="true">Все</button>
           <button type="button" class="seg-tab" role="tab" data-mode="pad" aria-selected="false">Кнопки</button>
           <button type="button" class="seg-tab" role="tab" data-mode="chat" aria-selected="false">Чат</button>
@@ -385,7 +493,7 @@
         <button type="button" class="banner-cta" id="btnUpdBanner">Обновить</button>
       </div>
       <div class="banner warn" id="faceitBanner" hidden>
-        <span>FACEIT AC активен: громкость и медиа работают; игровые бинды могут блокироваться</span>
+        <span>FACEIT AC активен: громкость, медиа и Soundpad работают; игровые бинды могут блокироваться</span>
       </div>
       <div class="banner err" id="offBanner" hidden>
         <span id="offBannerTxt">Нет связи с компьютером</span>
@@ -400,7 +508,10 @@
     <div class="dock-host" id="dockHost" hidden>
       <div class="dock" id="dock">
         <div class="dock-left">
-          <div class="dock-art"><svg class="i"><use href="#i-music"/></svg></div>
+          <div class="dock-art">
+            <svg class="i"><use href="#i-music"/></svg>
+            <div class="dock-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          </div>
           <div class="dock-txt">
             <div class="dock-title" id="dockTitle">Soundpad</div>
             <div class="dock-sub" id="dockState">Готов к воспроизведению</div>
@@ -414,12 +525,13 @@
             <svg class="i"><use href="#i-stop"/></svg>
           </button>
         </div>
+        <div class="dock-prog" aria-hidden="true"><div class="dock-prog-fill" id="dockProgFill"></div></div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ============ ШТОРКА НАСТРОЕК (iOS Sheet) ============ -->
+<!-- ============ ШТОРКА НАСТРОЕК ============ -->
 <dialog id="sheet" class="sheet" closedby="any" aria-labelledby="sheetTitle">
   <div class="grabber"></div>
   <div class="sheet-head">
@@ -451,6 +563,7 @@
           <span class="s-sub" style="margin:0" id="colsHint">Авто</span>
         </div>
         <div class="cols-seg" id="colsSeg">
+          <span class="seg-glider" id="colsGlider" aria-hidden="true"></span>
           <button type="button" data-cols="0" aria-pressed="true">Авто</button>
           <button type="button" data-cols="2" aria-pressed="false">2</button>
           <button type="button" data-cols="3" aria-pressed="false">3</button>
@@ -568,11 +681,17 @@ if (urlParams.get('t')) {
   try { history.replaceState(null, '', location.pathname); } catch {}
 }
 
-let state = { buttons: [], columns: 3, showSounds: true, sounds: [], soundpadOk: false, faceit: false };
+let state = {
+  buttons: [], columns: 3, showSounds: true, sounds: [], soundpadOk: false, faceit: false,
+  audio: { volume: 50, muted: false, media: { active: false, playing: false, title: '', artist: '' } },
+};
 let mode = pref.mode || 'all';
 let sndQuery = '';
 let nowTitle = '';
+let nowState = { status: 'stopped', pos: 0, dur: 0, at: 0 };
+let progRaf = 0;
 let es = null, esRetry = 0, pollTimer = 0, apkUpdate = null;
+let volDragging = false, volSentAt = 0, volTimer = 0;
 
 function notify(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
@@ -592,9 +711,7 @@ function isPrivateHost(host) {
 function splitHostPort(raw, defaultPort) {
   const s = String(raw || '').trim();
   const i = s.lastIndexOf(':');
-  if (i > 0 && /^\d+$/.test(s.slice(i + 1))) {
-    return { host: s.slice(0, i), port: Number(s.slice(i + 1)) };
-  }
+  if (i > 0 && /^\d+$/.test(s.slice(i + 1))) return { host: s.slice(0, i), port: Number(s.slice(i + 1)) };
   return { host: s, port: defaultPort };
 }
 function parsePairUri(raw) {
@@ -611,6 +728,19 @@ function parsePairUri(raw) {
     }
   } catch {}
   return null;
+}
+
+/* Скользящая таблетка на GPU */
+function positionGlider(container, glider, selector) {
+  if (!container || !glider) return;
+  const active = container.querySelector(selector);
+  if (!active || active.hidden) { glider.style.opacity = '0'; return; }
+  const left = active.offsetLeft - 2;
+  const w = active.offsetWidth;
+  if (!w) return;
+  glider.style.opacity = '1';
+  glider.style.width = w + 'px';
+  glider.style.transform = `translate3d(${left}px,0,0)`;
 }
 
 let supportsDisplayTransition;
@@ -656,8 +786,7 @@ function askConfirm(title, body, okLabel = 'Подтвердить', danger = fa
   $('cTitle').textContent = title; $('cBody').textContent = body;
   $('cOk').textContent = okLabel; $('cOk').className = danger ? 'cbtn danger' : 'cbtn';
   return new Promise((resolve) => {
-    const dlg = $('confirmDlg');
-    let settled = false;
+    const dlg = $('confirmDlg'); let settled = false;
     const done = (v) => { if (settled) return; settled = true; dlg.removeEventListener('close', onClose); resolve(v); };
     const onClose = () => done(false);
     dlg.addEventListener('close', onClose);
@@ -698,10 +827,7 @@ function showLauncher(errText) {
   if (NATIVE) { $('btnScan').hidden = false; $('btnCheckApkUpd').hidden = false; }
   if (pref.host) {
     $('inHost').value = pref.host; $('inPort').value = String(pref.port || 8777);
-    if (pref.token) {
-      $('btnQuickHost').hidden = false;
-      $('btnQuickHost').textContent = `Подключить ${pref.host}:${pref.port || 8777}`;
-    }
+    if (pref.token) { $('btnQuickHost').hidden = false; $('btnQuickHost').textContent = `Подключить ${pref.host}:${pref.port || 8777}`; }
   }
   if (token) $('inToken').value = token;
   if (errText) $('pairErr').textContent = errText;
@@ -709,10 +835,7 @@ function showLauncher(errText) {
 
 function goHost(cfg) {
   pref.host = cfg.host; pref.port = cfg.port || 8777; pref.token = cfg.token; token = cfg.token; savePref();
-  if (LAUNCHER) {
-    location.replace(`http://${cfg.host}:${pref.port}/?t=${encodeURIComponent(cfg.token)}`);
-    return;
-  }
+  if (LAUNCHER) { location.replace(`http://${cfg.host}:${pref.port}/?t=${encodeURIComponent(cfg.token)}`); return; }
   $('pairErr').textContent = ''; startHosted();
 }
 
@@ -727,9 +850,8 @@ function keyLabelPretty(k) {
 }
 function buttonSubtitle(b) {
   if (b.type === 'hotkey') return keyLabelPretty(b.keys || '');
-  if (b.type === 'sound') return b.sound || 'Звук';
-  if (b.type === 'sp_stop') return 'Soundpad';
-  if (b.type === 'sp_pause') return 'Soundpad';
+  if (b.type === 'sound') return (b.sound && b.sound !== b.label) ? b.sound : 'Soundpad';
+  if (b.type === 'sp_stop' || b.type === 'sp_pause') return 'Soundpad';
   return '';
 }
 function isDuplicateChatLabel(b) {
@@ -763,9 +885,12 @@ function bindPadGesture(el, fn) {
 
 async function fireButton(b, el) {
   haptic('tap');
-  el.classList.add('firing'); setTimeout(() => el.classList.remove('firing'), 260);
-  if (b.type === 'sound' && b.sound) updateDock('playing', b.sound);
-  else if (b.type === 'sp_stop') updateDock('stopped', '');
+  el.classList.remove('firing');
+  void el.offsetWidth;
+  el.classList.add('firing');
+  setTimeout(() => el.classList.remove('firing'), 420);
+  if (b.type === 'sound' && b.sound) updateDock('playing', b.sound, 0, 0);
+  else if (b.type === 'sp_stop') updateDock('stopped', '', 0, 0);
   try {
     const r = await api('/api/press', { id: b.id });
     if (r && r.ok === false) {
@@ -779,29 +904,186 @@ async function fireButton(b, el) {
 }
 
 async function playSound(s) {
-  haptic('tap'); updateDock('playing', s.title);
+  haptic('tap'); updateDock('playing', s.title, 0, 0);
   try {
     const r = await api('/api/play', { index: s.index });
     if (r && r.ok === false) { haptic('error'); notify(r.error || 'Soundpad не ответил'); }
   } catch (e) { haptic('error'); notify(e?.message || 'Нет связи с ПК'); }
 }
 
-function updateDock(status, title) {
+function fmtMs(ms) {
+  const sec = Math.max(0, Math.floor((ms || 0) / 1000));
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+}
+function tickProgress() {
+  cancelAnimationFrame(progRaf);
+  const fill = $('dockProgFill');
+  if (nowState.status !== 'playing' || !nowState.dur) {
+    const ratio = nowState.dur ? Math.min(1, nowState.pos / nowState.dur) : 0;
+    fill.style.transform = `scaleX(${ratio})`;
+    return;
+  }
+  const step = () => {
+    const cur = Math.min(nowState.dur, nowState.pos + (performance.now() - nowState.at));
+    fill.style.transform = `scaleX(${nowState.dur ? cur / nowState.dur : 0})`;
+    $('dockState').textContent = `${fmtMs(cur)} / ${fmtMs(nowState.dur)}`;
+    if (nowState.status === 'playing') progRaf = requestAnimationFrame(step);
+  };
+  progRaf = requestAnimationFrame(step);
+}
+function updateDock(status, title, pos = nowState.pos, dur = nowState.dur) {
   const dock = $('dock');
+  nowState = { status, pos: Number(pos) || 0, dur: Number(dur) || 0, at: performance.now() };
   if (status === 'playing' || status === 'paused') {
     nowTitle = title || nowTitle || 'Soundpad';
     dock.classList.toggle('active', status === 'playing');
     $('dockTitle').textContent = nowTitle;
-    $('dockState').textContent = status === 'paused' ? 'На паузе' : 'Воспроизведение';
+    $('dockState').textContent = dur
+      ? `${fmtMs(nowState.pos)} / ${fmtMs(dur)}${status === 'paused' ? ' · Пауза' : ''}`
+      : (status === 'paused' ? 'На паузе' : 'Воспроизведение');
   } else {
     nowTitle = '';
     dock.classList.remove('active');
     $('dockTitle').textContent = 'Soundpad';
     $('dockState').textContent = status === 'off' ? 'Soundpad не запущен' : 'Готов к воспроизведению';
   }
+  tickProgress();
   document.querySelectorAll('.snd-row[data-title]').forEach((row) => {
     row.classList.toggle('playing', !!nowTitle && row.dataset.title === nowTitle);
   });
+}
+
+/* Живая громкость и медиа GSMTC */
+function updateAudioWidgets(a) {
+  if (!a) return;
+  state.audio = a;
+  if (!volDragging) {
+    const pill = $('volPill'), fill = $('volFill'), pct = $('volPct'), ico = $('volMuteIco');
+    if (pill && fill && pct) {
+      pill.classList.toggle('muted', !!a.muted || a.volume === 0);
+      fill.style.transform = `scaleX(${Math.max(0, Math.min(100, a.volume)) / 100})`;
+      pct.textContent = a.muted ? 'Без звука' : `${a.volume}%`;
+      if (ico) ico.replaceChildren(makeIcon(a.muted || a.volume === 0 ? 'volume-x' : a.volume < 45 ? 'volume-down' : 'volume-up'));
+    }
+  }
+  const mCard = $('mediaCard');
+  if (mCard) {
+    const m = a.media || {};
+    mCard.hidden = !m.active;
+    if (m.active) {
+      $('mediaTitle').textContent = m.title || 'Медиа';
+      $('mediaArtist').textContent = m.artist || 'Системный плеер';
+      $('mediaPlayIco').replaceChildren(makeIcon(m.playing ? 'pause' : 'play'));
+    }
+  }
+}
+
+function sendVolume(vol, muted, immediate) {
+  clearTimeout(volTimer);
+  const now = performance.now();
+  const payload = {};
+  if (typeof vol === 'number') payload.volume = Math.max(0, Math.min(100, Math.round(vol)));
+  if (typeof muted === 'boolean') payload.muted = muted;
+  const run = () => { volSentAt = performance.now(); api('/api/audio', payload).then(updateAudioWidgets).catch(() => {}); };
+  if (immediate || now - volSentAt > 65) run();
+  else volTimer = setTimeout(run, 65);
+}
+
+function buildAudioControls() {
+  const wrap = document.createElement('section');
+  wrap.className = 'cc-wrap';
+
+  const pill = document.createElement('div');
+  pill.className = 'vol-pill' + (state.audio.muted || state.audio.volume === 0 ? ' muted' : '');
+  pill.id = 'volPill';
+  const fill = document.createElement('div');
+  fill.className = 'vol-fill'; fill.id = 'volFill';
+  fill.style.transform = `scaleX(${Math.max(0, Math.min(100, state.audio.volume)) / 100})`;
+
+  const muteBtn = document.createElement('button');
+  muteBtn.type = 'button'; muteBtn.className = 'vol-mute'; muteBtn.id = 'volMuteIco';
+  muteBtn.setAttribute('aria-label', 'Выключить звук');
+  muteBtn.appendChild(makeIcon(state.audio.muted || state.audio.volume === 0 ? 'volume-x' : 'volume-up'));
+  muteBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+  muteBtn.onclick = (e) => {
+    e.stopPropagation(); haptic('tap');
+    const nextMuted = !state.audio.muted;
+    state.audio.muted = nextMuted; updateAudioWidgets(state.audio);
+    sendVolume(undefined, nextMuted, true);
+  };
+
+  const lbl = document.createElement('span'); lbl.className = 'vol-lbl'; lbl.textContent = 'Громкость ПК';
+  const pct = document.createElement('span'); pct.className = 'vol-pct'; pct.id = 'volPct';
+  pct.textContent = state.audio.muted ? 'Без звука' : `${state.audio.volume}%`;
+  pill.append(fill, muteBtn, lbl, pct);
+
+  let activePid = null;
+  const applyPointer = (clientX, final) => {
+    const r = pill.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientX - r.left) / Math.max(1, r.width)));
+    const vol = Math.round(ratio * 100);
+    state.audio.volume = vol; state.audio.muted = vol === 0;
+    pill.classList.toggle('muted', vol === 0);
+    fill.style.transform = `scaleX(${ratio})`;
+    pct.textContent = vol === 0 ? 'Без звука' : `${vol}%`;
+    muteBtn.replaceChildren(makeIcon(vol === 0 ? 'volume-x' : vol < 45 ? 'volume-down' : 'volume-up'));
+    sendVolume(vol, vol === 0 ? true : false, final);
+  };
+  pill.addEventListener('pointerdown', (e) => {
+    if (e.button && e.button !== 0) return;
+    activePid = e.pointerId; volDragging = true;
+    pill.classList.add('dragging');
+    pill.setPointerCapture?.(activePid);
+    haptic('tap');
+    applyPointer(e.clientX, false);
+  });
+  pill.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== activePid || !volDragging) return;
+    applyPointer(e.clientX, false);
+  });
+  const endDrag = (e) => {
+    if (e.pointerId !== activePid || !volDragging) return;
+    volDragging = false; activePid = null;
+    pill.classList.remove('dragging');
+    applyPointer(e.clientX, true);
+  };
+  pill.addEventListener('pointerup', endDrag);
+  pill.addEventListener('pointercancel', endDrag);
+
+  const mCard = document.createElement('div');
+  mCard.className = 'media-card'; mCard.id = 'mediaCard';
+  mCard.hidden = !state.audio?.media?.active;
+
+  const mi = document.createElement('div'); mi.className = 'media-info';
+  const mt = document.createElement('div'); mt.className = 'media-title'; mt.id = 'mediaTitle';
+  mt.textContent = state.audio?.media?.title || '';
+  const ma = document.createElement('div'); ma.className = 'media-artist'; ma.id = 'mediaArtist';
+  ma.textContent = state.audio?.media?.artist || '';
+  mi.append(mt, ma);
+
+  const mc = document.createElement('div'); mc.className = 'media-ctrls';
+  const mkM = (act, icon, cls = '') => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mbtn ' + cls;
+    b.setAttribute('aria-label', act);
+    const ic = makeIcon(icon);
+    if (act === 'play_pause') b.id = 'mediaPlayIco';
+    b.appendChild(ic);
+    b.onclick = () => {
+      haptic('tap');
+      api('/api/media', { action: act }).then(updateAudioWidgets).catch(() => notify('Нет связи'));
+    };
+    return b;
+  };
+  mc.append(
+    mkM('prev', 'skip-prev'),
+    mkM('play_pause', state.audio?.media?.playing ? 'pause' : 'play', 'play'),
+    mkM('next', 'skip-next')
+  );
+  mCard.append(mi, mc);
+
+  wrap.append(pill, mCard);
+  return wrap;
 }
 
 function effectiveCols(ctrlsCount) {
@@ -820,9 +1102,10 @@ function renderTabs() {
     tab.setAttribute('aria-selected', String(active));
     tab.tabIndex = active ? 0 : -1;
   });
+  requestAnimationFrame(() => positionGlider($('modeTabs'), $('modeGlider'), '.seg-tab[aria-selected="true"]'));
 }
 
-function renderDeck() {
+function renderDeck(animDir = '') {
   renderTabs();
   const root = $('deckMain');
   const ctrls = state.buttons.filter((b) => b.type !== 'chat');
@@ -830,9 +1113,13 @@ function renderDeck() {
   const parts = [];
   const showHeadings = mode === 'all';
 
+  if (mode === 'all' || mode === 'pad') {
+    parts.push(buildAudioControls());
+  }
+
   if ((mode === 'all' || mode === 'pad') && ctrls.length) {
     const sec = document.createElement('section');
-    if (showHeadings && chats.length) {
+    if (showHeadings) {
       const h = document.createElement('h2'); h.className = 'sec-title'; h.textContent = 'Управление';
       sec.appendChild(h);
     }
@@ -841,7 +1128,7 @@ function renderDeck() {
     grid.style.setProperty('--cols', String(effectiveCols(ctrls.length)));
     ctrls.forEach((b) => {
       const tile = document.createElement('button');
-      tile.type = 'button'; tile.className = 'tile';
+      tile.type = 'button'; tile.className = 'tile' + (b.wide ? ' is-wide' : '');
       tile.style.setProperty('--k', /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#0a84ff');
 
       const ico = document.createElement('span'); ico.className = 'tile-ico';
@@ -888,8 +1175,7 @@ function renderDeck() {
       if (isDuplicateChatLabel(b)) {
         const top = document.createElement('div'); top.className = 'chat-top';
         const q = document.createElement('div'); q.className = 'chat-quote'; q.textContent = b.text || b.label || '';
-        top.append(q, sc);
-        body.appendChild(top);
+        top.append(q, sc); body.appendChild(top);
       } else {
         const top = document.createElement('div'); top.className = 'chat-top';
         const lbl = document.createElement('span'); lbl.className = 'chat-lbl'; lbl.textContent = b.label;
@@ -916,7 +1202,6 @@ function renderDeck() {
       const h = document.createElement('h2'); h.className = 'sec-title'; h.textContent = 'Soundpad';
       sec.appendChild(h);
     }
-
     if (!state.soundpadOk) {
       const e = document.createElement('div'); e.className = 'empty-card';
       e.style.cssText = 'display:grid;justify-items:center;gap:12px';
@@ -971,6 +1256,11 @@ function renderDeck() {
   }
 
   root.replaceChildren(...parts);
+  if (animDir) {
+    root.classList.remove('anim-r', 'anim-l', 'anim-u');
+    void root.offsetWidth;
+    root.classList.add('anim-' + animDir);
+  }
   const dockVisible = !!(state.showSounds && state.soundpadOk);
   $('dockHost').hidden = !dockVisible;
   root.classList.toggle('has-dock', dockVisible);
@@ -987,6 +1277,7 @@ function applyState(d) {
     sounds: Array.isArray(d.sounds) ? d.sounds : [],
     soundpadOk: !!d.soundpadOk,
     faceit: !!d.faceit,
+    audio: d.audio || state.audio,
   };
   setConnStatus('ok'); $('offBanner').hidden = true;
   renderDeck();
@@ -1018,10 +1309,13 @@ function openEvents() {
       try {
         const msg = JSON.parse(e.data);
         if (msg.type === 'now') {
-          updateDock(msg.status, msg.title);
+          updateDock(msg.status, msg.title, msg.pos, msg.dur);
           if ((msg.status !== 'off') !== state.soundpadOk) fetchState();
+        } else if (msg.type === 'audio' && msg.audio) {
+          updateAudioWidgets(msg.audio);
+        } else if (msg.type === 'changed' || msg.type === 'config' || msg.type === 'sounds' || msg.type === 'state') {
+          fetchState();
         }
-        else if (msg.type === 'config' || msg.type === 'sounds' || msg.type === 'state') fetchState();
       } catch {}
     };
     es.onerror = () => {
@@ -1039,7 +1333,7 @@ function startHosted() {
   $('hapticRow').hidden = !NATIVE;
   if (NATIVE) {
     $('apkUpdRow').hidden = false;
-    $('apkUpdTitle').textContent = 'PhoneDeck v' + (NATIVE.appVersion?.() || '2.2');
+    $('apkUpdTitle').textContent = 'PhoneDeck v' + (NATIVE.appVersion?.() || '2.3');
     checkApkUpdate(true);
   }
   const wakeOn = pref.wake !== false;
@@ -1055,11 +1349,16 @@ function updateColsUI() {
   const cur = Number(pref.cols || 0);
   $('colsHint').textContent = cur ? `${cur}` : 'Авто';
   $('colsSeg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.cols) === cur)));
+  requestAnimationFrame(() => positionGlider($('colsSeg'), $('colsGlider'), 'button[aria-pressed="true"]'));
 }
 
+const MODE_ORDER = ['all', 'pad', 'chat', 'sounds'];
 $('modeTabs').addEventListener('click', (e) => {
   const tab = e.target.closest('.seg-tab[data-mode]'); if (!tab) return;
-  mode = tab.dataset.mode; pref.mode = mode; savePref(); renderDeck();
+  const next = tab.dataset.mode;
+  if (next === mode) return;
+  const dir = MODE_ORDER.indexOf(next) > MODE_ORDER.indexOf(mode) ? 'r' : 'l';
+  mode = next; pref.mode = mode; savePref(); renderDeck(dir);
   if (mode === 'sounds') fetchState();
   window.scrollTo({ top: 0, behavior: 'instant' });
   tab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
@@ -1074,7 +1373,10 @@ $('modeTabs').addEventListener('keydown', (e) => {
   e.preventDefault(); tabs[next].focus(); tabs[next].click();
 });
 
-$('btnGear').onclick = () => { const dlg = $('sheet'); dlg.removeAttribute('data-closing'); dlg.showModal(); };
+$('btnGear').onclick = () => {
+  const dlg = $('sheet'); dlg.removeAttribute('data-closing'); dlg.showModal();
+  updateColsUI();
+};
 $('btnCloseSheet').onclick = () => closeTopLayer($('sheet'));
 
 $('swWake').onclick = () => {
@@ -1089,11 +1391,11 @@ $('swHaptic').onclick = () => {
 };
 $('colsSeg').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-cols]'); if (!b) return;
-  pref.cols = Number(b.dataset.cols); savePref(); updateColsUI(); renderDeck();
+  pref.cols = Number(b.dataset.cols); savePref(); updateColsUI(); renderDeck('u');
 });
 
 $('btnDockPause').onclick = () => { haptic('tap'); api('/api/pause', {}).catch(() => notify('Нет связи')); };
-$('btnDockStop').onclick = () => { haptic('heavy'); updateDock('stopped', ''); api('/api/stop', {}).catch(() => notify('Нет связи')); };
+$('btnDockStop').onclick = () => { haptic('heavy'); updateDock('stopped', '', 0, 0); api('/api/stop', {}).catch(() => notify('Нет связи')); };
 $('btnRetryConn').onclick = () => { setConnStatus('warn'); fetchState().then((ok) => { if (ok) openEvents(); }); };
 
 $('btnUnpair').onclick = async () => {

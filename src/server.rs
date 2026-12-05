@@ -5,8 +5,9 @@ use crate::soundpad::{SoundItem, SoundpadClient};
 use crate::updater::{check_update, install_update, UpdateInfo, VERSION};
 use crate::win::{
     admin_task_exists, autostart_enabled, disable_admin_task, enable_admin_task, firewall_status,
-    fix_firewall, hostname, is_faceit_active, is_self_elevated, lan_ips, press_combo,
-    relaunch_after_exit, send_chat, set_autostart, FirewallStatus,
+    fix_firewall, get_audio_state, hostname, is_faceit_active, is_self_elevated, lan_ips,
+    press_combo, relaunch_after_exit, send_chat, set_audio_state, set_autostart,
+    trigger_media_action, FirewallStatus,
 };
 use axum::extract::{ConnectInfo, Query, State};
 use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
@@ -52,6 +53,7 @@ pub struct AppState {
     pub fw_cache: Mutex<Option<(Instant, FirewallStatus)>>,
     pub task_cache: Mutex<Option<(Instant, bool)>>,
     pub last_now: Mutex<String>,
+    pub last_audio: Mutex<String>,
 }
 
 impl AppState {
@@ -151,6 +153,8 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/play", any(api_play))
         .route("/api/stop", any(api_stop))
         .route("/api/pause", any(api_pause))
+        .route("/api/audio", any(api_audio))
+        .route("/api/media", any(api_media))
         .route("/api/config", any(api_config))
         .route("/api/test", any(api_test))
         .route("/api/firewall", any(api_firewall))
@@ -319,6 +323,7 @@ async fn api_state(
     let faceit = tokio::task::spawn_blocking(is_faceit_active)
         .await
         .unwrap_or(false);
+    let audio = get_audio_state().await;
     json_ok(serde_json::json!({
         "buttons": buttons,
         "columns": columns,
@@ -326,6 +331,7 @@ async fn api_state(
         "sounds": sounds,
         "soundpadOk": soundpad_ok,
         "faceit": faceit,
+        "audio": audio,
     }))
 }
 
@@ -351,6 +357,7 @@ async fn api_events(
     }
     st.sse_count.fetch_add(1, Ordering::SeqCst);
     *st.last_now.lock().await = String::new();
+    *st.last_audio.lock().await = String::new();
     let rx = st.tx_events.subscribe();
     let guard = Arc::new(ClientGuard { state: st.clone() });
 
@@ -627,6 +634,72 @@ async fn api_pause(
     }
 }
 
+#[derive(Deserialize)]
+struct AudioPatch {
+    volume: Option<u8>,
+    muted: Option<bool>,
+}
+
+async fn api_audio(
+    State(st): State<Arc<AppState>>,
+    method: Method,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+    body: axum::body::Bytes,
+) -> Response {
+    if let Err(r) = auth_or_reject(&st, &method, addr, &headers, &q).await {
+        return r;
+    }
+    if method == Method::GET {
+        let a = get_audio_state().await;
+        return json_ok(serde_json::json!(a));
+    }
+    if method != Method::POST {
+        return json_err(StatusCode::METHOD_NOT_ALLOWED, "GET/POST");
+    }
+    let parsed: AudioPatch = serde_json::from_slice(&body).unwrap_or(AudioPatch {
+        volume: None,
+        muted: None,
+    });
+    let a = set_audio_state(parsed.volume, parsed.muted).await;
+    if let Ok(j) = serde_json::to_string(&serde_json::json!({ "type": "audio", "audio": a })) {
+        *st.last_audio.lock().await = j.clone();
+        st.broadcast_json(j);
+    }
+    json_ok(serde_json::json!(a))
+}
+
+#[derive(Deserialize)]
+struct MediaActionBody {
+    action: Option<String>,
+}
+
+async fn api_media(
+    State(st): State<Arc<AppState>>,
+    method: Method,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+    body: axum::body::Bytes,
+) -> Response {
+    if let Err(r) = auth_or_reject(&st, &method, addr, &headers, &q).await {
+        return r;
+    }
+    if method != Method::POST {
+        return json_err(StatusCode::METHOD_NOT_ALLOWED, "POST");
+    }
+    let parsed: MediaActionBody =
+        serde_json::from_slice(&body).unwrap_or(MediaActionBody { action: None });
+    let act = parsed.action.as_deref().unwrap_or("play_pause");
+    let a = trigger_media_action(act).await;
+    if let Ok(j) = serde_json::to_string(&serde_json::json!({ "type": "audio", "audio": a })) {
+        *st.last_audio.lock().await = j.clone();
+        st.broadcast_json(j);
+    }
+    json_ok(serde_json::json!(a))
+}
+
 async fn local_post_or_reject(
     st: &AppState,
     method: &Method,
@@ -739,6 +812,7 @@ async fn api_test(
         sound: None,
         text: None,
         scope: None,
+        wide: false,
     });
     let btn = match clean_button(&raw) {
         Ok(b) => b,
@@ -992,6 +1066,16 @@ pub async fn tick_now_once(st: &AppState) {
         *last = key;
         st.broadcast_json(now_json);
     }
+    drop(last);
+
+    let audio = get_audio_state().await;
+    if let Ok(aj) = serde_json::to_string(&serde_json::json!({ "type": "audio", "audio": audio })) {
+        let mut la = st.last_audio.lock().await;
+        if *la != aj {
+            *la = aj.clone();
+            st.broadcast_json(aj);
+        }
+    }
 }
 
 pub fn create_state(dir: PathBuf, port: u16, ui_tx: mpsc::UnboundedSender<UiCommand>) -> Arc<AppState> {
@@ -1011,5 +1095,6 @@ pub fn create_state(dir: PathBuf, port: u16, ui_tx: mpsc::UnboundedSender<UiComm
         fw_cache: Mutex::new(None),
         task_cache: Mutex::new(None),
         last_now: Mutex::new(String::new()),
+        last_audio: Mutex::new(String::new()),
     })
 }

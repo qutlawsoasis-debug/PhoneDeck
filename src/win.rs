@@ -9,7 +9,10 @@ use std::sync::{mpsc, OnceLock};
 use std::thread;
 use std::time::Duration;
 use windows::core::{GUID, PCWSTR};
-use windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager;
+use windows::Media::Control::{
+    GlobalSystemMediaTransportControlsSessionManager,
+    GlobalSystemMediaTransportControlsSessionPlaybackStatus,
+};
 use windows::Win32::Foundation::{CloseHandle, GlobalFree, HANDLE, HGLOBAL, HWND};
 use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
@@ -347,20 +350,36 @@ fn press_vks(vks: &[u8]) {
     send_inputs(&ups);
 }
 
-fn volume_action(vk: u8) -> bool {
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct MediaState {
+    pub active: bool,
+    pub playing: bool,
+    pub title: String,
+    pub artist: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct AudioState {
+    pub volume: u8,
+    pub muted: bool,
+    pub media: MediaState,
+}
+
+fn default_endpoint() -> Option<IAudioEndpointVolume> {
     unsafe {
-        let Ok(enumerator): Result<IMMDeviceEnumerator, _> =
-            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
-        else {
-            return false;
-        };
-        let Ok(device) = enumerator.GetDefaultAudioEndpoint(eRender, eConsole) else {
-            return false;
-        };
-        let Ok(ep) = device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None) else {
-            return false;
-        };
-        let ctx: *const GUID = &GUID::zeroed();
+        let enumerator: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+        let device = enumerator.GetDefaultAudioEndpoint(eRender, eConsole).ok()?;
+        device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None).ok()
+    }
+}
+
+fn volume_action(vk: u8) -> bool {
+    let Some(ep) = default_endpoint() else {
+        return false;
+    };
+    let ctx: *const GUID = &GUID::zeroed();
+    unsafe {
         match vk {
             0xAF => ep.VolumeStepUp(ctx).is_ok(),
             0xAE => ep.VolumeStepDown(ctx).is_ok(),
@@ -371,6 +390,66 @@ fn volume_action(vk: u8) -> bool {
             _ => false,
         }
     }
+}
+
+fn read_volume() -> (u8, bool) {
+    let Some(ep) = default_endpoint() else {
+        return (50, false);
+    };
+    unsafe {
+        let scalar = ep.GetMasterVolumeLevelScalar().unwrap_or(0.5);
+        let muted = ep.GetMute().map(|b| b.as_bool()).unwrap_or(false);
+        ((scalar * 100.0).round().clamp(0.0, 100.0) as u8, muted)
+    }
+}
+
+fn write_volume(volume: Option<u8>, muted: Option<bool>) -> (u8, bool) {
+    if let Some(ep) = default_endpoint() {
+        let ctx: *const GUID = &GUID::zeroed();
+        unsafe {
+            if let Some(v) = volume {
+                let s = (v.min(100) as f32) / 100.0;
+                let _ = ep.SetMasterVolumeLevelScalar(s, ctx);
+            }
+            if let Some(m) = muted {
+                let _ = ep.SetMute(m, ctx);
+            }
+        }
+    }
+    read_volume()
+}
+
+fn read_media(mgr: &Option<GlobalSystemMediaTransportControlsSessionManager>) -> MediaState {
+    let mut out = MediaState {
+        active: false,
+        playing: false,
+        title: String::new(),
+        artist: String::new(),
+    };
+    let Some(mgr) = mgr else {
+        return out;
+    };
+    let session = mgr.GetCurrentSession().ok().or_else(|| {
+        mgr.GetSessions()
+            .ok()
+            .and_then(|list| list.GetAt(0).ok())
+    });
+    let Some(s) = session else {
+        return out;
+    };
+    if let Ok(info) = s.GetPlaybackInfo() {
+        if let Ok(st) = info.PlaybackStatus() {
+            out.playing = st == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing;
+        }
+    }
+    if let Ok(op) = s.TryGetMediaPropertiesAsync() {
+        if let Ok(props) = op.get() {
+            out.title = props.Title().map(|h| h.to_string()).unwrap_or_default();
+            out.artist = props.Artist().map(|h| h.to_string()).unwrap_or_default();
+        }
+    }
+    out.active = !out.title.is_empty() || out.playing;
+    out
 }
 
 fn media_action(mgr: &Option<GlobalSystemMediaTransportControlsSessionManager>, vk: u8) -> bool {
@@ -488,6 +567,30 @@ enum WinMsg {
         text: String,
         tx: mpsc::Sender<Result<(), WinError>>,
     },
+    GetAudio {
+        tx: mpsc::Sender<AudioState>,
+    },
+    SetAudio {
+        volume: Option<u8>,
+        muted: Option<bool>,
+        tx: mpsc::Sender<AudioState>,
+    },
+    Media {
+        vk: u8,
+        tx: mpsc::Sender<AudioState>,
+    },
+}
+
+fn ensure_media_mgr(
+    mgr: &mut Option<GlobalSystemMediaTransportControlsSessionManager>,
+    tried: &mut bool,
+) {
+    if !*tried {
+        *tried = true;
+        *mgr = GlobalSystemMediaTransportControlsSessionManager::RequestAsync()
+            .ok()
+            .and_then(|op| op.get().ok());
+    }
 }
 
 fn worker_tx() -> &'static mpsc::Sender<WinMsg> {
@@ -509,12 +612,7 @@ fn worker_tx() -> &'static mpsc::Sender<WinMsg> {
                         {
                             Ok(())
                         } else if vks.len() == 1 && matches!(vks[0], 0xB0 | 0xB1 | 0xB2 | 0xB3) {
-                            if !media_tried {
-                                media_tried = true;
-                                media_mgr = GlobalSystemMediaTransportControlsSessionManager::RequestAsync()
-                                    .ok()
-                                    .and_then(|op| op.get().ok());
-                            }
+                            ensure_media_mgr(&mut media_mgr, &mut media_tried);
                             if media_action(&media_mgr, vks[0]) {
                                 Ok(())
                             } else if let Some(b) = blocked_foreground(self_elevated) {
@@ -540,11 +638,85 @@ fn worker_tx() -> &'static mpsc::Sender<WinMsg> {
                     WinMsg::Chat { key, text, tx } => {
                         let _ = tx.send(send_chat_sync(key, &text, self_elevated));
                     }
+                    WinMsg::GetAudio { tx } => {
+                        ensure_media_mgr(&mut media_mgr, &mut media_tried);
+                        let (volume, muted) = read_volume();
+                        let media = read_media(&media_mgr);
+                        let _ = tx.send(AudioState { volume, muted, media });
+                    }
+                    WinMsg::SetAudio { volume, muted, tx } => {
+                        ensure_media_mgr(&mut media_mgr, &mut media_tried);
+                        let (v, m) = write_volume(volume, muted);
+                        let media = read_media(&media_mgr);
+                        let _ = tx.send(AudioState {
+                            volume: v,
+                            muted: m,
+                            media,
+                        });
+                    }
+                    WinMsg::Media { vk, tx } => {
+                        ensure_media_mgr(&mut media_mgr, &mut media_tried);
+                        if !media_action(&media_mgr, vk) && !is_faceit_active() {
+                            press_vks(&[vk]);
+                        }
+                        thread::sleep(Duration::from_millis(80));
+                        let (volume, muted) = read_volume();
+                        let media = read_media(&media_mgr);
+                        let _ = tx.send(AudioState { volume, muted, media });
+                    }
                 }
             }
         });
         tx
     })
+}
+
+pub async fn get_audio_state() -> AudioState {
+    let (tx, rx) = mpsc::channel();
+    if worker_tx().send(WinMsg::GetAudio { tx }).is_ok() {
+        if let Ok(Ok(st)) = tokio::task::spawn_blocking(move || rx.recv()).await {
+            return st;
+        }
+    }
+    AudioState {
+        volume: 50,
+        muted: false,
+        media: MediaState {
+            active: false,
+            playing: false,
+            title: String::new(),
+            artist: String::new(),
+        },
+    }
+}
+
+pub async fn set_audio_state(volume: Option<u8>, muted: Option<bool>) -> AudioState {
+    let (tx, rx) = mpsc::channel();
+    if worker_tx()
+        .send(WinMsg::SetAudio { volume, muted, tx })
+        .is_ok()
+    {
+        if let Ok(Ok(st)) = tokio::task::spawn_blocking(move || rx.recv()).await {
+            return st;
+        }
+    }
+    get_audio_state().await
+}
+
+pub async fn trigger_media_action(action: &str) -> AudioState {
+    let vk = match action {
+        "next" => 0xB0,
+        "prev" => 0xB1,
+        "stop" => 0xB2,
+        _ => 0xB3,
+    };
+    let (tx, rx) = mpsc::channel();
+    if worker_tx().send(WinMsg::Media { vk, tx }).is_ok() {
+        if let Ok(Ok(st)) = tokio::task::spawn_blocking(move || rx.recv()).await {
+            return st;
+        }
+    }
+    get_audio_state().await
 }
 
 pub async fn press_combo(combo: &str) -> Result<(), WinError> {

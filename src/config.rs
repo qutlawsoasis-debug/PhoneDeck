@@ -18,6 +18,10 @@ pub fn gen_token() -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
+fn is_false(v: &bool) -> bool {
+    !*v
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Button {
     #[serde(default = "uid")]
@@ -38,6 +42,8 @@ pub struct Button {
     pub text: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub wide: bool,
 }
 
 fn default_color() -> String {
@@ -85,6 +91,7 @@ fn default_buttons() -> Vec<Button> {
             sound: None,
             text: None,
             scope: None,
+            wide: false,
         },
         Button {
             id: uid(),
@@ -96,6 +103,7 @@ fn default_buttons() -> Vec<Button> {
             sound: None,
             text: None,
             scope: None,
+            wide: false,
         },
         Button {
             id: uid(),
@@ -107,6 +115,7 @@ fn default_buttons() -> Vec<Button> {
             sound: None,
             text: None,
             scope: None,
+            wide: false,
         },
         Button {
             id: uid(),
@@ -118,6 +127,7 @@ fn default_buttons() -> Vec<Button> {
             sound: None,
             text: None,
             scope: None,
+            wide: false,
         },
         Button {
             id: uid(),
@@ -129,6 +139,7 @@ fn default_buttons() -> Vec<Button> {
             sound: None,
             text: None,
             scope: None,
+            wide: false,
         },
         Button {
             id: uid(),
@@ -140,6 +151,7 @@ fn default_buttons() -> Vec<Button> {
             sound: None,
             text: None,
             scope: None,
+            wide: false,
         },
     ]
 }
@@ -336,6 +348,7 @@ pub fn clean_button(b: &Button) -> Result<Button, String> {
         sound: None,
         text: None,
         scope: None,
+        wide: b.wide && kind != "chat",
     };
     match kind.as_str() {
         "hotkey" => {
