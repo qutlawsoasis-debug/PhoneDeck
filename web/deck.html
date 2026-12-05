@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class="scroller">
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
@@ -21,7 +21,7 @@
     --fill-hi:rgba(118,118,128,.34);
     --label:#ffffff;
     --label-2:rgba(235,235,245,.60);
-    --label-3:rgba(235,235,245,.32);
+    --label-3:rgba(235,235,245,.34);
     --sep:rgba(84,84,88,.55);
     --blue:#0a84ff;
     --green:#30d158;
@@ -31,15 +31,16 @@
     --ease:cubic-bezier(.22,1,.36,1);
     --safe-t:env(safe-area-inset-top, 0px);
     --safe-b:env(safe-area-inset-bottom, 0px);
-    --scrollbar-thumb:rgba(255,255,255,.22);
+    --scrollbar-thumb:rgba(255,255,255,.16);
     --scrollbar-track:transparent;
     accent-color: var(--blue);
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body {
     margin:0; min-height:100%; background:var(--bg); color:var(--label);
-    font-family:var(--sans); font-optical-sizing:auto; font-size:16px; line-height:1.38;
-    -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; overscroll-behavior-y:contain;
+    font-family:var(--sans); font-optical-sizing:auto; font-synthesis:none;
+    font-size:16px; line-height:1.38; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums;
+    overscroll-behavior-y:contain;
   }
   button { font:inherit; color:inherit; border:0; background:none; padding:0; cursor:pointer; text-align:inherit; }
   input { font:inherit; color:inherit; }
@@ -60,15 +61,13 @@
   /* ================= НАВИГАЦИОННАЯ ШАПКА (iOS Large Title + Material Bar) ================= */
   .nav-bar {
     position:sticky; top:0; z-index:20;
-    background:rgba(0,0,0,.78); backdrop-filter:blur(20px) saturate(180%);
+    background:rgba(0,0,0,.82); backdrop-filter:blur(20px) saturate(180%);
     padding:calc(12px + var(--safe-t)) 16px 10px;
     display:grid; gap:10px;
   }
   .nav-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
   .title-wrap { display:flex; align-items:center; gap:9px; min-width:0; }
-  .nav-title {
-    margin:0; font-size:28px; font-weight:700; letter-spacing:-.024em; line-height:1.12;
-  }
+  .nav-title { margin:0; font-size:28px; font-weight:700; letter-spacing:-.022em; line-height:1.12; }
   .status-dot { width:8px; height:8px; border-radius:50%; background:var(--label-3); flex:none; margin-top:2px; }
   .status-dot.ok { background:var(--green); }
   .status-dot.warn { background:var(--orange); }
@@ -88,22 +87,16 @@
   .circle-btn:active { background:var(--fill-hi); transform:scale(.94); }
   .circle-btn svg.i { width:18px; height:18px; }
 
-  /* Apple Segmented Control */
   .seg-wrap { overflow-x:auto; scrollbar-width:none; }
   .seg-wrap::-webkit-scrollbar { display:none; }
-  .seg {
-    display:grid; grid-auto-flow:column; grid-auto-columns:1fr;
-    padding:2px; border-radius:9px; background:var(--fill);
-    min-width:100%;
-  }
+  .seg { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; padding:2px; border-radius:9px; background:var(--fill); min-width:100%; }
   .seg-tab {
     height:30px; padding:0 10px; border-radius:7px; text-align:center;
-    font-size:13px; font-weight:550; letter-spacing:-.006em; color:var(--label-2);
+    font-size:13px; font-weight:500; letter-spacing:-.006em; color:var(--label-2);
     white-space:nowrap; transition:background .16s var(--ease), color .16s, box-shadow .16s;
   }
   .seg-tab[aria-selected="true"] {
-    background:#3a3a3c; color:var(--label); font-weight:600;
-    box-shadow:0 1px 4px rgba(0,0,0,.38);
+    background:#3a3a3c; color:var(--label); font-weight:600; box-shadow:0 1px 4px rgba(0,0,0,.38);
   }
 
   /* ================= ПОЛОСЫ УВЕДОМЛЕНИЙ ================= */
@@ -113,7 +106,6 @@
     padding:12px 14px; border-radius:14px; background:var(--card);
     font-size:13.5px; color:var(--label-2); line-height:1.35;
   }
-  .banner strong { color:var(--label); font-weight:600; }
   .banner.warn { background:rgba(255,159,10,.14); color:#ffd280; }
   .banner.err { background:rgba(255,69,58,.15); color:#ffb3ae; }
   .banner.upd { background:rgba(10,132,255,.15); color:var(--label); }
@@ -124,79 +116,70 @@
   .banner.err .banner-cta { background:rgba(255,255,255,.14); }
 
   /* ================= КОНТЕНТ ================= */
-  .main { flex:1; padding:12px 16px calc(98px + var(--safe-b)); display:flex; flex-direction:column; gap:24px; }
-  .sec-title {
-    margin:0 0 10px 4px; font-size:20px; font-weight:700; letter-spacing:-.018em; color:var(--label);
-  }
+  .main { flex:1; padding:12px 16px calc(24px + var(--safe-b)); display:flex; flex-direction:column; gap:22px; }
+  .main.has-dock { padding-bottom:calc(94px + var(--safe-b)); }
+  .sec-title { margin:0 0 10px 4px; font-size:19px; font-weight:600; letter-spacing:-.016em; color:var(--label); }
 
   /* --- УРОВЕНЬ 1: APPLE HOME / CONTROL CENTER ПЛИТКИ --- */
-  .tiles-grid {
-    display:grid; grid-template-columns:repeat(var(--cols, 3), minmax(0, 1fr)); gap:10px;
-  }
+  .tiles-grid { display:grid; grid-template-columns:repeat(var(--cols, 3), minmax(0, 1fr)); gap:9px; }
   .tile {
     --k: var(--blue);
-    min-height:102px; padding:13px 13px 14px; border-radius:18px;
-    background:var(--card);
-    display:flex; flex-direction:column; justify-content:space-between; gap:10px;
-    user-select:none; touch-action:pan-y;
+    min-height:98px; padding:12px; border-radius:18px; background:var(--card);
+    display:flex; flex-direction:column; justify-content:space-between; gap:9px;
+    user-select:none; touch-action:pan-y; min-width:0;
     transition:transform .12s var(--ease), background .12s;
   }
   .tile-ico {
-    width:36px; height:36px; border-radius:50%;
+    width:34px; height:34px; border-radius:50%;
     background:color-mix(in srgb, var(--k) 19%, transparent); color:var(--k);
-    display:grid; place-items:center;
-    transition:background .12s, color .12s;
+    display:grid; place-items:center; transition:background .12s, color .12s;
   }
-  .tile-ico svg.i { width:19px; height:19px; }
-  .tile-ico .em { font-size:18px; line-height:1; }
+  .tile-ico svg.i { width:18px; height:18px; }
+  .tile-ico .em { font-size:17px; line-height:1; }
   .tile-txt { display:grid; gap:2px; min-width:0; }
   .tile-lbl {
-    font-size:14.5px; font-weight:600; letter-spacing:-.012em; line-height:1.18; color:var(--label);
+    font-size:14px; font-weight:550; letter-spacing:-.01em; line-height:1.18; color:var(--label);
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;
   }
   .tile-sub {
-    font-size:12px; color:var(--label-2); line-height:1.25;
+    font-size:11.5px; color:var(--label-2); line-height:1.25;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
-
-  .tile.pressed, .tile.firing {
-    background:var(--card-hi); transform:scale(.955);
-  }
-  .tile.firing .tile-ico {
-    background:var(--k); color:#ffffff;
-  }
+  .tile.pressed, .tile.firing { background:var(--card-hi); transform:scale(.955); }
+  .tile.firing .tile-ico { background:var(--k); color:#ffffff; }
   .tile.fail { background:rgba(255,69,58,.24); }
 
   /* --- УРОВЕНЬ 2: INSET GROUPED СПИСОК ДЛЯ ЧАТА CS2 --- */
-  .inset-group {
-    background:var(--card); border-radius:16px; overflow:hidden;
-  }
+  .inset-group { background:var(--card); border-radius:16px; overflow:hidden; }
   .chat-row {
     --k: var(--green);
-    position:relative; width:100%; padding:12px 15px;
+    position:relative; width:100%; min-height:54px; padding:11px 14px;
     display:flex; align-items:center; gap:12px;
-    user-select:none; touch-action:pan-y;
-    transition:background .1s;
+    user-select:none; touch-action:pan-y; transition:background .1s; min-width:0;
   }
   .chat-row + .chat-row::before {
-    content:""; position:absolute; left:59px; right:0; top:0; height:1px; background:var(--sep);
+    content:""; position:absolute; left:58px; right:0; top:0; height:1px; background:var(--sep);
   }
   .chat-row.pressed, .chat-row.firing { background:var(--card-hi); }
   .chat-row.fail { background:rgba(255,69,58,.20); }
   .chat-ico {
-    width:32px; height:32px; border-radius:50%; flex:none;
+    width:32px; height:32px; border-radius:50%; flex:none; margin-top:1px;
     background:color-mix(in srgb, var(--k) 18%, transparent); color:var(--k);
     display:grid; place-items:center;
   }
   .chat-ico svg.i { width:16px; height:16px; }
-  .chat-body { flex:1; min-width:0; display:grid; gap:2px; }
-  .chat-top { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
-  .chat-lbl { font-size:16px; font-weight:600; letter-spacing:-.01em; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .chat-scope { font-size:12px; font-weight:500; color:var(--label-3); flex:none; }
-  .chat-quote {
-    font-size:14px; color:var(--label-2); line-height:1.35;
-    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  .chat-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+  .chat-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; min-width:0; }
+  .chat-lbl {
+    flex:1; min-width:0; font-size:15.5px; font-weight:550; letter-spacing:-.01em; color:var(--label);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
+  .chat-quote {
+    flex:1; min-width:0; font-size:14.5px; color:var(--label); line-height:1.36; font-weight:450;
+    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;
+  }
+  .chat-quote.sub { font-size:13.5px; color:var(--label-2); font-weight:400; -webkit-line-clamp:2; }
+  .chat-scope { font-size:12px; font-weight:500; color:var(--label-3); flex:none; padding-top:2px; }
 
   /* --- УРОВЕНЬ 3: SOUNDPAD INSET GROUPED --- */
   .search-field {
@@ -213,91 +196,54 @@
   .snd-row {
     position:relative; width:100%; min-height:50px; padding:10px 15px;
     display:flex; align-items:center; gap:12px;
-    user-select:none; touch-action:pan-y; transition:background .1s;
+    user-select:none; touch-action:pan-y; transition:background .1s; min-width:0;
   }
-  .snd-row + .snd-row::before {
-    content:""; position:absolute; left:50px; right:0; top:0; height:1px; background:var(--sep);
-  }
+  .snd-row + .snd-row::before { content:""; position:absolute; left:50px; right:0; top:0; height:1px; background:var(--sep); }
   .snd-row.pressed { background:var(--card-hi); }
   .snd-row.playing { background:rgba(10,132,255,.14); }
   .snd-idx { width:24px; font-size:13px; color:var(--label-3); text-align:right; flex:none; }
   .snd-row.playing .snd-idx { color:var(--blue); font-weight:600; }
-  .snd-title { flex:1; min-width:0; font-size:16px; font-weight:450; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .snd-title { flex:1; min-width:0; font-size:15.5px; font-weight:450; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .snd-row.playing .snd-title { color:var(--blue); font-weight:600; }
 
-  .empty-card {
-    padding:28px 18px; border-radius:16px; background:var(--card);
-    text-align:center; font-size:14.5px; color:var(--label-2); line-height:1.45;
-  }
+  .empty-card { padding:26px 18px; border-radius:16px; background:var(--card); text-align:center; font-size:14.5px; color:var(--label-2); line-height:1.45; }
 
   /* ================= APPLE MUSIC-STYLE MINI PLAYER DOCK ================= */
-  .dock-host {
-    position:fixed; left:0; right:0; bottom:0; z-index:25;
-    padding:0 12px calc(10px + var(--safe-b)); pointer-events:none;
-  }
+  .dock-host { position:fixed; left:0; right:0; bottom:0; z-index:25; padding:0 12px calc(10px + var(--safe-b)); pointer-events:none; }
   .dock {
     max-width:716px; margin:0 auto; pointer-events:auto;
     height:60px; padding:8px 10px 8px 12px; border-radius:16px;
     background:rgba(36,36,38,.86); backdrop-filter:blur(26px) saturate(180%);
-    border:1px solid rgba(255,255,255,.11);
-    box-shadow:0 12px 34px rgba(0,0,0,.55);
+    border:1px solid rgba(255,255,255,.11); box-shadow:0 12px 34px rgba(0,0,0,.55);
     display:flex; align-items:center; justify-content:space-between; gap:12px;
   }
   .dock-left { display:flex; align-items:center; gap:11px; min-width:0; flex:1; }
-  .dock-art {
-    width:40px; height:40px; border-radius:9px; flex:none;
-    background:rgba(10,132,255,.18); color:var(--blue);
-    display:grid; place-items:center;
-  }
+  .dock-art { width:40px; height:40px; border-radius:9px; flex:none; background:rgba(10,132,255,.18); color:var(--blue); display:grid; place-items:center; }
   .dock.active .dock-art { background:var(--blue); color:#ffffff; }
   .dock-txt { min-width:0; }
   .dock-title { font-size:14.5px; font-weight:600; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .dock-sub { font-size:12px; color:var(--label-2); margin-top:1px; }
   .dock-acts { display:flex; align-items:center; gap:6px; flex:none; }
-  .dock-btn {
-    width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,.10); color:var(--label);
-    display:grid; place-items:center; transition:transform .1s, background .1s;
-  }
+  .dock-btn { width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,.10); color:var(--label); display:grid; place-items:center; transition:transform .1s, background .1s; }
   .dock-btn:active { transform:scale(.92); background:rgba(255,255,255,.18); }
   .dock-btn svg.i { width:17px; height:17px; }
 
   /* ================= ЭКРАН ПОДКЛЮЧЕНИЯ (iOS Onboarding) ================= */
-  .connect-wrap {
-    flex:1; display:flex; flex-direction:column; justify-content:center;
-    padding:28px 20px calc(28px + var(--safe-b)); max-width:440px; width:100%; margin:0 auto; gap:20px;
-  }
+  .connect-wrap { flex:1; display:flex; flex-direction:column; justify-content:center; padding:28px 20px calc(28px + var(--safe-b)); max-width:440px; width:100%; margin:0 auto; gap:20px; }
   .onb-hero { text-align:center; display:grid; justify-items:center; gap:10px; }
-  .onb-icon {
-    width:64px; height:64px; border-radius:16px;
-    background:rgba(10,132,255,.16); color:var(--blue);
-    display:grid; place-items:center; margin-bottom:4px;
-  }
+  .onb-icon { width:64px; height:64px; border-radius:16px; background:rgba(10,132,255,.16); color:var(--blue); display:grid; place-items:center; margin-bottom:4px; }
   .onb-icon svg.i { width:32px; height:32px; }
   .onb-title { margin:0; font-size:28px; font-weight:700; letter-spacing:-.024em; }
   .onb-desc { margin:0; font-size:15px; color:var(--label-2); line-height:1.42; max-width:34ch; }
 
-  .btn-ios-primary {
-    height:50px; padding:0 18px; border-radius:14px; width:100%;
-    background:var(--blue); color:#ffffff; font-size:16px; font-weight:600;
-    display:inline-flex; align-items:center; justify-content:center; gap:8px;
-    transition:filter .12s, transform .1s;
-  }
+  .btn-ios-primary { height:50px; padding:0 18px; border-radius:14px; width:100%; background:var(--blue); color:#ffffff; font-size:16px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:filter .12s, transform .1s; }
   .btn-ios-primary:active { filter:brightness(.88); transform:scale(.985); }
-  .btn-ios-sec {
-    height:46px; padding:0 16px; border-radius:13px; width:100%;
-    background:var(--card); color:var(--blue); font-size:16px; font-weight:550;
-    display:inline-flex; align-items:center; justify-content:center; gap:8px;
-  }
+  .btn-ios-sec { height:46px; padding:0 16px; border-radius:13px; width:100%; background:var(--card); color:var(--blue); font-size:16px; font-weight:550; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
   .btn-ios-sec:active { background:var(--card-hi); }
 
   .form-group-lbl { margin:0 0 6px 14px; font-size:13px; color:var(--label-2); }
-  .form-row {
-    position:relative; display:flex; align-items:center; gap:12px;
-    min-height:46px; padding:6px 16px;
-  }
-  .form-row + .form-row::before {
-    content:""; position:absolute; left:16px; right:0; top:0; height:1px; background:var(--sep);
-  }
+  .form-row { position:relative; display:flex; align-items:center; gap:12px; min-height:46px; padding:6px 16px; }
+  .form-row + .form-row::before { content:""; position:absolute; left:16px; right:0; top:0; height:1px; background:var(--sep); }
   .form-key { width:72px; font-size:16px; color:var(--label); flex:none; }
   .form-in { flex:1; min-width:0; background:none; border:0; outline:0; font-size:16px; color:var(--label); }
   .pair-err { font-size:13px; color:var(--red); text-align:center; min-height:18px; }
@@ -324,58 +270,36 @@
   }
   @media (prefers-reduced-motion:reduce) { dialog, dialog::backdrop { transition-duration:.01ms !important; } }
 
-  dialog.sheet {
-    margin:auto auto 0 auto; width:min(540px, 100vw); max-width:none; max-height:88dvh;
-    border-radius:16px 16px 0 0;
-  }
+  dialog.sheet { margin:auto auto 0 auto; width:min(540px, 100%); max-width:none; max-height:88dvh; border-radius:16px 16px 0 0; }
   .grabber { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.28); margin:8px auto 0; }
-  .sheet-head {
-    display:flex; align-items:center; justify-content:space-between; padding:10px 16px 14px;
-    border-bottom:1px solid var(--sep);
-  }
-  .sheet-title { font-size:17px; font-weight:650; }
+  .sheet-head { display:flex; align-items:center; justify-content:space-between; padding:10px 16px 14px; border-bottom:1px solid var(--sep); }
+  .sheet-title { font-size:17px; font-weight:600; }
   .sheet-done { font-size:16px; font-weight:600; color:var(--blue); padding:4px 6px; }
   .sheet-body { padding:16px 16px calc(24px + var(--safe-b)); overflow-y:auto; display:grid; gap:18px; }
 
   .s-group { background:var(--card-hi); border-radius:14px; overflow:hidden; }
-  .s-row {
-    position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px;
-    min-height:50px; padding:10px 15px;
-  }
-  .s-row + .s-row::before {
-    content:""; position:absolute; left:15px; right:0; top:0; height:1px; background:var(--sep);
-  }
+  .s-row { position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:50px; padding:10px 15px; }
+  .s-row + .s-row::before { content:""; position:absolute; left:15px; right:0; top:0; height:1px; background:var(--sep); }
   .s-lbl { font-size:16px; color:var(--label); }
   .s-sub { font-size:13px; color:var(--label-2); margin-top:2px; }
   .s-act { font-size:16px; font-weight:500; color:var(--blue); }
   .s-act.danger { color:var(--red); }
 
-  .switch {
-    position:relative; width:51px; height:31px; border-radius:16px;
-    background:rgba(120,120,128,.34); flex:none; transition:background .2s var(--ease);
-  }
-  .switch::after {
-    content:""; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%;
-    background:#ffffff; box-shadow:0 2px 5px rgba(0,0,0,.35);
-    transition:transform .2s var(--ease);
-  }
+  .switch { position:relative; width:51px; height:31px; border-radius:16px; background:rgba(120,120,128,.34); flex:none; transition:background .2s var(--ease); }
+  .switch::after { content:""; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#ffffff; box-shadow:0 2px 5px rgba(0,0,0,.35); transition:transform .2s var(--ease); }
   .switch[aria-checked="true"] { background:var(--green); }
   .switch[aria-checked="true"]::after { transform:translateX(20px); }
 
   .cols-seg { display:grid; grid-template-columns:repeat(4, 1fr); padding:2px; border-radius:9px; background:var(--fill); width:100%; }
-  .cols-seg button { height:30px; border-radius:7px; font-size:13px; font-weight:550; color:var(--label-2); }
+  .cols-seg button { height:30px; border-radius:7px; text-align:center; font-size:13px; font-weight:500; color:var(--label-2); }
   .cols-seg button[aria-pressed="true"] { background:#48484a; color:#ffffff; font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.3); }
 
-  dialog.confirm {
-    margin:auto; width:min(300px, calc(100vw - 40px)); border-radius:14px;
-    background:#252527; text-align:center;
-    transform:scale(.95);
-  }
+  dialog.confirm { margin:auto; width:min(300px, calc(100% - 40px)); border-radius:14px; background:#252527; text-align:center; transform:scale(.95); }
   dialog.confirm[open] { transform:scale(1); }
   dialog.confirm[data-closing] { transform:scale(.95); }
   @starting-style { dialog.confirm[open] { opacity:0; transform:scale(.95); } }
   .confirm-txt { padding:20px 18px 16px; }
-  .confirm h4 { margin:0 0 6px; font-size:17px; font-weight:650; }
+  .confirm h4 { margin:0 0 6px; font-size:17px; font-weight:600; }
   .confirm p { margin:0; font-size:13.5px; color:var(--label-2); line-height:1.38; }
   .confirm-acts { display:grid; grid-template-columns:1fr 1fr; border-top:1px solid var(--sep); }
   .cbtn { height:44px; text-align:center; font-size:16px; color:var(--blue); font-weight:450; }
@@ -400,7 +324,7 @@
     <div class="onb-hero">
       <div class="onb-icon"><svg class="i"><use href="#i-grid"/></svg></div>
       <h1 class="onb-title">PhoneDeck</h1>
-      <p class="onb-desc">Подключи компьютер в одной сети Wi‑Fi, отсканировав QR‑код в окне на ПК.</p>
+      <p class="onb-desc">Подключи компьютер в одной сети Wi‑Fi, отсканировав QR‑код в окне на ПК</p>
     </div>
 
     <button type="button" class="btn-ios-primary" id="btnScan" hidden>Сканировать QR-код</button>
@@ -461,7 +385,7 @@
         <button type="button" class="banner-cta" id="btnUpdBanner">Обновить</button>
       </div>
       <div class="banner warn" id="faceitBanner" hidden>
-        <span>FACEIT AC активен: громкость и медиа работают; игровые бинды могут блокироваться.</span>
+        <span>FACEIT AC активен: громкость и медиа работают; игровые бинды могут блокироваться</span>
       </div>
       <div class="banner err" id="offBanner" hidden>
         <span id="offBannerTxt">Нет связи с компьютером</span>
@@ -469,7 +393,9 @@
       </div>
     </div>
 
-    <main class="main" id="deckMain"></main>
+    <main class="main" id="deckMain">
+      <div class="empty-card">Загрузка пульта…</div>
+    </main>
 
     <div class="dock-host" id="dockHost" hidden>
       <div class="dock" id="dock">
@@ -618,8 +544,7 @@ function makeIcon(icon) {
     return s;
   }
   const sp = document.createElement('span');
-  sp.className = 'em';
-  sp.textContent = icon || '•';
+  sp.className = 'em'; sp.textContent = icon || '•';
   return sp;
 }
 
@@ -639,8 +564,7 @@ const savePref = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(pr
 const urlParams = new URLSearchParams(location.search);
 let token = urlParams.get('t') || pref.token || '';
 if (urlParams.get('t')) {
-  pref.token = token;
-  savePref();
+  pref.token = token; savePref();
   try { history.replaceState(null, '', location.pathname); } catch {}
 }
 
@@ -648,19 +572,13 @@ let state = { buttons: [], columns: 3, showSounds: true, sounds: [], soundpadOk:
 let mode = pref.mode || 'all';
 let sndQuery = '';
 let nowTitle = '';
-let es = null;
-let esRetry = 0;
-let pollTimer = 0;
-let apkUpdate = null;
+let es = null, esRetry = 0, pollTimer = 0, apkUpdate = null;
 
 function notify(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(notify._t); notify._t = setTimeout(() => t.classList.remove('show'), 2200);
 }
-function haptic(kind) {
-  if (pref.haptic === false) return;
-  try { NATIVE?.haptic?.(kind || 'tap'); } catch {}
-}
+function haptic(kind) { if (pref.haptic !== false) try { NATIVE?.haptic?.(kind || 'tap'); } catch {} }
 
 function isPrivateHost(host) {
   if (!host) return false;
@@ -699,9 +617,7 @@ function canTransitionDisplay() {
   probe.remove();
   return supportsDisplayTransition;
 }
-function supportsTopLayerExit() {
-  return window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay();
-}
+function supportsTopLayerExit() { return window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay(); }
 async function closeTopLayer(dlg) {
   if (!dlg.open) return;
   if (!supportsTopLayerExit()) {
@@ -728,10 +644,8 @@ wireDialog($('sheet'));
 wireDialog($('confirmDlg'));
 
 function askConfirm(title, body, okLabel = 'Подтвердить', danger = false) {
-  $('cTitle').textContent = title;
-  $('cBody').textContent = body;
-  $('cOk').textContent = okLabel;
-  $('cOk').className = danger ? 'cbtn danger' : 'cbtn';
+  $('cTitle').textContent = title; $('cBody').textContent = body;
+  $('cOk').textContent = okLabel; $('cOk').className = danger ? 'cbtn danger' : 'cbtn';
   return new Promise((resolve) => {
     const dlg = $('confirmDlg');
     let settled = false;
@@ -749,8 +663,7 @@ function timeoutSignal(ms) {
   if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
     return { signal: AbortSignal.timeout(ms), cancel: () => {} };
   }
-  const c = new AbortController();
-  const t = setTimeout(() => c.abort(), ms);
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
   return { signal: c.signal, cancel: () => clearTimeout(t) };
 }
 
@@ -762,14 +675,9 @@ async function api(path, body = null, timeout = 3500) {
     if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
     const r = await fetch(base + path, opts);
     if (r.status === 401) throw Object.assign(new Error('auth'), { auth: true });
-    if (!r.ok) {
-      const d = await r.json().catch(() => ({}));
-      throw new Error(d.error || 'HTTP ' + r.status);
-    }
+    if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || 'HTTP ' + r.status); }
     return await r.json();
-  } finally {
-    ts.cancel();
-  }
+  } finally { ts.cancel(); }
 }
 
 function setConnStatus(kind) {
@@ -777,19 +685,11 @@ function setConnStatus(kind) {
 }
 
 function showLauncher(errText) {
-  $('connectView').hidden = false;
-  $('deckView').hidden = true;
-  if (NATIVE) {
-    $('btnScan').hidden = false;
-    $('btnCheckApkUpd').hidden = false;
-  }
+  $('connectView').hidden = false; $('deckView').hidden = true;
+  if (NATIVE) { $('btnScan').hidden = false; $('btnCheckApkUpd').hidden = false; }
   if (pref.host) {
-    $('inHost').value = pref.host;
-    $('inPort').value = String(pref.port || 8777);
-    if (CAN_HOST) {
-      $('btnQuickHost').hidden = false;
-      $('btnQuickHost').textContent = `Подключить ${pref.host}:${pref.port || 8777}`;
-    }
+    $('inHost').value = pref.host; $('inPort').value = String(pref.port || 8777);
+    if (CAN_HOST) { $('btnQuickHost').hidden = false; $('btnQuickHost').textContent = `Подключить ${pref.host}:${pref.port || 8777}`; }
   }
   if (token) $('inToken').value = token;
   if (errText) $('pairErr').textContent = errText;
@@ -797,12 +697,8 @@ function showLauncher(errText) {
 
 function goHost(cfg) {
   pref.host = cfg.host; pref.port = cfg.port || 8777; pref.token = cfg.token; token = cfg.token; savePref();
-  if (LAUNCHER && CAN_HOST) {
-    NATIVE.goHome(`http://${cfg.host}:${pref.port}/?t=${encodeURIComponent(cfg.token)}`);
-    return;
-  }
-  $('pairErr').textContent = '';
-  startHosted();
+  if (LAUNCHER && CAN_HOST) { NATIVE.goHome(`http://${cfg.host}:${pref.port}/?t=${encodeURIComponent(cfg.token)}`); return; }
+  $('pairErr').textContent = ''; startHosted();
 }
 
 const SPECIAL_TEXT = {
@@ -812,14 +708,20 @@ const SPECIAL_TEXT = {
 function keyLabelPretty(k) {
   if (!k) return '';
   if (SPECIAL_TEXT[k]) return SPECIAL_TEXT[k];
-  return k.split('+').map((p) => p.length === 1 ? p.toUpperCase() : ({ ctrl:'Ctrl', shift:'Shift', alt:'Alt', win:'Win', space:'Space' }[p] || p.toUpperCase())).join(' + ');
+  return k.split('+').map((p) => p.length === 1 ? p.toUpperCase() : ({ ctrl:'Ctrl', shift:'Shift', alt:'Alt', win:'Win', space:'Space' }[p] || p.toUpperCase())).join('+');
 }
 function buttonSubtitle(b) {
   if (b.type === 'hotkey') return keyLabelPretty(b.keys || '');
   if (b.type === 'sound') return b.sound || 'Звук';
-  if (b.type === 'sp_stop') return 'Остановить звук';
-  if (b.type === 'sp_pause') return 'Пауза Soundpad';
+  if (b.type === 'sp_stop') return 'Soundpad';
+  if (b.type === 'sp_pause') return 'Soundpad';
   return '';
+}
+function isDuplicateChatLabel(b) {
+  const l = (b.label || '').trim().toLowerCase();
+  const t = (b.text || '').trim().toLowerCase();
+  if (!l || !t) return true;
+  return t.startsWith(l) || l.startsWith(t);
 }
 
 function bindPadGesture(el, fn) {
@@ -831,9 +733,7 @@ function bindPadGesture(el, fn) {
   });
   el.addEventListener('pointermove', (e) => {
     if (e.pointerId !== pid || dead) return;
-    if (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10) {
-      dead = true; el.classList.remove('pressed');
-    }
+    if (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10) { dead = true; el.classList.remove('pressed'); }
   });
   const clear = (e) => {
     if (e.pointerId !== pid) return;
@@ -843,15 +743,12 @@ function bindPadGesture(el, fn) {
   };
   el.addEventListener('pointerup', clear);
   el.addEventListener('pointercancel', clear);
-  el.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(el); }
-  });
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(el); } });
 }
 
 async function fireButton(b, el) {
   haptic('tap');
-  el.classList.add('firing');
-  setTimeout(() => el.classList.remove('firing'), 260);
+  el.classList.add('firing'); setTimeout(() => el.classList.remove('firing'), 260);
   if (b.type === 'sound' && b.sound) updateDock('playing', b.sound);
   else if (b.type === 'sp_stop') updateDock('stopped', '');
   try {
@@ -862,20 +759,16 @@ async function fireButton(b, el) {
     }
   } catch (e) {
     haptic('error'); el.classList.add('fail'); setTimeout(() => el.classList.remove('fail'), 380);
-    if (e && e.message) notify(e.message);
-    else { setConnStatus('err'); $('offBanner').hidden = false; }
+    if (e && e.message) notify(e.message); else { setConnStatus('err'); $('offBanner').hidden = false; }
   }
 }
 
-async function playSound(s, el) {
-  haptic('tap');
-  updateDock('playing', s.title);
+async function playSound(s) {
+  haptic('tap'); updateDock('playing', s.title);
   try {
     const r = await api('/api/play', { index: s.index });
     if (r && r.ok === false) { haptic('error'); notify(r.error || 'Soundpad не ответил'); }
-  } catch (e) {
-    haptic('error'); notify(e?.message || 'Нет связи с ПК');
-  }
+  } catch (e) { haptic('error'); notify(e?.message || 'Нет связи с ПК'); }
 }
 
 function updateDock(status, title) {
@@ -920,10 +813,11 @@ function renderDeck() {
   const ctrls = state.buttons.filter((b) => b.type !== 'chat');
   const chats = state.buttons.filter((b) => b.type === 'chat');
   const parts = [];
+  const showHeadings = mode === 'all';
 
   if ((mode === 'all' || mode === 'pad') && ctrls.length) {
     const sec = document.createElement('section');
-    if (mode === 'all' && chats.length) {
+    if (showHeadings && chats.length) {
       const h = document.createElement('h2'); h.className = 'sec-title'; h.textContent = 'Управление';
       sec.appendChild(h);
     }
@@ -960,9 +854,10 @@ function renderDeck() {
 
   if ((mode === 'all' || mode === 'chat') && chats.length) {
     const sec = document.createElement('section');
-    const h = document.createElement('h2'); h.className = 'sec-title'; h.textContent = 'Чат CS2';
-    sec.appendChild(h);
-
+    if (showHeadings) {
+      const h = document.createElement('h2'); h.className = 'sec-title'; h.textContent = 'Чат CS2';
+      sec.appendChild(h);
+    }
     const grp = document.createElement('div'); grp.className = 'inset-group';
     chats.forEach((b) => {
       const row = document.createElement('button');
@@ -973,13 +868,21 @@ function renderDeck() {
       ico.appendChild(makeIcon(b.icon || 'chat'));
 
       const body = document.createElement('div'); body.className = 'chat-body';
-      const top = document.createElement('div'); top.className = 'chat-top';
-      const lbl = document.createElement('span'); lbl.className = 'chat-lbl'; lbl.textContent = b.label || 'Фраза';
       const sc = document.createElement('span'); sc.className = 'chat-scope'; sc.textContent = b.scope === 'team' ? 'Команде' : 'Всем';
-      top.append(lbl, sc);
 
-      const q = document.createElement('div'); q.className = 'chat-quote'; q.textContent = b.text || '';
-      body.append(top, q);
+      if (isDuplicateChatLabel(b)) {
+        const top = document.createElement('div'); top.className = 'chat-top';
+        const q = document.createElement('div'); q.className = 'chat-quote'; q.textContent = b.text || b.label || '';
+        top.append(q, sc);
+        body.appendChild(top);
+      } else {
+        const top = document.createElement('div'); top.className = 'chat-top';
+        const lbl = document.createElement('span'); lbl.className = 'chat-lbl'; lbl.textContent = b.label;
+        top.append(lbl, sc);
+        const q = document.createElement('div'); q.className = 'chat-quote sub'; q.textContent = b.text || '';
+        body.append(top, q);
+      }
+
       row.append(ico, body);
       bindPadGesture(row, (el) => fireButton(b, el));
       grp.appendChild(row);
@@ -994,16 +897,17 @@ function renderDeck() {
 
   if ((mode === 'all' || mode === 'sounds') && state.showSounds) {
     const sec = document.createElement('section');
-    const h = document.createElement('h2'); h.className = 'sec-title'; h.textContent = 'Soundpad';
-    sec.appendChild(h);
+    if (showHeadings) {
+      const h = document.createElement('h2'); h.className = 'sec-title'; h.textContent = 'Soundpad';
+      sec.appendChild(h);
+    }
 
     if (!state.soundpadOk) {
       const e = document.createElement('div'); e.className = 'empty-card';
-      e.textContent = 'Запусти Soundpad на компьютере, и список звуков появится здесь.';
+      e.textContent = 'Запусти Soundpad на компьютере, и список звуков появится здесь';
       sec.appendChild(e);
     } else {
       const sw = document.createElement('div'); sw.className = 'search-field';
-      const sIco = document.createElement('svg'); sIco.setAttribute('class', 'i');
       const sUse = document.createElementNS('http://www.w3.org/2000/svg', 'use'); sUse.setAttribute('href', '#i-search');
       const searchSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       searchSvg.setAttribute('class', 'i'); searchSvg.appendChild(sUse);
@@ -1033,7 +937,7 @@ function renderDeck() {
           const idx = document.createElement('span'); idx.className = 'snd-idx'; idx.textContent = String(s.index);
           const nm = document.createElement('span'); nm.className = 'snd-title'; nm.textContent = s.title;
           row.append(idx, nm);
-          bindPadGesture(row, (el) => playSound(s, el));
+          bindPadGesture(row, () => playSound(s));
           return row;
         }));
       };
@@ -1046,7 +950,9 @@ function renderDeck() {
   }
 
   root.replaceChildren(...parts);
-  $('dockHost').hidden = !(state.showSounds && state.soundpadOk);
+  const dockVisible = !!(state.showSounds && state.soundpadOk);
+  $('dockHost').hidden = !dockVisible;
+  root.classList.toggle('has-dock', dockVisible);
   $('faceitPill').hidden = !state.faceit;
   $('faceitBanner').hidden = !state.faceit;
 }
@@ -1061,37 +967,28 @@ function applyState(d) {
     soundpadOk: !!d.soundpadOk,
     faceit: !!d.faceit,
   };
-  setConnStatus('ok');
-  $('offBanner').hidden = true;
+  setConnStatus('ok'); $('offBanner').hidden = true;
   renderDeck();
 }
 
 async function fetchState() {
   try {
     const d = await api('/api/state', null, 4000);
-    applyState(d);
-    return true;
+    applyState(d); return true;
   } catch (err) {
     if (err && err.auth) {
       closeEvents(); token = ''; pref.token = ''; savePref();
-      showLauncher('Ключ доступа устарел — отсканируй QR заново');
-      return false;
+      showLauncher('Ключ доступа устарел — отсканируй QR заново'); return false;
     }
-    setConnStatus('err');
-    $('offBanner').hidden = false;
+    setConnStatus('err'); $('offBanner').hidden = false;
     $('offBannerTxt').textContent = 'Нет ответа от ' + (pref.host || location.hostname);
     return false;
   }
 }
 
-function closeEvents() {
-  if (es) { try { es.close(); } catch {} es = null; }
-  clearTimeout(pollTimer);
-}
-
+function closeEvents() { if (es) { try { es.close(); } catch {} es = null; } clearTimeout(pollTimer); }
 function openEvents() {
-  closeEvents();
-  if (!token) return;
+  closeEvents(); if (!token) return;
   const base = LAUNCHER && pref.host ? `http://${pref.host}:${pref.port || 8777}` : '';
   try {
     es = new EventSource(`${base}/api/events?t=${encodeURIComponent(token)}`);
@@ -1104,8 +1001,7 @@ function openEvents() {
       } catch {}
     };
     es.onerror = () => {
-      setConnStatus('warn');
-      closeEvents();
+      setConnStatus('warn'); closeEvents();
       esRetry = Math.min(8000, (esRetry || 800) * 1.6);
       pollTimer = setTimeout(() => { fetchState().then((ok) => { if (ok) openEvents(); }); }, esRetry);
     };
@@ -1114,8 +1010,7 @@ function openEvents() {
 
 function startHosted() {
   if (!token) { showLauncher(''); return; }
-  $('connectView').hidden = true;
-  $('deckView').hidden = false;
+  $('connectView').hidden = true; $('deckView').hidden = false;
   $('sheetHostInfo').textContent = (pref.host || location.hostname) + ':' + (pref.port || location.port || 8777);
   $('hapticRow').hidden = !NATIVE;
   if (NATIVE) {
@@ -1135,16 +1030,12 @@ function startHosted() {
 function updateColsUI() {
   const cur = Number(pref.cols || 0);
   $('colsHint').textContent = cur ? `${cur}` : 'Авто';
-  $('colsSeg').querySelectorAll('button').forEach((b) => {
-    b.setAttribute('aria-pressed', String(Number(b.dataset.cols) === cur));
-  });
+  $('colsSeg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.cols) === cur)));
 }
 
 $('modeTabs').addEventListener('click', (e) => {
-  const tab = e.target.closest('.seg-tab[data-mode]');
-  if (!tab) return;
-  mode = tab.dataset.mode; pref.mode = mode; savePref();
-  renderDeck();
+  const tab = e.target.closest('.seg-tab[data-mode]'); if (!tab) return;
+  mode = tab.dataset.mode; pref.mode = mode; savePref(); renderDeck();
   tab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
 });
 $('modeTabs').addEventListener('keydown', (e) => {
@@ -1215,22 +1106,17 @@ async function checkApkUpdate(silent) {
     const apk = (rel.assets || []).find((a) => /\.apk$/i.test(a.name || ''));
     if (latest && apk && cmpVer(latest, cur) > 0) {
       apkUpdate = { version: latest, url: apk.browser_download_url };
-      $('updBanner').hidden = false;
-      $('updBannerTxt').textContent = `Доступна версия ${latest}`;
-      $('apkUpdSub').textContent = `Вышла версия ${latest}`;
-      $('btnApkUpd').textContent = 'Обновить';
+      $('updBanner').hidden = false; $('updBannerTxt').textContent = `Доступна версия ${latest}`;
+      $('apkUpdSub').textContent = `Вышла версия ${latest}`; $('btnApkUpd').textContent = 'Обновить';
     } else {
       apkUpdate = null; $('updBanner').hidden = true;
-      $('apkUpdSub').textContent = `Версия ${cur} — актуальна`;
-      $('btnApkUpd').textContent = 'Проверить';
+      $('apkUpdSub').textContent = `Версия ${cur} — актуальна`; $('btnApkUpd').textContent = 'Проверить';
       if (!silent) notify('Обновлений нет');
     }
   } catch {
     $('apkUpdSub').textContent = 'Нет доступа к GitHub'; $('btnApkUpd').textContent = 'Проверить';
     if (!silent) notify('Не удалось проверить');
-  } finally {
-    ts.cancel(); $('btnApkUpd').disabled = false;
-  }
+  } finally { ts.cancel(); $('btnApkUpd').disabled = false; }
 }
 async function startApkInstall() {
   if (!apkUpdate) return checkApkUpdate(false);
@@ -1238,9 +1124,7 @@ async function startApkInstall() {
   if (typeof NATIVE?.installUpdate === 'function') NATIVE.installUpdate(apkUpdate.url);
   else NATIVE?.openExternal?.(apkUpdate.url);
 }
-$('btnUpdBanner').onclick = startApkInstall;
-$('btnApkUpd').onclick = startApkInstall;
-$('btnCheckApkUpd').onclick = () => checkApkUpdate(false);
+$('btnUpdBanner').onclick = startApkInstall; $('btnApkUpd').onclick = startApkInstall; $('btnCheckApkUpd').onclick = () => checkApkUpdate(false);
 
 window.PhoneDeckApp = {
   onScan(text) {
@@ -1260,9 +1144,7 @@ window.PhoneDeckApp = {
 };
 
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && !$('deckView').hidden && token) {
-    fetchState().then((ok) => { if (ok && (!es || es.readyState === 2)) openEvents(); });
-  }
+  if (!document.hidden && !$('deckView').hidden && token) fetchState().then((ok) => { if (ok && (!es || es.readyState === 2)) openEvents(); });
 });
 let resizeT = 0;
 window.addEventListener('resize', () => {

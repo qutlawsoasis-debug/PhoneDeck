@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class="scroller">
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
@@ -39,8 +39,8 @@
   * { box-sizing:border-box; }
   html,body {
     margin:0; height:100%; background:var(--bg-canvas); color:var(--label);
-    font-family:var(--sans); font-optical-sizing:auto; font-size:13.5px; line-height:1.42;
-    -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums;
+    font-family:var(--sans); font-optical-sizing:auto; font-synthesis:none;
+    font-size:13.5px; line-height:1.42; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums;
   }
   body { display:grid; grid-template-columns:224px minmax(0,1fr); height:100vh; overflow:hidden; }
   button { font:inherit; color:inherit; border:0; background:none; padding:0; cursor:pointer; text-align:inherit; }
@@ -67,10 +67,8 @@
     background:var(--bg-sidebar); border-right:1px solid var(--sep-soft);
     display:flex; flex-direction:column; min-height:0; user-select:none;
   }
-  .sb-head {
-    padding:16px 14px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px;
-  }
-  .brand { display:flex; align-items:center; gap:9px; font-weight:650; font-size:14.5px; letter-spacing:-.015em; }
+  .sb-head { padding:16px 14px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .brand { display:flex; align-items:center; gap:9px; font-weight:600; font-size:14.5px; letter-spacing:-.015em; }
   .app-icon {
     width:24px; height:24px; border-radius:6px;
     background:rgba(10,132,255,.18); color:var(--blue);
@@ -87,9 +85,7 @@
   }
   .nav-item svg.i { width:16px; height:16px; color:var(--label-2); transition:color .12s; }
   .nav-item:hover { background:rgba(255,255,255,.05); color:var(--label); }
-  .nav-item[aria-selected="true"] {
-    background:var(--blue); color:#ffffff; font-weight:550;
-  }
+  .nav-item[aria-selected="true"] { background:var(--blue); color:#ffffff; font-weight:550; }
   .nav-item[aria-selected="true"] svg.i { color:#ffffff; }
   .nav-count { margin-left:auto; font-size:12px; color:var(--label-3); font-weight:500; }
   .nav-item[aria-selected="true"] .nav-count { color:rgba(255,255,255,.8); }
@@ -108,16 +104,12 @@
   }
   .preset-ico svg.i { width:12px; height:12px; }
 
-  .sb-foot {
-    padding:10px 12px 12px; border-top:1px solid var(--sep-soft);
-    display:grid; gap:4px;
-  }
+  .sb-foot { padding:10px 12px 12px; border-top:1px solid var(--sep-soft); display:grid; gap:4px; }
   .stat-line {
     display:flex; align-items:center; gap:8px; height:26px; padding:0 6px;
     border-radius:6px; font-size:12px; color:var(--label-2); width:100%;
   }
   .stat-line:hover { background:rgba(255,255,255,.05); color:var(--label); }
-  .stat-line .val { margin-left:auto; color:var(--label-3); font-size:11.5px; }
   .upd-link { color:var(--blue); font-weight:550; }
 
   /* ================= ОСНОВНАЯ ОБЛАСТЬ + ПАНЕЛЬ ИНСПЕКТОРА ================= */
@@ -129,27 +121,21 @@
     border-bottom:1px solid var(--sep-soft); background:rgba(16,16,18,.88); backdrop-filter:blur(16px);
     display:flex; align-items:center; justify-content:space-between; gap:14px;
   }
-  .tb-title { margin:0; font-size:15px; font-weight:650; letter-spacing:-.015em; display:flex; align-items:center; gap:10px; }
+  .tb-title { margin:0; font-size:15px; font-weight:600; letter-spacing:-.015em; display:flex; align-items:center; gap:8px; }
   .saved-badge { font-size:12px; font-weight:500; color:var(--green); opacity:1; transition:opacity .35s; }
   .saved-badge.fade { opacity:0; }
   .tb-tools { display:flex; align-items:center; gap:10px; }
 
-  /* Apple Segmented Control */
-  .seg {
-    display:inline-flex; padding:2px; border-radius:8px;
-    background:var(--fill-1);
-  }
+  .seg { display:inline-flex; padding:2px; border-radius:8px; background:var(--fill-1); }
   .seg button {
-    height:26px; padding:0 10px; border-radius:6px;
+    height:26px; padding:0 10px; border-radius:6px; text-align:center;
     font-size:12.5px; font-weight:550; color:var(--label-2);
     transition:background .15s var(--ease), color .15s, box-shadow .15s;
   }
   .seg button[aria-pressed="true"] {
-    background:var(--bg-elevated); color:var(--label);
-    box-shadow:0 1px 3px rgba(0,0,0,.35);
+    background:var(--bg-elevated); color:var(--label); box-shadow:0 1px 3px rgba(0,0,0,.35);
   }
 
-  /* Apple Switch */
   .switch-wrap { display:inline-flex; align-items:center; gap:8px; font-size:12.5px; color:var(--label-2); cursor:pointer; }
   .switch {
     position:relative; width:38px; height:22px; border-radius:11px;
@@ -157,13 +143,11 @@
   }
   .switch::after {
     content:""; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%;
-    background:#ffffff; box-shadow:0 1px 3px rgba(0,0,0,.35);
-    transition:transform .18s var(--ease);
+    background:#ffffff; box-shadow:0 1px 3px rgba(0,0,0,.35); transition:transform .18s var(--ease);
   }
   .switch[aria-checked="true"] { background:var(--green); }
   .switch[aria-checked="true"]::after { transform:translateX(16px); }
 
-  /* Apple Buttons */
   .btn {
     height:30px; padding:0 12px; border-radius:7px;
     background:var(--fill-2); color:var(--label);
@@ -180,23 +164,28 @@
   .btn.danger-solid { background:var(--red); color:#ffffff; }
 
   /* ================= SPLIT CONTENT (Grid + Inspector) ================= */
-  .deck-split { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 332px; }
-  .canvas { padding:24px 26px 32px; overflow-y:auto; }
-  .canvas-inner { max-width:780px; margin:0 auto; display:grid; gap:26px; }
+  .deck-split { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 336px; }
+  .canvas { padding:22px 26px 34px; overflow-y:auto; }
+  .canvas-inner { max-width:780px; margin:0 auto; display:grid; gap:24px; }
 
-  .sec-head { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:12px; }
+  .sec-head { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10px; }
   .sec-title { margin:0; font-size:13px; font-weight:600; color:var(--label-2); }
   .sec-sub { font-size:12px; color:var(--label-3); }
 
   /* Apple Home / Control Center Плитки */
-  .tiles-grid { display:grid; grid-template-columns:repeat(var(--cols, 4), minmax(0, 1fr)); gap:11px; }
+  .tiles-grid { display:grid; grid-template-columns:repeat(var(--cols, 4), minmax(0, 1fr)); gap:10px; }
+  .tiles-grid[data-cols="5"] .tile { padding:11px; }
+  .tiles-grid[data-cols="5"] .tile.add { font-size:12px; gap:5px; }
+  .chat-tiles-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+  @media (max-width:960px) { .chat-tiles-grid { grid-template-columns:1fr; } }
+
   .tile {
     --c: var(--blue);
-    position:relative; min-height:106px; padding:14px; border-radius:16px;
+    position:relative; min-height:102px; padding:13px; border-radius:16px;
     background:var(--bg-card); border:2px solid transparent;
     display:flex; flex-direction:column; justify-content:space-between; gap:10px;
     transition:background .14s, transform .12s var(--ease), border-color .14s;
-    user-select:none;
+    user-select:none; min-width:0;
   }
   .tile:hover { background:#232326; }
   .tile.sel { background:#252529; border-color:var(--blue); }
@@ -204,17 +193,15 @@
   .tile.drag { opacity:.4; }
   .tile.over { border-color:rgba(10,132,255,.55); border-style:dashed; }
 
-  .tile-top { display:flex; align-items:center; justify-content:space-between; }
+  .tile-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
   .tile-ico {
-    width:34px; height:34px; border-radius:50%;
+    width:32px; height:32px; border-radius:50%; flex:none;
     background:color-mix(in srgb, var(--c) 18%, transparent); color:var(--c);
     display:grid; place-items:center;
   }
-  .tile-ico svg.i { width:18px; height:18px; }
-  .tile-ico .em { font-size:17px; line-height:1; }
-  .tile-scope {
-    font-size:11px; font-weight:500; color:var(--label-3);
-  }
+  .tile-ico svg.i { width:17px; height:17px; }
+  .tile-ico .em { font-size:16px; line-height:1; }
+  .tile-scope { font-size:11px; font-weight:500; color:var(--label-3); flex:none; }
   .tile-txt { display:grid; gap:2px; min-width:0; }
   .tile-lb {
     font-size:13.5px; font-weight:600; letter-spacing:-.01em; color:var(--label);
@@ -225,8 +212,12 @@
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
 
-  .tile.is-chat { grid-column:span 2; min-height:86px; }
-  @media (max-width:1050px) { .tile.is-chat { grid-column:span 1; } }
+  .tile.is-chat { min-height:84px; justify-content:flex-start; gap:8px; }
+  .tile.is-chat .tile-quote {
+    font-size:12.5px; color:var(--label-2); line-height:1.35;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;
+  }
+  .tile.is-chat .tile-quote.primary { font-size:13px; color:var(--label); font-weight:500; }
 
   .tile.add {
     border:1.5px dashed var(--sep); background:transparent; color:var(--label-3);
@@ -249,30 +240,32 @@
     display:grid; place-items:center;
   }
   .insp-badge svg.i { width:20px; height:20px; }
-  .insp-title { margin:0; font-size:16px; font-weight:650; letter-spacing:-.015em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .insp-sub { font-size:12px; color:var(--label-2); margin-top:1px; }
+  .insp-title { margin:0; font-size:15.5px; font-weight:600; letter-spacing:-.015em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .insp-sub { font-size:12px; color:var(--label-2); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
   .group-label { font-size:12px; font-weight:600; color:var(--label-2); margin:0 0 6px 8px; }
-  .group {
-    background:var(--bg-grouped); border-radius:10px; overflow:hidden;
-  }
+  .group { background:var(--bg-grouped); border-radius:10px; overflow:hidden; }
   .g-row {
-    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
     min-height:40px; padding:8px 12px; border-bottom:1px solid var(--sep-soft);
   }
   .g-row:last-child { border-bottom:0; }
-  .g-key { font-size:13px; color:var(--label); white-space:nowrap; }
+  .g-key { font-size:13px; color:var(--label); white-space:nowrap; flex:none; }
   .g-in {
-    background:transparent; border:0; outline:0; text-align:right; color:var(--label-2);
-    min-width:0; flex:1; font-size:13px;
+    background:transparent; border:0; outline:0; text-align:right; color:var(--label);
+    min-width:0; flex:1; font-size:13px; text-overflow:ellipsis;
   }
-  .g-in:focus { color:var(--label); }
+  .g-in::placeholder { color:var(--label-3); }
 
   .g-pad { padding:10px 12px; border-bottom:1px solid var(--sep-soft); display:grid; gap:10px; }
   .g-pad:last-child { border-bottom:0; }
 
-  .mode-seg { display:grid; grid-template-columns:repeat(5, 1fr); padding:2px; border-radius:8px; background:var(--bg-sidebar); }
-  .mode-seg button { height:26px; border-radius:6px; font-size:11.5px; font-weight:550; color:var(--label-2); }
+  /* Нативные ширины по тексту, чтобы «Хоткей» не теснилось рядом с «Чат» */
+  .mode-seg { display:flex; gap:2px; padding:2px; border-radius:8px; background:var(--bg-sidebar); }
+  .mode-seg button {
+    flex:1 1 auto; height:26px; padding:0 6px; border-radius:6px; text-align:center;
+    font-size:11.5px; font-weight:550; color:var(--label-2); white-space:nowrap;
+  }
   .mode-seg button[aria-checked="true"] { background:var(--bg-elevated); color:var(--label); box-shadow:0 1px 2px rgba(0,0,0,.35); }
 
   .combo-box {
@@ -300,13 +293,12 @@
     padding:7px 10px; font-size:13px; color:var(--label); outline:none;
   }
   .sel-in:focus, .txt-area:focus { border-color:var(--blue); }
-  .txt-area { resize:vertical; min-height:76px; line-height:1.4; }
+  .txt-area { resize:none; min-height:86px; line-height:1.42; }
   .hint { margin:0; font-size:11.5px; line-height:1.4; color:var(--label-3); }
 
   .swatches { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
   .swatch {
-    width:22px; height:22px; border-radius:50%; background:var(--c); position:relative; flex:none;
-    transition:transform .12s;
+    width:22px; height:22px; border-radius:50%; background:var(--c); position:relative; flex:none; transition:transform .12s;
   }
   .swatch:hover { transform:scale(1.1); }
   .swatch[aria-pressed="true"] { box-shadow:0 0 0 2px var(--bg-grouped), 0 0 0 3.5px #ffffff; }
@@ -314,30 +306,26 @@
   .custom-col input { position:absolute; inset:0; opacity:0; cursor:pointer; }
 
   .icons-grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; }
-  .ico-pick {
-    height:34px; border-radius:8px; display:grid; place-items:center; color:var(--label-2);
-    transition:background .1s, color .1s;
-  }
+  .ico-pick { height:34px; border-radius:8px; display:grid; place-items:center; color:var(--label-2); transition:background .1s, color .1s; }
   .ico-pick:hover { background:rgba(255,255,255,.06); color:var(--label); }
   .ico-pick[aria-pressed="true"] { background:rgba(10,132,255,.22); color:var(--blue); }
 
-  .insp-foot {
-    padding:12px 16px; border-top:1px solid var(--sep-soft); background:var(--bg-inspector);
-    display:flex; gap:6px; align-items:center;
-  }
+  .insp-foot { padding:12px 16px; border-top:1px solid var(--sep-soft); background:var(--bg-inspector); display:flex; gap:6px; align-items:center; }
   .insp-foot .spacer { flex:1; }
   .empty-insp { margin:auto 0; padding:24px 12px; text-align:center; color:var(--label-3); }
   .empty-insp h3 { margin:0 0 6px; font-size:15px; font-weight:600; color:var(--label-2); }
   .empty-insp p { margin:0; font-size:12.5px; line-height:1.45; }
 
   /* ================= SOUNDPAD & ПОДКЛЮЧЕНИЕ ================= */
-  .page-scroll { flex:1; min-height:0; overflow-y:auto; padding:24px 28px 36px; }
-  .page-box { max-width:820px; margin:0 auto; display:grid; gap:18px; }
+  .page-scroll { flex:1; min-height:0; overflow-y:auto; padding:24px 28px 36px; display:flex; flex-direction:column; }
+  .page-box { max-width:820px; width:100%; margin:0 auto; display:grid; gap:18px; }
+  .page-box.fill { flex:1; display:flex; flex-direction:column; }
 
   .search-bar {
-    height:32px; width:250px; padding:0 10px; border-radius:8px;
+    height:32px; width:240px; padding:0 10px; border-radius:8px;
     background:var(--fill-1); display:flex; align-items:center; gap:7px; color:var(--label-3);
   }
+  .search-bar.disabled { opacity:.45; }
   .search-bar input { background:none; border:0; outline:0; flex:1; min-width:0; font-size:13px; color:var(--label); }
 
   .inset-table { background:var(--bg-card); border-radius:12px; overflow:hidden; }
@@ -350,28 +338,38 @@
   .sp-idx { font-size:12px; color:var(--label-3); }
   .sp-name { font-size:13.5px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .sp-dur { font-size:12px; color:var(--label-2); text-align:right; }
-  .empty-box { padding:36px 20px; text-align:center; color:var(--label-3); font-size:13px; }
 
-  .conn-grid { display:grid; grid-template-columns:280px minmax(0,1fr); gap:20px; align-items:start; }
+  .empty-state {
+    margin:auto; max-width:340px; padding:48px 20px; text-align:center;
+    display:grid; justify-items:center; gap:10px;
+  }
+  .empty-ico {
+    width:52px; height:52px; border-radius:14px; background:var(--bg-card); color:var(--label-2);
+    display:grid; place-items:center; margin-bottom:2px;
+  }
+  .empty-ico svg.i { width:24px; height:24px; }
+  .empty-state h3 { margin:0; font-size:16px; font-weight:600; color:var(--label); }
+  .empty-state p { margin:0 0 6px; font-size:13px; color:var(--label-2); line-height:1.45; }
+
+  .conn-grid { display:grid; grid-template-columns:270px minmax(0,1fr); gap:22px; align-items:start; }
   @media (max-width:780px) { .conn-grid { grid-template-columns:1fr; } }
 
   .qr-card { background:var(--bg-card); border-radius:16px; padding:18px; display:grid; gap:14px; justify-items:center; text-align:center; }
   .qr-frame {
-    width:200px; height:200px; border-radius:12px; background:#ffffff; padding:10px;
+    width:196px; height:196px; border-radius:12px; background:#ffffff; padding:10px;
     display:grid; place-items:center; color:#666; font-size:12px;
   }
   .qr-frame img { width:100%; height:100%; display:block; }
 
-  .sys-row {
-    display:flex; align-items:center; gap:12px; padding:12px 14px; border-bottom:1px solid var(--sep-soft);
-  }
+  .sys-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border-bottom:1px solid var(--sep-soft); }
   .sys-row:last-child { border-bottom:0; }
   .sys-txt { flex:1; min-width:0; }
   .sys-title { font-size:13.5px; font-weight:550; }
   .sys-sub { font-size:12px; color:var(--label-2); margin-top:2px; }
+  .sys-right { display:inline-flex; align-items:center; gap:8px; flex:none; }
   .copy-row { cursor:pointer; transition:background .1s; }
   .copy-row:hover { background:rgba(255,255,255,.03); }
-  .copy-val { font-size:13px; color:var(--label-2); }
+  .copy-val { font-size:13px; color:var(--label-2); max-width:240px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
   /* ================= НАТИВНЫЕ ДИАЛОГИ ================= */
   dialog.confirm {
@@ -395,7 +393,7 @@
     dialog.confirm[open]::backdrop { opacity:0; }
   }
   @media (prefers-reduced-motion:reduce) { dialog.confirm, dialog.confirm::backdrop { transition-duration:.01ms !important; } }
-  .confirm h4 { margin:0 0 6px; font-size:15px; font-weight:650; }
+  .confirm h4 { margin:0 0 6px; font-size:15px; font-weight:600; }
   .confirm p { margin:0 0 18px; font-size:13px; color:var(--label-2); line-height:1.45; }
   .confirm-acts { display:flex; justify-content:flex-end; gap:8px; }
 
@@ -424,12 +422,12 @@
     <button type="button" class="nav-item" role="tab" id="tabDeck" aria-selected="true" aria-controls="viewDeck">
       <svg class="i"><use href="#i-grid"/></svg>
       <span>Пульт</span>
-      <span class="nav-count" id="cntPads">0</span>
+      <span class="nav-count" id="cntPads">—</span>
     </button>
     <button type="button" class="nav-item" role="tab" id="tabSounds" aria-selected="false" aria-controls="viewSounds">
       <svg class="i"><use href="#i-music"/></svg>
       <span>Звуки</span>
-      <span class="nav-count" id="cntSp">0</span>
+      <span class="nav-count" id="cntSp">—</span>
     </button>
     <button type="button" class="nav-item" role="tab" id="tabConn" aria-selected="false" aria-controls="viewConn">
       <svg class="i"><use href="#i-wifi"/></svg>
@@ -445,7 +443,7 @@
   <div class="sb-foot">
     <button type="button" class="stat-line" id="telPhones">
       <span class="dot" id="ledPhones"></span>
-      <span id="txtPhones">Нет подключений</span>
+      <span id="txtPhones">Загрузка…</span>
     </button>
     <button type="button" class="stat-line" id="telFw">
       <span class="dot" id="ledFw"></span>
@@ -484,14 +482,22 @@
     </header>
 
     <div class="deck-split">
-      <div class="canvas scroller">
+      <div class="canvas scroller" id="canvasScroll">
         <div class="canvas-inner">
           <div>
             <div class="sec-head">
-              <h2 class="sec-title">Кнопки пульта</h2>
-              <span class="sec-sub" id="rackSub">Перетащи для смены порядка</span>
+              <h2 class="sec-title">Кнопки управления</h2>
+              <span class="sec-sub">Перетащи для смены порядка</span>
             </div>
-            <div class="tiles-grid" id="pads"></div>
+            <div class="tiles-grid" id="ctrlPads"></div>
+          </div>
+
+          <div id="chatSec" hidden>
+            <div class="sec-head">
+              <h2 class="sec-title">Чат CS2</h2>
+              <span class="sec-sub" id="chatCount"></span>
+            </div>
+            <div class="chat-tiles-grid" id="chatPads"></div>
           </div>
         </div>
       </div>
@@ -512,9 +518,9 @@
   <!-- ============ 2. ЗВУКИ SOUNDPAD ============ -->
   <section id="viewSounds" class="stage-view" role="tabpanel" aria-labelledby="tabSounds" hidden="until-found">
     <header class="toolbar">
-      <h1 class="tb-title">Soundpad <span class="sec-sub" id="spStatus" style="font-weight:500"></span></h1>
+      <h1 class="tb-title">Soundpad<span class="sec-sub" id="spStatus" style="font-weight:500"></span></h1>
       <div class="tb-tools">
-        <div class="search-bar">
+        <div class="search-bar" id="spSearchWrap">
           <svg class="i" style="width:14px;height:14px"><use href="#i-search"/></svg>
           <input id="spSearch" placeholder="Поиск звуков…">
         </div>
@@ -523,16 +529,14 @@
     </header>
 
     <div class="page-scroll scroller">
-      <div class="page-box">
-        <div class="inset-table" id="spGrid"></div>
-      </div>
+      <div class="page-box fill" id="spBox"></div>
     </div>
   </section>
 
   <!-- ============ 3. ПОДКЛЮЧЕНИЕ И СИСТЕМА ============ -->
   <section id="viewConn" class="stage-view" role="tabpanel" aria-labelledby="tabConn" hidden="until-found">
     <header class="toolbar">
-      <h1 class="tb-title">Подключение <span class="sec-sub" id="hostLine" style="font-weight:500"></span></h1>
+      <h1 class="tb-title">Подключение<span class="sec-sub" id="hostLine" style="font-weight:500"></span></h1>
     </header>
 
     <div class="page-scroll scroller">
@@ -549,7 +553,7 @@
 
           <div style="display:grid;gap:16px">
             <div>
-              <div class="group-label">Данные для ручного входа</div>
+              <div class="group-label">Данные для подключения</div>
               <div class="inset-table">
                 <div class="sys-row" id="ipWrap" hidden>
                   <div class="sys-txt"><div class="sys-title">Сетевой адаптер</div></div>
@@ -563,6 +567,10 @@
                   <div class="sys-txt"><div class="sys-title">Ключ доступа</div><div class="sys-sub">Нажми, чтобы скопировать</div></div>
                   <span class="copy-val" id="cKey">—</span>
                 </div>
+                <div class="sys-row copy-row" id="credUrl" hidden>
+                  <div class="sys-txt"><div class="sys-title">Ссылка для браузера</div><div class="sys-sub">Нажми, чтобы скопировать</div></div>
+                  <span class="copy-val" id="cUrl">—</span>
+                </div>
                 <div class="sys-row">
                   <div class="sys-txt"><div class="sys-title">Сбросить ключ доступа</div><div class="sys-sub">Отключит все привязанные телефоны</div></div>
                   <button type="button" class="btn" id="newToken">Сменить</button>
@@ -574,32 +582,28 @@
               <div class="group-label">Диагностика и параметры Windows</div>
               <div class="inset-table">
                 <div class="sys-row">
-                  <span class="dot" id="phLed"></span>
                   <div class="sys-txt"><div class="sys-title" id="phTitle">Телефоны</div><div class="sys-sub">Активные подключения по Wi‑Fi</div></div>
+                  <span class="sys-right"><span class="dot" id="phLed"></span></span>
                 </div>
                 <div class="sys-row">
-                  <span class="dot" id="fwLed"></span>
                   <div class="sys-txt"><div class="sys-title" id="fwTitle">Брандмауэр</div><div class="sys-sub" id="fwText">—</div></div>
-                  <button type="button" class="btn primary" id="fwBtn" hidden>Разрешить</button>
+                  <span class="sys-right"><button type="button" class="btn primary" id="fwBtn" hidden>Разрешить</button><span class="dot" id="fwLed"></span></span>
                 </div>
                 <div class="sys-row">
-                  <span class="dot" id="fcLed"></span>
                   <div class="sys-txt"><div class="sys-title" id="fcTitle">Античит FACEIT</div><div class="sys-sub" id="fcText">—</div></div>
+                  <span class="sys-right"><span class="dot" id="fcLed"></span></span>
                 </div>
                 <div class="sys-row">
-                  <span class="dot" id="admLed"></span>
                   <div class="sys-txt"><div class="sys-title">Запуск от администратора</div><div class="sys-sub" id="admText">—</div></div>
-                  <button type="button" class="switch" id="swAdmin" role="switch" aria-checked="false" aria-label="Запуск от администратора"></button>
+                  <span class="sys-right"><span class="dot" id="admLed"></span><button type="button" class="switch" id="swAdmin" role="switch" aria-checked="false" aria-label="Запуск от администратора"></button></span>
                 </div>
                 <div class="sys-row">
                   <div class="sys-txt"><div class="sys-title">Автозапуск с Windows</div></div>
                   <button type="button" class="switch" id="swAuto" role="switch" aria-checked="false" aria-label="Автозапуск с Windows"></button>
                 </div>
                 <div class="sys-row">
-                  <span class="dot" id="updLed"></span>
                   <div class="sys-txt"><div class="sys-title" id="updTitle">Обновления</div><div class="sys-sub" id="updText">—</div></div>
-                  <button type="button" class="btn primary" id="updBtn" hidden>Обновить</button>
-                  <button type="button" class="btn" id="updCheck">Проверить</button>
+                  <span class="sys-right"><span class="dot" id="updLed"></span><button type="button" class="btn primary" id="updBtn" hidden>Обновить</button><button type="button" class="btn" id="updCheck">Проверить</button></span>
                 </div>
                 <div class="sys-row">
                   <div class="sys-txt"><div class="sys-title">Автоматически ставить обновления</div></div>
@@ -740,7 +744,7 @@ const ACTIONS = [
   { type:'sp_stop',  short:'Стоп' },
   { type:'sp_pause', short:'Пауза' },
 ];
-const SPECIAL = { media_play_pause:'Плей / пауза', media_next:'Следующий трек', media_prev:'Предыдущий трек', media_stop:'Музыка: стоп',
+const SPECIAL = { media_play_pause:'Плей / пауза', media_next:'Следующий трек', media_prev:'Предыдущий трек', media_stop:'Стоп музыки',
                   volume_up:'Громкость +', volume_down:'Громкость −', volume_mute:'Без звука' };
 const MODS = [['ctrl','Ctrl'],['shift','Shift'],['alt','Alt'],['win','Win']];
 const KEY_GROUPS = [
@@ -788,8 +792,7 @@ function fillIconNode(parent, iconName) {
   if (/^[a-z-]+$/.test(iconName || '') && ICONS.includes(iconName)) parent.replaceChildren(svgEl(iconName));
   else {
     const s = document.createElement('span');
-    s.className = 'em';
-    s.textContent = iconName || '•';
+    s.className = 'em'; s.textContent = iconName || '•';
     parent.replaceChildren(s);
   }
 }
@@ -808,7 +811,7 @@ function save() {
 
 function splitCombo(k) { const parts = (k || '').split('+').filter(Boolean); return { mods: parts.filter((p) => MODS.some(([m]) => m === p)), key: parts.find((p) => !MODS.some(([m]) => m === p)) || '' }; }
 function keyName(k) { return SPECIAL[k] || KEY_LABEL[k] || ({ ctrl:'Ctrl', shift:'Shift', alt:'Alt', win:'Win' }[k]) || (k.length === 1 ? k.toUpperCase() : k); }
-function comboText(k) { if (!k) return ''; if (SPECIAL[k]) return SPECIAL[k]; return k.split('+').map(keyName).join(' + '); }
+function comboText(k) { if (!k) return ''; if (SPECIAL[k]) return SPECIAL[k]; return k.split('+').map(keyName).join('+'); }
 function renderComboBox(box, k) {
   if (!k) {
     const sp = document.createElement('span'); sp.className = 'combo-ph'; sp.textContent = 'Сочетание не задано';
@@ -838,10 +841,16 @@ function codeToName(code) {
     MediaTrackNext:'media_next', MediaTrackPrevious:'media_prev', MediaStop:'media_stop' })[code] || null;
 }
 function metaTag(b) {
-  if (b.type === 'hotkey') return b.keys ? comboText(b.keys) : 'Клавиша не задана';
+  if (b.type === 'hotkey') return b.keys ? comboText(b.keys) : 'Не задано';
   if (b.type === 'sound') return b.sound ? b.sound : 'Выбери звук';
   if (b.type === 'chat') return b.text || 'Пустая фраза';
-  return b.type === 'sp_stop' ? 'Остановить звук' : 'Пауза Soundpad';
+  return b.type === 'sp_stop' ? 'Soundpad' : 'Soundpad';
+}
+function isDuplicateChatLabel(b) {
+  const l = (b.label || '').trim().toLowerCase();
+  const t = (b.text || '').trim().toLowerCase();
+  if (!l || !t) return true;
+  return t.startsWith(l) || l.startsWith(t);
 }
 
 // ---------- левый сайдбар пресетов ----------
@@ -859,24 +868,37 @@ $('quickPresets').replaceChildren(...PRESETS.map((p) => {
 // ---------- сетка плиток ----------
 let dragId = null;
 function lightUp(el) { el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 160); }
+function wireDrag(el, b) {
+  el.draggable = true;
+  el.ondragstart = (e) => { dragId = b.id; el.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; };
+  el.ondragend = () => { dragId = null; renderPreview(); };
+  el.ondragover = (e) => { e.preventDefault(); if (dragId !== b.id) el.classList.add('over'); };
+  el.ondragleave = () => el.classList.remove('over');
+  el.ondrop = (e) => {
+    e.preventDefault();
+    const from = state.buttons.findIndex((x) => x.id === dragId), to = state.buttons.findIndex((x) => x.id === b.id);
+    if (from < 0 || from === to) return;
+    const [m] = state.buttons.splice(from, 1); state.buttons.splice(to, 0, m);
+    save(); renderPreview();
+  };
+}
+
 function renderPreview() {
-  const g = $('pads');
-  g.style.setProperty('--cols', state.columns);
-  const nodes = state.buttons.map((b) => {
+  const ctrls = state.buttons.filter((b) => b.type !== 'chat');
+  const chats = state.buttons.filter((b) => b.type === 'chat');
+
+  const cg = $('ctrlPads');
+  cg.style.setProperty('--cols', state.columns);
+  cg.dataset.cols = String(state.columns);
+  const ctrlNodes = ctrls.map((b) => {
     const el = document.createElement('button');
     el.type = 'button';
-    el.className = 'tile' + (b.type === 'chat' ? ' is-chat' : '') + (b.id === selId ? ' sel' : '');
-    const col = /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#0a84ff';
-    el.style.setProperty('--c', col);
-    el.draggable = true;
+    el.className = 'tile' + (b.id === selId ? ' sel' : '');
+    el.style.setProperty('--c', /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#0a84ff');
 
     const top = document.createElement('div'); top.className = 'tile-top';
     const ico = document.createElement('span'); ico.className = 'tile-ico'; fillIconNode(ico, b.icon);
     top.appendChild(ico);
-    if (b.type === 'chat') {
-      const sc = document.createElement('span'); sc.className = 'tile-scope'; sc.textContent = b.scope === 'team' ? 'Команде' : 'Всем';
-      top.appendChild(sc);
-    }
 
     const txt = document.createElement('div'); txt.className = 'tile-txt';
     const lb = document.createElement('span'); lb.className = 'tile-lb'; lb.textContent = b.label || 'Без названия';
@@ -885,17 +907,7 @@ function renderPreview() {
 
     el.append(top, txt);
     el.onclick = () => select(b.id);
-    el.ondragstart = (e) => { dragId = b.id; el.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; };
-    el.ondragend = () => { dragId = null; renderPreview(); };
-    el.ondragover = (e) => { e.preventDefault(); if (dragId !== b.id) el.classList.add('over'); };
-    el.ondragleave = () => el.classList.remove('over');
-    el.ondrop = (e) => {
-      e.preventDefault();
-      const from = state.buttons.findIndex((x) => x.id === dragId), to = state.buttons.findIndex((x) => x.id === b.id);
-      if (from < 0 || from === to) return;
-      const [m] = state.buttons.splice(from, 1); state.buttons.splice(to, 0, m);
-      save(); renderPreview();
-    };
+    wireDrag(el, b);
     return el;
   });
 
@@ -903,8 +915,37 @@ function renderPreview() {
   add.type = 'button'; add.className = 'tile add';
   add.append(svgEl('plus'), Object.assign(document.createElement('span'), { textContent: 'Добавить' }));
   add.onclick = () => addButton({ label: 'Новая кнопка', icon: 'keyboard', color: '#0a84ff', type: 'hotkey', keys: '' });
-  nodes.push(add);
-  g.replaceChildren(...nodes);
+  ctrlNodes.push(add);
+  cg.replaceChildren(...ctrlNodes);
+
+  $('chatSec').hidden = chats.length === 0;
+  $('chatCount').textContent = `${chats.length}`;
+  $('chatPads').replaceChildren(...chats.map((b) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'tile is-chat' + (b.id === selId ? ' sel' : '');
+    el.style.setProperty('--c', /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#30d158');
+
+    const top = document.createElement('div'); top.className = 'tile-top';
+    const ico = document.createElement('span'); ico.className = 'tile-ico'; fillIconNode(ico, b.icon || 'chat');
+    const sc = document.createElement('span'); sc.className = 'tile-scope'; sc.textContent = b.scope === 'team' ? 'Команде' : 'Всем';
+    top.append(ico, sc);
+
+    const txt = document.createElement('div'); txt.className = 'tile-txt';
+    if (isDuplicateChatLabel(b)) {
+      const q = document.createElement('span'); q.className = 'tile-quote primary'; q.textContent = b.text || b.label || 'Пустая фраза';
+      txt.appendChild(q);
+    } else {
+      const lb = document.createElement('span'); lb.className = 'tile-lb'; lb.textContent = b.label;
+      const q = document.createElement('span'); q.className = 'tile-quote'; q.textContent = b.text || '';
+      txt.append(lb, q);
+    }
+
+    el.append(top, txt);
+    el.onclick = () => select(b.id);
+    wireDrag(el, b);
+    return el;
+  }));
 
   $('cntPads').textContent = String(state.buttons.length);
   document.querySelectorAll('#cols button').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.c === state.columns));
@@ -917,20 +958,35 @@ $('newBtn').onclick = () => addButton({ label: 'Новая кнопка', icon: 
 function renderSoundsTab() {
   $('cntSp').textContent = state.soundpadOk ? String(state.sounds.length) : '—';
   $('spStatus').textContent = state.soundpadOk ? `· ${state.sounds.length}` : '· не запущен';
-  const box = $('spGrid');
+  const box = $('spBox');
+  const sIn = $('spSearch'), sWrap = $('spSearchWrap');
+  const canSearch = state.soundpadOk && state.sounds.length > 0;
+  sIn.disabled = !canSearch;
+  sWrap.classList.toggle('disabled', !canSearch);
+
   if (!state.soundpadOk) {
-    const d = document.createElement('div'); d.className = 'empty-box';
-    d.textContent = 'Открой Soundpad на компьютере и нажми «Обновить».';
-    box.replaceChildren(d); return;
+    const empty = document.createElement('div'); empty.className = 'empty-state';
+    const ic = document.createElement('div'); ic.className = 'empty-ico'; ic.appendChild(svgEl('music'));
+    const h = document.createElement('h3'); h.textContent = 'Soundpad не запущен';
+    const p = document.createElement('p'); p.textContent = 'Запусти Soundpad на компьютере, чтобы прослушивать и добавлять звуки на пульт.';
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn primary'; btn.textContent = 'Проверить снова';
+    btn.onclick = () => $('spReload').click();
+    empty.append(ic, h, p, btn);
+    box.replaceChildren(empty); return;
   }
-  const q = $('spSearch').value.trim().toLowerCase();
+
+  const q = sIn.value.trim().toLowerCase();
   const list = state.sounds.filter((s) => !q || s.title.toLowerCase().includes(q));
   if (!list.length) {
-    const d = document.createElement('div'); d.className = 'empty-box';
-    d.textContent = state.sounds.length ? 'Ничего не найдено.' : 'В Soundpad пока нет звуков.';
-    box.replaceChildren(d); return;
+    const empty = document.createElement('div'); empty.className = 'empty-state';
+    const h = document.createElement('h3'); h.textContent = state.sounds.length ? 'Ничего не найдено' : 'Звуков пока нет';
+    const p = document.createElement('p'); p.textContent = state.sounds.length ? 'Попробуй другой запрос.' : 'Добавь аудиофайлы в библиотеку Soundpad.';
+    empty.append(h, p);
+    box.replaceChildren(empty); return;
   }
-  box.replaceChildren(...list.map((s) => {
+
+  const tbl = document.createElement('div'); tbl.className = 'inset-table';
+  tbl.replaceChildren(...list.map((s) => {
     const row = document.createElement('div'); row.className = 'sp-row';
     const idx = document.createElement('span'); idx.className = 'sp-idx'; idx.textContent = String(s.index);
     const nm = document.createElement('span'); nm.className = 'sp-name'; nm.textContent = s.title;
@@ -946,15 +1002,22 @@ function renderSoundsTab() {
     row.append(idx, nm, dur, play, addB);
     return row;
   }));
+  box.replaceChildren(tbl);
 }
 $('spSearch').oninput = renderSoundsTab;
 $('spReload').onclick = async () => { await loadState(); renderSoundsTab(); toast(state.soundpadOk ? `Звуков: ${state.sounds.length}` : 'Soundpad не запущен'); };
 
 // ---------- Инспектор (InsetGrouped) ----------
-function select(id) {
+function select(id, shouldScroll = false) {
   selId = id; recording = false;
   renderPreview(); renderInspector();
-  if (id) { const el = [...$('pads').children].find((x) => x.classList.contains('sel')); if (el) lightUp(el); }
+  if (id) {
+    const el = document.querySelector('#viewDeck .tile.sel');
+    if (el) {
+      lightUp(el);
+      if (shouldScroll) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
 }
 
 function renderInspector() {
@@ -1006,13 +1069,13 @@ function renderInspector() {
               </select>
               <button type="button" class="btn" id="fRec">Запись</button>
             </div>
-            <p class="hint">Громкость и медиа работают поверх античита FACEIT.</p>
+            <p class="hint">Громкость и медиа работают поверх античита FACEIT</p>
           </div>
 
           <div ${b.type === 'chat' ? '' : 'hidden'} style="display:grid;gap:8px">
             <div><span class="seg" id="fScope"><button type="button" data-scope="all" aria-pressed="${b.scope !== 'team'}">Всем (Y)</button><button type="button" data-scope="team" aria-pressed="${b.scope === 'team'}">Команде (U)</button></span></div>
             <textarea class="txt-area" id="fText" maxlength="250" placeholder="Сообщение в чат CS2">${esc(b.text || '')}</textarea>
-            <p class="hint">Отправляется в активное окно CS2 (блокируется FACEIT).</p>
+            <p class="hint">Отправляется в активное окно CS2 (блокируется FACEIT)</p>
           </div>
 
           <div ${b.type === 'sound' ? '' : 'hidden'} style="display:grid;gap:8px">
@@ -1042,7 +1105,7 @@ function renderInspector() {
           <div class="icons-grid" id="iGrid"></div>
           <div class="g-row" style="padding:0;min-height:28px;border:0">
             <span class="g-key" style="color:var(--label-2);font-size:12.5px">Свой эмодзи</span>
-            <input class="g-in" id="fEmoji" maxlength="8" value="${ICONS.includes(b.icon) ? '' : esc(b.icon)}" placeholder="⚡">
+            <input class="g-in" id="fEmoji" maxlength="8" value="${ICONS.includes(b.icon) ? '' : esc(b.icon)}" placeholder="Вставить…">
           </div>
         </div>
       </div>
@@ -1112,10 +1175,7 @@ function renderInspector() {
     e.preventDefault();
     const k = codeToName(e.code);
     const live = [e.ctrlKey && 'ctrl', e.shiftKey && 'shift', e.altKey && 'alt', e.metaKey && 'win'].filter(Boolean);
-    if (!k) {
-      if (live.length) renderComboBox(combo, live.join('+'));
-      return;
-    }
+    if (!k) { if (live.length) renderComboBox(combo, live.join('+')); return; }
     stopRec(); setKeys([...live, k].join('+'));
   };
   combo.onblur = () => { if (recording) { stopRec(); renderComboBox(combo, b.keys); } };
@@ -1123,11 +1183,11 @@ function renderInspector() {
 
 function addButton(p) {
   const b = { id: uid(), keys: '', sound: '', ...p };
-  state.buttons.push(b); save(); select(b.id);
+  state.buttons.push(b); save(); select(b.id, true);
 }
 $('bTest').onclick = async () => {
   const b = state.buttons.find((x) => x.id === selId); if (!b) return;
-  const el = [...$('pads').children].find((x) => x.classList.contains('sel'));
+  const el = document.querySelector('#viewDeck .tile.sel');
   try { await api('test', { button: b }); if (el) lightUp(el); } catch (e) { toast(e.message); }
 };
 $('bDelay').onclick = async () => {
@@ -1142,7 +1202,7 @@ $('bDelay').onclick = async () => {
 };
 $('bDup').onclick = () => {
   const b = state.buttons.find((x) => x.id === selId); if (!b) return;
-  const nb = { ...b, id: uid() }; state.buttons.splice(state.buttons.indexOf(b) + 1, 0, nb); save(); select(nb.id);
+  const nb = { ...b, id: uid() }; state.buttons.splice(state.buttons.indexOf(b) + 1, 0, nb); save(); select(nb.id, true);
 };
 $('bDel').onclick = async () => {
   const b = state.buttons.find((x) => x.id === selId); if (!b) return;
@@ -1189,8 +1249,10 @@ function renderQr() {
   const l = admin?.links?.[ipIdx];
   const text = l ? (qrMode === 'app' ? l.app : l.web) : '';
   $('qrNote').textContent = qrMode === 'app'
-    ? 'Отсканируй в приложении PhoneDeck на Android.'
-    : 'Отсканируй камерой, чтобы открыть пульт в браузере.';
+    ? 'Наведи камеру внутри приложения PhoneDeck'
+    : 'Наведи обычную камеру телефона';
+  $('credUrl').hidden = !(l && qrMode === 'web');
+  if (l && qrMode === 'web') $('cUrl').textContent = l.web;
   if (text === qrKey) return;
   qrKey = text; const q = $('qr');
   if (!text) { q.textContent = 'Нет локальной сети'; return; }
@@ -1202,7 +1264,7 @@ function renderQr() {
 function renderAdmin() {
   if (!admin) return;
   $('verTag').textContent = admin.version;
-  $('hostLine').textContent = admin.name;
+  $('hostLine').textContent = '· ' + admin.name;
 
   const l = admin.links[ipIdx] || admin.links[0];
   $('cHost').textContent = l ? l.ip : 'нет сети';
@@ -1234,8 +1296,8 @@ function renderAdmin() {
   $('fcLed').className = 'dot ' + (admin.faceit ? 'warn' : 'ok');
   $('fcTitle').textContent = admin.faceit ? 'Активен FACEIT Anti-Cheat' : 'Античит не активен';
   $('fcText').textContent = admin.faceit
-    ? 'Системная громкость, медиа и Soundpad работают; игровые бинды могут блокироваться.'
-    : 'Все кнопки и макросы работают без ограничений.';
+    ? 'Громкость и медиа работают; игровые бинды могут блокироваться'
+    : 'Все кнопки и макросы работают без ограничений';
 
   $('swAuto').setAttribute('aria-checked', admin.autostart);
   renderUpdate();
@@ -1255,6 +1317,7 @@ async function copyCred(row, valEl) {
 }
 $('credHost').onclick = () => copyCred($('credHost'), $('cHost'));
 $('credKey').onclick = () => copyCred($('credKey'), $('cKey'));
+$('credUrl').onclick = () => copyCred($('credUrl'), $('cUrl'));
 $('fwBtn').onclick = async () => {
   const btn = $('fwBtn'); btn.disabled = true; btn.textContent = 'Жду UAC…';
   try { const r = await api('firewall', {}); admin.firewall = r.firewall; renderAdmin(); toast(r.firewall.ok ? 'Порт 8777 открыт' : 'Отклонено'); }
