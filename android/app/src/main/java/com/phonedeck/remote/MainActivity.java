@@ -57,7 +57,7 @@ public class MainActivity extends AppCompatActivity {
 
     private static final String START_URL = "file:///android_asset/www/index.html";
     private static final String LINK_SCHEME = "phonedeck";
-    private static final int BG_COLOR = 0xFF090B0F;
+    private static final int BG_COLOR = 0xFF0A0B0D;
     private static final String UPDATE_URL_PREFIX =
             "https://github.com/qutlawsoasis-debug/PhoneDeck/releases/download/";
     private static final String UPDATE_FILE_NAME = "PhoneDeck-update.apk";

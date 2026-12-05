@@ -17,74 +17,38 @@ jobs:
         with:
           node-version: 22
 
-      - name: Fetch Onest from @fontsource-variable/onest
+      - name: Fetch Golos Text from @fontsource-variable/golos-text
         run: |
           set -euo pipefail
-          work="$RUNNER_TEMP/onest"
+          work="$RUNNER_TEMP/golos"
           mkdir -p "$work" out
-          tgz=$(cd "$work" && npm pack @fontsource-variable/onest --silent | tail -n 1)
+          tgz=$(cd "$work" && npm pack @fontsource-variable/golos-text --silent | tail -n 1)
           tar -xzf "$work/$tgz" -C "$work"
           files="$work/package/files"
           ls -la "$files"
-          pick() {
-            if [ -f "$files/onest-$1-wght-normal.woff2" ]; then
-              echo "$files/onest-$1-wght-normal.woff2"
-            else
-              ls "$files"/*-"$1"-wght-normal.woff2 | head -n 1
-            fi
-          }
-          cyr=$(pick cyrillic)
-          lat=$(pick latin)
-          if [ ! -f "$cyr" ] || [ ! -f "$lat" ]; then
-            echo "::error::Onest woff2 files not found"
-            exit 1
-          fi
-          cp "$cyr" out/onest-cyrillic-wght-normal.woff2
-          cp "$lat" out/onest-latin-wght-normal.woff2
-          if [ ! -f "$work/package/LICENSE" ]; then
-            echo "::error::Onest LICENSE not found"
-            exit 1
-          fi
-          cp "$work/package/LICENSE" out/OFL-Onest.txt
-          ls -la out
+          cp "$files/golos-text-cyrillic-wght-normal.woff2" out/golos-text-cyrillic-wght-normal.woff2
+          cp "$files/golos-text-latin-wght-normal.woff2" out/golos-text-latin-wght-normal.woff2
+          cp "$work/package/LICENSE" out/OFL-Golos.txt
 
-      - name: Fetch Unbounded from @fontsource-variable/unbounded
+      - name: Fetch JetBrains Mono from @fontsource-variable/jetbrains-mono
         run: |
           set -euo pipefail
-          work="$RUNNER_TEMP/unbounded"
+          work="$RUNNER_TEMP/jbmono"
           mkdir -p "$work" out
-          tgz=$(cd "$work" && npm pack @fontsource-variable/unbounded --silent | tail -n 1)
+          tgz=$(cd "$work" && npm pack @fontsource-variable/jetbrains-mono --silent | tail -n 1)
           tar -xzf "$work/$tgz" -C "$work"
           files="$work/package/files"
           ls -la "$files"
-          pick() {
-            if [ -f "$files/unbounded-$1-wght-normal.woff2" ]; then
-              echo "$files/unbounded-$1-wght-normal.woff2"
-            else
-              ls "$files"/*-"$1"-wght-normal.woff2 | head -n 1
-            fi
-          }
-          cyr=$(pick cyrillic)
-          lat=$(pick latin)
-          if [ ! -f "$cyr" ] || [ ! -f "$lat" ]; then
-            echo "::error::Unbounded woff2 files not found"
-            exit 1
-          fi
-          if [ ! -f "$work/package/LICENSE" ]; then
-            echo "::error::Unbounded LICENSE not found"
-            exit 1
-          fi
-          cp "$cyr" out/unbounded-cyrillic-wght-normal.woff2
-          cp "$lat" out/unbounded-latin-wght-normal.woff2
-          cp "$work/package/LICENSE" out/OFL-Unbounded.txt
-          ls -la out
+          cp "$files/jetbrains-mono-cyrillic-wght-normal.woff2" out/jetbrains-mono-cyrillic-wght-normal.woff2
+          cp "$files/jetbrains-mono-latin-wght-normal.woff2" out/jetbrains-mono-latin-wght-normal.woff2
+          cp "$work/package/LICENSE" out/OFL-JetBrainsMono.txt
 
       - name: Check fonts
         run: |
           set -euo pipefail
-          for f in onest-cyrillic-wght-normal.woff2 onest-latin-wght-normal.woff2 \
-                   unbounded-cyrillic-wght-normal.woff2 unbounded-latin-wght-normal.woff2 \
-                   OFL-Onest.txt OFL-Unbounded.txt; do
+          for f in golos-text-cyrillic-wght-normal.woff2 golos-text-latin-wght-normal.woff2 \
+                   jetbrains-mono-cyrillic-wght-normal.woff2 jetbrains-mono-latin-wght-normal.woff2 \
+                   OFL-Golos.txt OFL-JetBrainsMono.txt; do
             if [ ! -s "out/$f" ]; then
               echo "::error::Missing font file: $f"
               exit 1
@@ -215,8 +179,8 @@ jobs:
           cp target/release/PhoneDeck.exe "$pkg/PhoneDeck.exe"
           touch "$pkg/.release"
           cp packaging/README.txt "$pkg/README.txt"
-          cp web/fonts/OFL-Onest.txt "$pkg/OFL-Onest.txt"
-          cp web/fonts/OFL-Unbounded.txt "$pkg/OFL-Unbounded.txt"
+          cp web/fonts/OFL-Golos.txt "$pkg/OFL-Golos.txt"
+          cp web/fonts/OFL-JetBrainsMono.txt "$pkg/OFL-JetBrainsMono.txt"
           python -c '
           import os, sys, zipfile
           root, out = sys.argv[1], sys.argv[2]

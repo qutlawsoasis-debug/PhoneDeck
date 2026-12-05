@@ -3,593 +3,638 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#090b0f">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="PhoneDeck">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="/manifest.json">
-<link rel="icon" href="icon.svg">
-<link rel="apple-touch-icon" href="icon.svg">
+<meta name="theme-color" content="#0a0b0d">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>PhoneDeck</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg">
 <style>
-  @font-face { font-family:"PD Onest"; src:url(fonts/onest-cyrillic-wght-normal.woff2) format("woff2"); font-weight:100 900; font-display:swap; unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
-  @font-face { font-family:"PD Onest"; src:url(fonts/onest-latin-wght-normal.woff2) format("woff2"); font-weight:100 900; font-display:swap; unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF; }
-  @font-face { font-family:"PD Unbounded"; src:url(fonts/unbounded-cyrillic-wght-normal.woff2) format("woff2"); font-weight:200 900; font-display:swap; unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
-  @font-face { font-family:"PD Unbounded"; src:url(fonts/unbounded-latin-wght-normal.woff2) format("woff2"); font-weight:200 900; font-display:swap; unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF; }
-
-  @property --fade-start { syntax:"<length>"; inherits:false; initial-value:0px; }
-  @property --fade-end { syntax:"<length>"; inherits:false; initial-value:0px; }
+  @font-face { font-family:"PD Golos"; src:url(fonts/golos-text-cyrillic-wght-normal.woff2) format("woff2"); font-weight:400 900; font-display:swap; unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+  @font-face { font-family:"PD Golos"; src:url(fonts/golos-text-latin-wght-normal.woff2) format("woff2"); font-weight:400 900; font-display:swap; unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF; }
+  @font-face { font-family:"PD Mono"; src:url(fonts/jetbrains-mono-cyrillic-wght-normal.woff2) format("woff2"); font-weight:100 800; font-display:swap; unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+  @font-face { font-family:"PD Mono"; src:url(fonts/jetbrains-mono-latin-wght-normal.woff2) format("woff2"); font-weight:100 800; font-display:swap; unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF; }
 
   :root {
     color-scheme: dark;
-    --bg:#090b0f;
-    --surface:#161b22;
-    --surface-2:#1d232c;
-    --well:#07090c;
-    --cap-top:#252c36;
-    --cap-bot:#181d24;
-    --ink:#f1f4f8;
-    --ink-2:#9ea9b8;
-    --ink-3:#657080;
-    --line:#ffffff0f;
-    --line-2:#ffffff1c;
-    --amber:#ffb547;
-    --coral:#ff6259;
-    --mint:#3ee89e;
-    --sky:#5cc8ff;
-    --sans:"PD Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    --display:"PD Unbounded","PD Onest",system-ui,sans-serif;
+    --bg:#0a0b0d;
+    --panel:#101216;
+    --surface:#16191f;
+    --raised:#1e222a;
+    --well:#060709;
+    --cap-top:#1e222a;
+    --cap-bot:#12151a;
+    --ink:#f2f1ec;
+    --ink-2:#9ca3af;
+    --ink-3:#646d7a;
+    --hair:#22262f;
+    --hair-2:#313744;
+    --signal:#ff5500;
+    --signal-hi:#ff7029;
+    --mint:#00e59b;
+    --amber:#ffb000;
+    --coral:#ff4747;
+    --sans:"PD Golos",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"PD Mono",ui-monospace,Consolas,monospace;
     --ease:cubic-bezier(.2,.85,.25,1);
-    accent-color: var(--amber);
-    scrollbar-color: #ffffff26 transparent;
-    scrollbar-width: thin;
+    --safe-t:env(safe-area-inset-top, 0px);
+    --safe-b:env(safe-area-inset-bottom, 0px);
+    --scrollbar-thumb:#363c48;
+    --scrollbar-track:transparent;
+    accent-color: var(--signal);
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body {
     margin:0; min-height:100%; background:var(--bg); color:var(--ink);
-    font-family:var(--sans); font-size:15px; line-height:1.45;
-    -webkit-font-smoothing:antialiased; overscroll-behavior:none;
+    font-family:var(--sans); font-size:14px; line-height:1.4;
+    -webkit-font-smoothing:antialiased; overscroll-behavior-y:contain;
   }
-  body {
-    min-height:100dvh; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
-    background:
-      radial-gradient(900px 420px at 50% -120px, #ffb54714, transparent 65%),
-      radial-gradient(600px 380px at 90% 10%, #5cc8ff0c, transparent 60%),
-      var(--bg);
-  }
-  body:has(dialog[open]) { overflow:hidden; }
   button { font:inherit; color:inherit; border:0; background:none; padding:0; cursor:pointer; text-align:inherit; }
-  input { font:inherit; color:inherit; user-select:text; -webkit-user-select:text; }
-  svg.i { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; display:block; }
-  .num { font-variant-numeric:tabular-nums; }
-  :focus-visible { outline:2px solid var(--amber); outline-offset:3px; }
+  input { font:inherit; color:inherit; }
+  svg.i { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.85; stroke-linecap:round; stroke-linejoin:round; flex:none; display:block; }
+  .mono { font-family:var(--mono); font-variant-numeric:tabular-nums; }
+  :focus-visible { outline:2px solid var(--signal); outline-offset:2px; }
   [hidden] { display:none !important; }
 
-  /* ================= бренд и индикаторы ================= */
-  .brand { display:flex; align-items:center; gap:10px; font-family:var(--display); font-weight:600; font-size:17px; letter-spacing:-.02em; line-height:1; }
+  .scroller { scrollbar-color:var(--scrollbar-thumb) var(--scrollbar-track); scrollbar-width:thin; }
+  @supports not (scrollbar-color: auto) {
+    .scroller { scrollbar-width:auto; }
+    .scroller::-webkit-scrollbar { width:6px; height:6px; }
+    .scroller::-webkit-scrollbar-track { background:var(--scrollbar-track); }
+    .scroller::-webkit-scrollbar-thumb { background:var(--scrollbar-thumb); border-radius:2px; }
+  }
+
+  .app { min-height:100dvh; display:flex; flex-direction:column; max-width:920px; margin:0 auto; }
+
+  /* ================= ВЕРХНЯЯ ТЕЛЕМЕТРИЯ ================= */
+  .topbar {
+    position:sticky; top:0; z-index:20;
+    background:rgba(10,11,13,.92); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--hair);
+    padding:calc(10px + var(--safe-t)) 14px 10px;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+  }
+  .brand-box { display:flex; align-items:center; gap:10px; min-width:0; }
   .mark {
-    width:24px; height:24px; padding:3px; border-radius:7px;
-    background:linear-gradient(180deg,#232933,#151920);
-    box-shadow:inset 0 1px 0 #ffffff1a, 0 2px 6px #0008;
-    display:grid; grid-template-columns:1fr 1fr; gap:2.5px; flex:none;
+    width:26px; height:26px; display:grid; grid-template-columns:1fr 1fr; gap:2px; padding:3px;
+    background:var(--well); border:1px solid var(--hair-2); border-radius:4px; flex:none;
   }
-  .mark i { border-radius:2.5px; background:#434d5b; }
-  .mark i:nth-child(2) { background:var(--amber); box-shadow:0 0 8px #ffb547aa; }
+  .mark i { background:#333945; border-radius:1px; }
+  .mark i:nth-child(2) { background:var(--signal); box-shadow:0 0 8px #ff550088; }
+  .brand-meta { min-width:0; }
+  .brand-title {
+    font-weight:750; font-size:14px; letter-spacing:-.02em; text-transform:uppercase;
+    display:flex; align-items:center; gap:6px;
+  }
+  .host-sub {
+    font-family:var(--mono); font-size:10.5px; color:var(--ink-3);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:44vw;
+  }
 
-  .led { width:8px; height:8px; border-radius:50%; background:var(--ink-3); flex:none; transition:background .25s, box-shadow .25s; }
-  .led.on { background:var(--mint); box-shadow:0 0 10px #3ee89ebb; }
-  .led.wait { background:var(--amber); box-shadow:0 0 8px #ffb54788; animation:breathe 1.2s ease-in-out infinite; }
-  .led.off { background:var(--coral); box-shadow:0 0 8px #ff625988; }
-  @keyframes breathe { 50% { opacity:.32; } }
+  .top-right { display:flex; align-items:center; gap:7px; flex:none; }
+  .stat-pill {
+    display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 9px;
+    border-radius:4px; background:var(--panel); border:1px solid var(--hair);
+    font-family:var(--mono); font-size:10.5px; font-weight:600; letter-spacing:.06em; color:var(--ink-2);
+  }
+  .led { width:7px; height:7px; border-radius:50%; background:var(--ink-3); flex:none; }
+  .led.on { background:var(--mint); box-shadow:0 0 8px #00e59baa; }
+  .led.warn { background:var(--amber); box-shadow:0 0 8px #ffb000aa; }
+  .led.off { background:var(--coral); box-shadow:0 0 8px #ff4747aa; }
+  .stat-pill.faceit { border-color:#ffb00055; color:var(--amber); background:#ffb00012; }
 
-  /* ================= экран подключения ================= */
-  .connect {
-    min-height:100dvh; display:flex; flex-direction:column; max-width:480px; margin:0 auto;
-    padding:calc(env(safe-area-inset-top) + 28px) 22px calc(env(safe-area-inset-bottom) + 24px);
+  .gear-btn {
+    width:36px; height:36px; border-radius:4px; background:var(--panel); border:1px solid var(--hair-2);
+    display:grid; place-items:center; color:var(--ink-2); transition:background .12s, color .12s, border-color .12s;
   }
-  .connect .brand { margin-bottom:44px; }
-  .connect-hero {
-    background:linear-gradient(180deg, #171c24, #10141a);
-    border:1px solid var(--line-2); border-radius:24px; padding:24px 20px;
-    box-shadow:inset 0 1px 0 #ffffff14, 0 20px 50px #0009;
+  .gear-btn:active { transform:translateY(1px); background:var(--surface); color:var(--ink); }
+
+  /* ================= ПЕРЕКЛЮЧАТЕЛЬ РЕЖИМОВ (TABS) ================= */
+  @property --fade-l { syntax:"<length>"; inherits:false; initial-value:0px; }
+  @property --fade-r { syntax:"<length>"; inherits:false; initial-value:0px; }
+  @keyframes tabs-fade-l { from { --fade-l:0px; } 12% { --fade-l:18px; } to { --fade-l:18px; } }
+  @keyframes tabs-fade-r { from { --fade-r:18px; } 88% { --fade-r:18px; } to { --fade-r:0px; } }
+
+  .tabs-bar {
+    position:sticky; top:calc(57px + var(--safe-t)); z-index:18;
+    background:var(--panel); border-bottom:1px solid var(--hair);
+    padding:0 12px;
   }
-  .connect h1 {
-    font-family:var(--display); font-weight:600; font-size:26px; line-height:1.15;
-    letter-spacing:-.025em; margin:0 0 18px;
+  .tabs-scroll {
+    display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; padding:6px 0;
   }
-  .lead { color:var(--ink-2); line-height:1.5; margin:0 0 18px; font-size:14px; }
-  .steps { list-style:none; margin:0; padding:0; counter-reset:st; }
-  .steps li {
-    counter-increment:st; display:grid; grid-template-columns:28px 1fr; gap:12px;
-    padding:12px 0; border-top:1px solid var(--line); color:var(--ink-2); font-size:14px; line-height:1.45;
+  .tabs-scroll::-webkit-scrollbar { display:none; }
+  @supports (animation-timeline: scroll()) {
+    .tabs-scroll {
+      mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+      animation: tabs-fade-l linear both, tabs-fade-r linear both;
+      animation-timeline: scroll(x self);
+    }
   }
-  .steps li:first-child { border-top:0; padding-top:4px; }
-  .steps li::before {
-    content:counter(st); width:24px; height:24px; border-radius:8px;
-    background:#ffb5471a; color:var(--amber); border:1px solid #ffb54738;
-    font-family:var(--display); font-weight:600; font-size:12px; display:grid; place-items:center;
+  .tab {
+    position:relative; flex:none; display:inline-flex; align-items:center; gap:7px;
+    height:34px; padding:0 12px; border-radius:4px; border:1px solid transparent;
+    font-family:var(--mono); font-size:11.5px; font-weight:600; letter-spacing:.05em;
+    color:var(--ink-2); transition:color .12s, background .12s, border-color .12s;
   }
-  .steps b { color:var(--ink); font-weight:600; }
-  .grow { flex:1; min-height:24px; }
+  .tab .t-cnt {
+    font-size:10px; padding:1px 5px; border-radius:3px;
+    background:var(--well); border:1px solid var(--hair); color:var(--ink-3);
+  }
+  .tab[aria-selected="true"] {
+    background:var(--surface); border-color:var(--hair-2); color:var(--ink);
+  }
+  .tab[aria-selected="true"]::after {
+    content:""; position:absolute; left:8px; right:8px; bottom:-1px; height:2px; background:var(--signal);
+  }
+  .tab[aria-selected="true"] .t-cnt { color:var(--signal); border-color:#ff550055; }
+
+  /* ================= ПОЛОСЫ СТАТУСА И ОШИБОК ================= */
+  .banners { padding:10px 14px 0; display:grid; gap:8px; }
+  .banner {
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:9px 12px; border-radius:5px; background:var(--panel); border:1px solid var(--hair-2);
+    font-size:12.5px; color:var(--ink-2);
+  }
+  .banner.warn { border-color:#ffb00066; background:#ffb00010; color:#ffd780; }
+  .banner.err { border-color:#ff474766; background:#ff474712; color:#ffb4b4; }
+  .banner.upd { border-color:#ff550077; background:#ff550014; color:var(--ink); }
+  .banner-btn {
+    flex:none; height:30px; padding:0 10px; border-radius:4px;
+    background:var(--surface); border:1px solid var(--hair-2); color:var(--ink);
+    font-family:var(--mono); font-size:11px; font-weight:600; letter-spacing:.04em;
+  }
+  .banner-btn.signal { background:var(--signal); border-color:var(--signal-hi); color:#0a0b0d; }
+
+  /* ================= ОСНОВНАЯ КОНСОЛЬ ================= */
+  .main { flex:1; padding:12px 14px calc(92px + var(--safe-b)); display:flex; flex-direction:column; gap:18px; }
+  .tier-head {
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid var(--hair);
+  }
+  .kicker {
+    font-family:var(--mono); font-size:10.5px; font-weight:700; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--ink-3); display:flex; align-items:center; gap:7px;
+  }
+  .kicker::before { content:""; width:6px; height:6px; background:var(--signal); border-radius:1px; }
+  .tier-meta { font-family:var(--mono); font-size:10.5px; color:var(--ink-3); }
+
+  /* --- УРОВЕНЬ 1: ТАКТИЛЬНЫЕ АППАРАТНЫЕ КЛАВИШИ (KEYCAPS) --- */
+  .ctrl-grid {
+    display:grid; grid-template-columns:repeat(var(--cols, 3), minmax(0, 1fr)); gap:8px;
+  }
+  .keycap {
+    --k: var(--signal);
+    position:relative; min-height:102px; padding:10px 10px 11px;
+    border-radius:6px;
+    background:linear-gradient(180deg, var(--cap-top) 0%, var(--cap-bot) 100%);
+    border:1px solid var(--hair-2);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07), inset 0 -3px 0 #07080a, 0 2px 6px rgba(0,0,0,.35);
+    display:flex; flex-direction:column; justify-content:space-between; gap:8px;
+    user-select:none; touch-action:pan-y;
+    transition:transform .07s var(--ease), box-shadow .07s var(--ease), border-color .14s;
+  }
+  .keycap-top { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+  .slot-idx { font-family:var(--mono); font-size:10px; font-weight:600; color:var(--ink-3); letter-spacing:.06em; }
+  .key-led {
+    width:16px; height:3px; border-radius:2px; background:var(--k);
+    box-shadow:0 0 8px color-mix(in srgb, var(--k) 65%, transparent);
+    transition:box-shadow .14s, filter .14s;
+  }
+  .keycap-mid { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-width:0; }
+  .key-ico { color:var(--k); }
+  .key-ico svg.i { width:22px; height:22px; }
+  .key-lbl {
+    font-weight:700; font-size:13.5px; line-height:1.18; letter-spacing:-.015em; color:var(--ink);
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;
+  }
+  .key-act {
+    font-family:var(--mono); font-size:10px; color:var(--ink-3); letter-spacing:.03em;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
+  }
+
+  .keycap.pressed, .keycap.firing {
+    transform:translateY(2px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03), inset 0 -1px 0 #07080a;
+    border-color:color-mix(in srgb, var(--k) 70%, var(--hair-2));
+  }
+  .keycap.firing .key-led { filter:brightness(1.4); box-shadow:0 0 14px var(--k); }
+  .keycap.fail { border-color:var(--coral); }
+
+  /* --- УРОВЕНЬ 2: ШИРОКИЕ МАКРОСЫ ЧАТА CS2 --- */
+  .chat-grid { display:grid; grid-template-columns:1fr; gap:7px; }
+  @media (min-width:600px) { .chat-grid { grid-template-columns:1fr 1fr; } }
+
+  .chat-strip {
+    --k: var(--amber);
+    position:relative; padding:10px 12px 10px 14px;
+    border-radius:5px; background:var(--panel); border:1px solid var(--hair-2);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+    display:grid; gap:5px; user-select:none; touch-action:pan-y;
+    transition:transform .07s var(--ease), border-color .14s, background .14s;
+    overflow:hidden;
+  }
+  .chat-strip::before {
+    content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--k);
+  }
+  .chat-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .chat-title-wrap { display:flex; align-items:center; gap:8px; min-width:0; }
+  .chat-ico { color:var(--k); flex:none; }
+  .chat-ico svg.i { width:16px; height:16px; }
+  .chat-lbl {
+    font-weight:700; font-size:13.5px; color:var(--ink);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .chat-tag {
+    flex:none; font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.08em;
+    padding:2px 6px; border-radius:3px; background:var(--well); border:1px solid var(--hair);
+    color:var(--k);
+  }
+  .chat-quote {
+    font-family:var(--mono); font-size:11.5px; line-height:1.38; color:var(--ink-2);
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .chat-strip.pressed, .chat-strip.firing {
+    transform:translateY(1px); background:var(--surface); border-color:var(--k);
+  }
+  .chat-strip.fail { border-color:var(--coral); }
+
+  /* --- УРОВЕНЬ 3: ЗВУКОВАЯ СТОЙКА SOUNDPAD --- */
+  .search-wrap {
+    position:relative; display:flex; align-items:center; margin-bottom:10px;
+    background:var(--well); border:1px solid var(--hair-2); border-radius:5px; padding:0 10px;
+  }
+  .search-prefix { font-family:var(--mono); font-size:11px; color:var(--ink-3); margin-right:8px; }
+  .search-in {
+    flex:1; min-width:0; height:38px; background:none; border:0; outline:0;
+    font-size:13.5px; color:var(--ink);
+  }
+  .search-clear {
+    width:26px; height:26px; border-radius:3px; display:grid; place-items:center;
+    color:var(--ink-3); font-family:var(--mono); font-size:14px;
+  }
+
+  .snd-rack {
+    border:1px solid var(--hair); border-radius:5px; overflow:hidden; background:var(--panel);
+  }
+  .snd-row {
+    display:grid; grid-template-columns:36px minmax(0,1fr) auto; align-items:center; gap:10px;
+    min-height:48px; padding:8px 12px; border-bottom:1px solid var(--hair);
+    user-select:none; touch-action:pan-y; transition:background .1s;
+  }
+  .snd-row:last-child { border-bottom:0; }
+  .snd-row:active, .snd-row.pressed { background:var(--surface); }
+  .snd-row.playing { background:#00e59b12; }
+  .snd-num { font-family:var(--mono); font-size:11px; font-weight:600; color:var(--ink-3); }
+  .snd-row.playing .snd-num { color:var(--mint); }
+  .snd-name {
+    font-weight:550; font-size:13.5px; color:var(--ink);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .snd-tag { font-family:var(--mono); font-size:10.5px; color:var(--ink-3); }
+  .snd-row.playing .snd-tag { color:var(--mint); }
+
+  .empty-box {
+    padding:26px 14px; text-align:center; border:1px dashed var(--hair-2); border-radius:5px;
+    color:var(--ink-3); font-family:var(--mono); font-size:12px;
+  }
+
+  /* ================= НИЖНИЙ ТРАНСПОРТНЫЙ ДОК ================= */
+  .dock {
+    position:fixed; left:0; right:0; bottom:0; z-index:25;
+    padding:8px 14px calc(10px + var(--safe-b));
+    background:rgba(16,18,22,.94); backdrop-filter:blur(12px);
+    border-top:1px solid var(--hair-2);
+  }
+  .dock-inner {
+    max-width:892px; margin:0 auto;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+  }
+  .dock-info { display:flex; align-items:center; gap:10px; min-width:0; flex:1; }
+  .eq { display:flex; align-items:flex-end; gap:2px; height:16px; width:16px; flex:none; }
+  .eq i { width:3px; height:4px; background:var(--ink-3); border-radius:1px; transition:height .15s; }
+  .dock.active .eq i { background:var(--mint); animation:eq-dance .75s infinite ease-in-out alternate; }
+  .dock.active .eq i:nth-child(2) { animation-delay:.18s; }
+  .dock.active .eq i:nth-child(3) { animation-delay:.36s; }
+  .dock.active .eq i:nth-child(4) { animation-delay:.1s; }
+  @keyframes eq-dance { from { height:3px; } to { height:15px; } }
+  @media (prefers-reduced-motion:reduce) { .dock.active .eq i { animation:none; height:12px; } }
+
+  .dock-txt { min-width:0; }
+  .dock-kicker { font-family:var(--mono); font-size:9.5px; font-weight:700; letter-spacing:.1em; color:var(--ink-3); }
+  .dock.active .dock-kicker { color:var(--mint); }
+  .dock-title { font-size:13px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  .dock-acts { display:flex; gap:6px; flex:none; }
+  .tbtn {
+    height:36px; min-width:44px; padding:0 11px; border-radius:4px;
+    background:var(--surface); border:1px solid var(--hair-2);
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    font-family:var(--mono); font-size:11px; font-weight:700; color:var(--ink-2);
+  }
+  .tbtn:active { transform:translateY(1px); background:var(--raised); color:var(--ink); }
+  .tbtn.stop { border-color:#ff474755; color:#ff8080; }
+
+  /* ================= ЭКРАН СОПРЯЖЕНИЯ (LAUNCHER) ================= */
+  .connect-wrap {
+    flex:1; display:flex; flex-direction:column; justify-content:center;
+    padding:20px 16px calc(24px + var(--safe-b)); max-width:460px; width:100%; margin:0 auto; gap:16px;
+  }
+  .hero-box {
+    padding:18px; border-radius:6px; background:var(--panel); border:1px solid var(--hair-2);
+    display:grid; gap:10px;
+  }
+  .hero-top { display:flex; align-items:center; justify-content:space-between; }
+  .hero-badge { font-family:var(--mono); font-size:10px; letter-spacing:.1em; color:var(--signal); border:1px solid #ff550055; padding:2px 7px; border-radius:3px; }
+  .hero-title { margin:0; font-size:22px; font-weight:750; letter-spacing:-.03em; }
+  .hero-desc { margin:0; font-size:13.5px; color:var(--ink-2); }
 
   .btn-primary {
-    width:100%; height:56px; border-radius:16px;
-    background:linear-gradient(180deg, #ffc468, #f59f24);
-    color:#211400; font-weight:700; font-size:15px;
-    box-shadow:inset 0 1px 0 #ffffff66, 0 8px 24px #ffb54733;
-    display:flex; align-items:center; justify-content:center; gap:10px;
-    transition:transform .12s var(--ease), filter .12s;
+    height:46px; padding:0 16px; border-radius:5px; width:100%;
+    background:var(--signal); border:1px solid var(--signal-hi); color:#0a0b0d;
+    font-weight:750; font-size:14px; display:inline-flex; align-items:center; justify-content:center; gap:9px;
   }
-  .btn-primary:active { transform:scale(.98); filter:brightness(.94); }
-  .btn-primary:disabled { opacity:.55; }
-  .btn-quiet { width:100%; height:48px; border-radius:14px; color:var(--ink-2); margin-top:8px; font-weight:550; text-align:center; }
-  .btn-quiet:active { background:var(--surface); }
-  .field { display:block; margin-bottom:14px; }
-  .field > span { display:block; font-size:13px; color:var(--ink-2); margin-bottom:6px; font-weight:500; }
-  .field input {
-    width:100%; height:52px; border-radius:14px; border:1px solid var(--line-2);
-    background:var(--well); padding:0 16px; font-size:17px; outline:none;
-    font-variant-numeric:tabular-nums; letter-spacing:.02em; transition:border-color .15s, box-shadow .15s;
+  .btn-primary:active { transform:translateY(1px); filter:brightness(.95); }
+  .btn-sec {
+    height:40px; padding:0 14px; border-radius:5px; width:100%;
+    background:var(--surface); border:1px solid var(--hair-2); color:var(--ink);
+    font-weight:600; font-size:13px; display:inline-flex; align-items:center; justify-content:center; gap:8px;
   }
-  .field input:focus { border-color:var(--amber); box-shadow:0 0 0 3px #ffb54722; }
-  .field input::placeholder { color:var(--ink-3); letter-spacing:0; }
-  .err { color:var(--coral); font-size:13px; line-height:1.4; margin:0 0 12px; }
-  .err:empty { display:none; }
+  .btn-sec:active { transform:translateY(1px); }
 
-  /* ================= пульт ================= */
-  .deck {
-    max-width:740px; margin:0 auto;
-    padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 132px);
+  .pair-card {
+    padding:16px; border-radius:6px; background:var(--panel); border:1px solid var(--hair);
+    display:grid; gap:10px;
   }
-  .top { display:flex; align-items:center; justify-content:space-between; gap:10px; height:48px; margin-bottom:10px; }
-  .top-right { display:flex; align-items:center; gap:8px; min-width:0; }
-  .ac-pill {
-    display:inline-flex; align-items:center; gap:5px; height:32px; padding:0 10px;
-    border-radius:16px; background:#ffb54716; border:1px solid #ffb5473a;
-    color:var(--amber); font-size:12px; font-weight:650; flex:none;
+  .field-lbl { font-family:var(--mono); font-size:10.5px; font-weight:600; letter-spacing:.08em; color:var(--ink-3); text-transform:uppercase; display:block; margin-bottom:5px; }
+  .field-row { display:grid; grid-template-columns:1fr 92px; gap:8px; }
+  .inp {
+    width:100%; height:40px; padding:0 11px; border-radius:4px;
+    background:var(--well); border:1px solid var(--hair-2); color:var(--ink);
+    font-family:var(--mono); font-size:13px; outline:none;
   }
-  .chip {
-    display:flex; align-items:center; gap:8px; height:36px; padding:0 10px 0 12px;
-    border-radius:18px; background:var(--surface); border:1px solid var(--line);
-    box-shadow:inset 0 1px 0 #ffffff0d; font-size:13px; font-weight:550; color:var(--ink-2);
-    max-width:190px; transition:background .15s;
-  }
-  .chip:active { background:var(--surface-2); }
-  .chip .nm { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .chip svg.i { width:15px; height:15px; color:var(--ink-3); }
+  .inp:focus { border-color:var(--signal); }
+  .pair-err { font-family:var(--mono); font-size:11.5px; color:#ff8080; min-height:16px; }
 
-  /* фильтр вкладок с scroll-driven затуханием краёв */
-  .tabs-bar {
-    display:flex; gap:6px; overflow-x:auto; scrollbar-width:none;
-    padding:4px; margin-bottom:14px; border-radius:14px;
-    background:var(--well); border:1px solid var(--line);
-    scroll-snap-type:inline proximity; scroll-padding-inline:20px;
-    --fade-size:20px;
-    mask:
-      linear-gradient(black, black) no-clip subtract,
-      linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,
-      linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
-    animation:reveal-fade-start linear both, hide-fade-end linear both;
-    animation-timeline:scroll(self inline);
-    animation-range:0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
-  }
-  @keyframes reveal-fade-start { to { --fade-start:var(--fade-size); } }
-  @keyframes hide-fade-end { from { --fade-end:var(--fade-size); } }
-  @supports not (scrollbar-width: none) { .tabs-bar::-webkit-scrollbar { display:none; } }
-
-  .tab-pill {
-    position:relative; flex:1 0 auto; min-width:fit-content; height:34px; padding:0 12px; border-radius:10px;
-    font-size:13px; font-weight:600; color:var(--ink-3); scroll-snap-align:start;
-    display:inline-flex; align-items:center; justify-content:center; gap:6px;
-    transition:background .18s var(--ease), color .18s, box-shadow .18s;
-  }
-  .tab-pill[aria-selected="true"] {
-    background:linear-gradient(180deg, var(--cap-top), var(--cap-bot));
-    color:var(--ink);
-    box-shadow:inset 0 1px 0 #ffffff1a, 0 2px 8px #0008;
-  }
-  .tab-pill[aria-selected="true"]::after {
-    content:""; position:absolute; inset:auto 12px 2px; border-block-end:2px solid var(--amber);
-  }
-  .tab-pill .cnt {
-    font-size:11px; padding:1px 6px; border-radius:99px;
-    background:#ffffff10; color:var(--ink-2);
-  }
-
-  .notice {
-    display:flex; gap:10px; align-items:center; justify-content:space-between;
-    background:linear-gradient(180deg,#181d25,#13171d); border:1px solid var(--line-2);
-    border-radius:16px; padding:12px 14px; margin-bottom:14px;
-    color:var(--ink-2); font-size:13px; line-height:1.4;
-  }
-  .notice-main { display:flex; align-items:flex-start; gap:10px; flex:1; min-width:0; }
-  .notice .led { margin-top:5px; }
-  .notice .retry-btn {
-    height:32px; padding:0 12px; border-radius:10px; background:var(--surface-2);
-    border:1px solid var(--line-2); color:var(--ink); font-size:12px; font-weight:600; flex:none;
-  }
-  .notice.upd { color:var(--ink); border-color:#ffb54738; }
-  .notice.upd .tx { flex:1; line-height:1.35; }
-  .notice.upd .tx small { display:block; color:var(--ink-3); font-size:12px; margin-top:2px; }
-  .notice.upd button {
-    height:36px; padding:0 14px; border-radius:10px; background:var(--amber);
-    color:#211400; font-weight:700; font-size:13px; flex:none;
-  }
-  .notice.upd button:disabled { opacity:.6; }
-
-  /* ========== аппаратная матрица пэдов ========== */
-  .deck-tray {
-    background:var(--well); border-radius:22px; padding:10px;
-    border:1px solid var(--line); box-shadow:inset 0 4px 16px #000a;
-  }
-  .pads { display:grid; gap:10px; --cols:4; grid-template-columns:repeat(var(--cols), minmax(0,1fr)); }
-  .pad {
-    --c:#f2f2ee; position:relative; aspect-ratio:1; border-radius:16px; padding:11px 10px 10px;
-    overflow:hidden; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start;
-    background:linear-gradient(175deg, var(--cap-top) 0%, var(--cap-bot) 100%);
-    color:var(--ink);
-    border:1px solid #ffffff12;
-    box-shadow:
-      inset 0 1px 0 #ffffff22,
-      inset 0 -2px 4px #0008,
-      0 4px 0 #05070a,
-      0 6px 14px #00000088;
-    transition:transform .12s var(--ease), box-shadow .35s ease-out, background .4s ease-out, border-color .35s;
-    touch-action:pan-y;
-  }
-  .pad::before {
-    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
-    background:radial-gradient(90px 90px at 88% 12%, color-mix(in srgb, var(--c) 14%, transparent), transparent 70%);
-  }
-  .pad::after {
-    content:""; position:absolute; top:10px; right:10px; width:7px; height:7px; border-radius:50%;
-    background:var(--c); opacity:.42;
-    box-shadow:0 0 6px color-mix(in srgb, var(--c) 40%, transparent);
-    transition:opacity .4s ease-out, box-shadow .4s ease-out;
-  }
-  .pad svg.i { width:26px; height:26px; color:var(--c); filter:drop-shadow(0 2px 4px #0006); transition:color .3s, filter .3s, transform .12s; }
-  .pad .em { font-size:24px; line-height:1; filter:drop-shadow(0 2px 4px #0006); }
-  .pad .lb {
-    font-size:13px; font-weight:600; line-height:1.18; max-width:100%;
-    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
-    letter-spacing:-.01em; text-shadow:0 1px 2px #0008;
-  }
-  .pad.down {
-    transform:translateY(3px) scale(.975);
-    box-shadow:inset 0 1px 0 #ffffff14, inset 0 2px 8px #0009, 0 1px 0 #05070a, 0 2px 6px #0006;
-  }
-  .pad.lit {
-    transition-duration:.04s;
-    border-color:color-mix(in srgb, var(--c) 80%, #fff 20%);
-    background:linear-gradient(175deg, color-mix(in srgb, var(--c) 36%, var(--cap-top)), color-mix(in srgb, var(--c) 20%, var(--cap-bot)));
-    box-shadow:
-      inset 0 1px 0 #ffffff44,
-      inset 0 0 24px color-mix(in srgb, var(--c) 45%, transparent),
-      0 0 28px color-mix(in srgb, var(--c) 38%, transparent),
-      0 2px 0 #05070a;
-  }
-  .pad.lit::after { opacity:1; box-shadow:0 0 12px var(--c), 0 0 4px #fff; transition-duration:.04s; }
-  .pad.lit svg.i { color:#fff; filter:drop-shadow(0 0 8px var(--c)); transform:scale(1.06); }
-  .pad.bad { animation:nudge .32s; border-color:var(--coral); }
-  @keyframes nudge { 25% { transform:translateX(-4px); } 70% { transform:translateX(3px); } }
-
-  .pads.c3 .pad { padding:13px 12px 11px; }
-  .pads.c3 .pad svg.i { width:28px; height:28px; }
-  .pads.c3 .pad .lb { font-size:13.5px; }
-  .pads.c5 .pad { padding:8px; border-radius:13px; }
-  .pads.c5 .pad svg.i { width:21px; height:21px; }
-  .pads.c5 .pad .lb { font-size:11px; }
-  .pads.c5 .pad::after { top:8px; right:8px; width:5px; height:5px; }
-
-  /* широкие карточки для чата CS2 */
-  .chat-list { display:grid; gap:8px; }
-  .chat-card {
-    --c:#3ee89e; position:relative; display:grid; grid-template-columns:auto 1fr auto;
-    align-items:center; gap:12px; padding:12px 14px; border-radius:15px;
-    background:linear-gradient(180deg, var(--cap-top), var(--cap-bot));
-    border:1px solid var(--line-2);
-    box-shadow:inset 0 1px 0 #ffffff18, 0 3px 0 #05070a, 0 5px 12px #0006;
-    touch-action:pan-y; transition:transform .12s var(--ease), border-color .25s, box-shadow .25s;
-  }
-  .chat-card svg.i { width:20px; height:20px; color:var(--c); }
-  .chat-card .ctx { min-width:0; }
-  .chat-card .ctitle { font-size:14px; font-weight:600; line-height:1.3; color:var(--ink); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .chat-card .cscope { font-size:11px; font-weight:650; padding:3px 8px; border-radius:8px; background:#ffffff0d; color:var(--ink-2); flex:none; }
-  .chat-card.down { transform:translateY(2px) scale(.99); }
-  .chat-card.lit { border-color:var(--c); box-shadow:inset 0 0 18px color-mix(in srgb, var(--c) 32%, transparent), 0 0 20px color-mix(in srgb, var(--c) 30%, transparent); }
-  .chat-card.bad { animation:nudge .32s; border-color:var(--coral); }
-
-  .empty { grid-column:1/-1; color:var(--ink-3); padding:32px 12px; text-align:center; line-height:1.5; font-size:14px; }
-
-  /* ========== звуки Soundpad ========== */
-  .section-head { display:flex; align-items:baseline; justify-content:space-between; margin:22px 4px 10px; }
-  .section-head h2 { font-family:var(--display); font-size:18px; font-weight:600; letter-spacing:-.02em; margin:0; }
-  .section-head span { color:var(--ink-3); font-size:13px; }
-  .search { position:relative; display:block; margin-bottom:10px; }
-  .search svg.i { position:absolute; left:14px; top:50%; transform:translateY(-50%); width:18px; height:18px; color:var(--ink-3); pointer-events:none; }
-  .search input {
-    width:100%; height:44px; border-radius:14px; border:1px solid var(--line);
-    background:var(--surface); padding:0 14px 0 42px; font-size:15px; outline:none;
-    transition:border-color .15s, background .15s; -webkit-appearance:none;
-  }
-  .search input:focus { border-color:var(--amber); background:var(--well); }
-  .search input::placeholder { color:var(--ink-3); }
-  .sound-tray {
-    background:var(--surface); border:1px solid var(--line); border-radius:18px; overflow:hidden;
-  }
-  .list { list-style:none; margin:0; padding:0; }
-  .row {
-    position:relative; display:grid; grid-template-columns:28px 1fr auto; align-items:center; gap:10px;
-    width:100%; min-height:54px; padding:10px 14px; transition:background .15s;
-  }
-  .list li + li .row::before { content:""; position:absolute; left:14px; right:14px; top:0; height:1px; background:var(--line); }
-  .row:active { background:var(--surface-2); }
-  .row .play-dot {
-    width:28px; height:28px; border-radius:9px; background:#ffffff08; color:var(--ink-3);
-    display:grid; place-items:center;
-  }
-  .row .play-dot svg.i { width:14px; height:14px; }
-  .row .t { font-size:14.5px; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
-  .row .d { color:var(--ink-3); font-size:12.5px; }
-  .row.playing { background:linear-gradient(90deg, #ffb54720, transparent 78%); }
-  .row.playing .play-dot { background:var(--amber); color:#211400; box-shadow:0 0 12px #ffb54766; }
-  .row.playing .t { color:var(--amber); font-weight:600; }
-  .row.playing .d { color:var(--amber); opacity:.85; }
-  .hint { color:var(--ink-3); padding:24px 16px; line-height:1.5; font-size:14px; }
-
-  /* ========== нижний студийный док ========== */
-  .transport {
-    position:fixed; left:0; right:0; bottom:0; z-index:3;
-    padding:14px 12px calc(env(safe-area-inset-bottom) + 12px);
-    background:linear-gradient(to top, var(--bg) 62%, #090b0f00); pointer-events:none;
-  }
-  .tp {
-    pointer-events:auto; max-width:720px; margin:0 auto;
-    display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:8px;
-    background:rgba(18, 22, 29, 0.9);
-    -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
-    border:1px solid var(--line-2); border-radius:20px; padding:8px 8px 8px 14px;
-    box-shadow:inset 0 1px 0 #ffffff14, 0 12px 34px #000c;
-  }
-  .np { min-width:0; }
-  .np-top { display:flex; align-items:center; gap:8px; min-width:0; }
-  .eq { display:none; align-items:flex-end; gap:2px; height:12px; flex:none; }
-  .eq.on { display:flex; }
-  .eq i { width:2.5px; background:var(--amber); border-radius:2px; height:4px; animation:eqb .7s ease-in-out infinite alternate; }
-  .eq i:nth-child(2) { animation-delay:.18s; }
-  .eq i:nth-child(3) { animation-delay:.35s; }
-  .eq i:nth-child(4) { animation-delay:.1s; }
-  @keyframes eqb { to { height:12px; } }
-  .np .title { font-size:13.5px; font-weight:600; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .np .title.idle { color:var(--ink-3); font-weight:500; }
-  .np .meta { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:8px; margin-top:6px; font-size:11.5px; color:var(--ink-3); }
-  .bar { height:4px; border-radius:2px; background:#ffffff14; overflow:hidden; }
-  .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg, var(--amber), #ffd280); border-radius:2px; }
-  .tbtn {
-    width:50px; height:50px; border-radius:14px; display:grid; place-items:center; flex:none;
-    background:linear-gradient(180deg, var(--cap-top), var(--cap-bot));
-    border:1px solid var(--line);
-    box-shadow:inset 0 1px 0 #ffffff18, 0 2px 0 #05070a;
-    transition:transform .12s var(--ease), background .25s, box-shadow .25s;
-  }
-  .tbtn:active { transform:translateY(2px) scale(.96); }
-  .tbtn.stop { color:var(--coral); }
-  .tbtn.stop.lit { background:var(--coral); color:#2b0800; box-shadow:0 0 22px #ff625977; }
-
-  /* ========== нативные диалоги (top-layer шторка и подтверждение) ========== */
-  dialog.sheet-dlg {
-    margin:0 auto; inset:auto 0 0 0; width:100%; max-width:560px; max-height:88dvh;
-    border:0; border-top:1px solid var(--line-2); border-radius:26px 26px 0 0;
-    background:linear-gradient(180deg, #191f28, #12161d); color:var(--ink);
-    padding:12px 22px calc(env(safe-area-inset-bottom) + 22px);
-    box-shadow:0 -16px 44px #000c;
-    opacity:0;
-    transition-property:opacity, transform, display, overlay;
-    transition-duration:.28s;
-    transition-timing-function:var(--ease);
+  /* ================= TOP-LAYER ДИАЛОГИ ================= */
+  dialog {
+    padding:0; border:1px solid var(--hair-2); background:var(--panel); color:var(--ink);
+    box-shadow:0 24px 60px rgba(0,0,0,.72);
+    opacity:0; transform:translateY(18px);
+    transition:opacity .2s var(--ease), transform .24s var(--ease), display .24s, overlay .24s;
     transition-behavior:allow-discrete;
-  }
-  dialog.confirm-dlg {
-    margin:auto; width:min(380px, calc(100vw - 32px));
-    border:1px solid var(--line-2); border-radius:22px;
-    background:linear-gradient(180deg, #191f28, #12161d); color:var(--ink);
-    padding:20px; box-shadow:0 24px 60px #000d;
-    opacity:0;
-    transition-property:opacity, transform, display, overlay;
-    transition-duration:.22s;
-    transition-timing-function:var(--ease);
-    transition-behavior:allow-discrete;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    dialog.sheet-dlg { transform:translateY(32px); }
-    dialog.confirm-dlg { transform:scale(.94); }
-  }
-  :is(dialog.sheet-dlg[open], dialog.confirm-dlg[open]):where(:not([data-closing])) {
-    opacity:1;
-    @starting-style { opacity:0; }
-    @media (prefers-reduced-motion: no-preference) {
-      transform:none;
-      @starting-style {
-        transform:translateY(32px);
-      }
-    }
-    &::backdrop {
-      background-color:rgba(0, 0, 0, 0.68);
-      backdrop-filter:blur(4px);
-      @starting-style { background-color:transparent; }
-    }
-  }
-  dialog.confirm-dlg[open]:where(:not([data-closing])) {
-    @media (prefers-reduced-motion: no-preference) {
-      @starting-style { transform:scale(.94); }
-    }
   }
   dialog::backdrop {
-    background-color:rgba(0, 0, 0, 0);
-    transition-property:background-color, display, overlay;
-    transition-duration:.24s;
-    transition-timing-function:var(--ease);
-    transition-behavior:allow-discrete;
+    background:rgba(4,5,7,.72); backdrop-filter:blur(4px);
+    opacity:0; transition:opacity .2s var(--ease), display .2s, overlay .2s; transition-behavior:allow-discrete;
   }
-  .grab { width:38px; height:4px; border-radius:2px; background:#ffffff26; margin:0 auto 18px; }
-  .sheet-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-  .sheet-dlg h3 { font-family:var(--display); font-size:20px; font-weight:600; letter-spacing:-.02em; margin:0; display:flex; align-items:center; gap:10px; }
-  .sheet-close { width:34px; height:34px; border-radius:10px; background:#ffffff0c; color:var(--ink-2); display:grid; place-items:center; }
-  .sheet-close svg.i { width:18px; height:18px; }
-  .sheet-dlg .addr { color:var(--ink-3); font-size:13px; margin:4px 0 18px; }
-  .opt { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:58px; border-top:1px solid var(--line); width:100%; }
-  .opt .tx { line-height:1.3; }
-  .opt .tx small { display:block; color:var(--ink-3); font-size:12.5px; margin-top:2px; }
-  .sw { width:46px; height:28px; border-radius:14px; background:#2a313b; position:relative; transition:background .2s; flex:none; }
-  .sw::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:var(--ink-2); transition:transform .2s var(--ease), background .2s; }
-  .sw[aria-checked="true"] { background:var(--amber); }
-  .sw[aria-checked="true"]::after { transform:translateX(18px); background:#211400; }
-  .opt.danger { color:var(--coral); font-weight:600; }
-  .ver { color:var(--ink-3); font-size:12px; margin:16px 0 0; text-align:center; }
-
-  .confirm-dlg h4 { font-family:var(--display); font-size:17px; margin:0 0 8px; }
-  .confirm-dlg p { color:var(--ink-2); font-size:14px; line-height:1.45; margin:0 0 18px; }
-  .confirm-acts { display:flex; gap:10px; justify-content:flex-end; }
-  .confirm-acts button { height:40px; padding:0 16px; border-radius:11px; font-weight:600; font-size:14px; }
-  .confirm-acts .c-cancel { background:var(--surface-2); color:var(--ink-2); }
-  .confirm-acts .c-ok { background:var(--amber); color:#211400; }
-
-  .toast { position:fixed; left:16px; right:16px; bottom:calc(env(safe-area-inset-bottom) + 106px); z-index:7; display:flex; justify-content:center; pointer-events:none; }
-  .toast div {
-    max-width:440px; background:#232a34; border:1px solid var(--line-2); color:var(--ink);
-    font-size:13.5px; line-height:1.4; padding:12px 16px; border-radius:14px;
-    box-shadow:0 12px 32px #000b; opacity:0; transform:translateY(8px);
-    transition:opacity .2s, transform .25s var(--ease);
+  dialog[open] { opacity:1; transform:none; }
+  dialog[open]::backdrop { opacity:1; }
+  dialog[data-closing] { opacity:0; transform:translateY(18px); }
+  dialog[data-closing]::backdrop { opacity:0; }
+  @starting-style {
+    dialog[open] { opacity:0; transform:translateY(18px); }
+    dialog[open]::backdrop { opacity:0; }
   }
-  .toast.show div { opacity:1; transform:none; }
+  @media (prefers-reduced-motion:reduce) { dialog, dialog::backdrop { transition-duration:.01ms !important; } }
 
-  @media (min-width:560px) { .pads { gap:12px; } }
-  @media (prefers-reduced-motion: reduce) {
-    dialog.sheet-dlg, dialog.confirm-dlg, dialog::backdrop { transition-duration:.1s !important; }
-    *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; }
+  dialog.sheet {
+    margin:auto auto 0 auto; width:min(520px, 100vw); max-width:none; max-height:86dvh;
+    border-radius:10px 10px 0 0; border-bottom:0;
   }
+  dialog.confirm {
+    margin:auto; width:min(380px, calc(100vw - 28px)); border-radius:6px; padding:18px;
+  }
+  .sheet-head {
+    display:flex; align-items:center; justify-content:space-between; padding:14px 16px;
+    border-bottom:1px solid var(--hair);
+  }
+  .sheet-title { font-weight:750; font-size:15px; }
+  .sheet-body { padding:14px 16px calc(18px + var(--safe-b)); overflow-y:auto; display:grid; gap:14px; }
+
+  .set-row {
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:11px 12px; border-radius:5px; background:var(--surface); border:1px solid var(--hair);
+  }
+  .set-lbl { font-weight:600; font-size:13.5px; }
+  .set-sub { font-family:var(--mono); font-size:11px; color:var(--ink-3); margin-top:2px; }
+
+  .seg-cols { display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; background:var(--well); padding:3px; border-radius:4px; border:1px solid var(--hair); }
+  .seg-c { height:32px; border-radius:3px; font-family:var(--mono); font-size:11.5px; font-weight:700; color:var(--ink-2); }
+  .seg-c[aria-pressed="true"] { background:var(--signal); color:#0a0b0d; }
+
+  .switch {
+    position:relative; width:44px; height:24px; border-radius:12px;
+    background:var(--well); border:1px solid var(--hair-2); flex:none; transition:background .15s, border-color .15s;
+  }
+  .switch::after {
+    content:""; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%;
+    background:var(--ink-2); transition:transform .16s var(--ease), background .15s;
+  }
+  .switch[aria-checked="true"] { background:#00e59b22; border-color:var(--mint); }
+  .switch[aria-checked="true"]::after { transform:translateX(20px); background:var(--mint); }
+
+  .confirm h4 { margin:0 0 6px; font-size:15px; font-weight:750; }
+  .confirm p { margin:0 0 16px; font-size:13px; color:var(--ink-2); }
+  .confirm-acts { display:flex; justify-content:flex-end; gap:8px; }
+  .cbtn { height:36px; padding:0 14px; border-radius:4px; background:var(--surface); border:1px solid var(--hair-2); font-weight:600; font-size:13px; }
+  .cbtn.danger { background:var(--coral); border-color:#ff6b6b; color:#0a0b0d; font-weight:700; }
+  .cbtn.signal { background:var(--signal); border-color:var(--signal-hi); color:#0a0b0d; font-weight:700; }
+
+  .toast {
+    position:fixed; left:50%; bottom:calc(74px + var(--safe-b)); z-index:40;
+    transform:translateX(-50%) translateY(10px); opacity:0; pointer-events:none;
+    padding:8px 14px; border-radius:4px; background:var(--ink); color:#0a0b0d;
+    font-family:var(--mono); font-size:12px; font-weight:700;
+    transition:opacity .16s, transform .16s;
+  }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
 </style>
 </head>
 <body>
+<div class="app">
 
-<section class="connect" id="connect" hidden>
-  <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>PhoneDeck</div>
-
-  <div class="connect-hero">
-    <div id="connIntro">
-      <h1>Подключи пульт к&nbsp;компьютеру</h1>
-      <ol class="steps">
-        <li><span>Запусти <b>PhoneDeck</b> на&nbsp;компьютере</span></li>
-        <li><span>Подключи телефон к&nbsp;той&nbsp;же сети Wi‑Fi, что и&nbsp;компьютер</span></li>
-        <li><span id="stepScan">Нажми «Сканировать QR-код» и&nbsp;наведи камеру на&nbsp;код в&nbsp;окне PhoneDeck</span></li>
-      </ol>
-    </div>
-
-    <form id="manual" hidden autocomplete="off">
-      <h1>Адрес компьютера</h1>
-      <p class="lead">Адрес и&nbsp;ключ показаны в&nbsp;окне PhoneDeck на&nbsp;вкладке «Подключение» рядом с&nbsp;QR-кодом.</p>
-      <label class="field"><span>Адрес</span><input id="mHost" inputmode="decimal" placeholder="192.168.178.47" required></label>
-      <label class="field"><span>Ключ</span><input id="mToken" placeholder="12 символов" autocapitalize="off" spellcheck="false" required></label>
-      <p class="err" id="mErr" role="alert"></p>
-    </form>
-  </div>
-
-  <div class="grow"></div>
-  <p class="err" id="connErr" role="alert"></p>
-  <button type="button" class="btn-primary" id="scanBtn"><svg class="i"><use href="#i-scan"/></svg>Сканировать QR-код</button>
-  <button class="btn-primary" id="mSubmit" form="manual" type="submit" hidden>Подключить</button>
-  <button type="button" class="btn-quiet" id="manualBtn">Ввести адрес вручную</button>
-</section>
-
-<main class="deck" id="deck" hidden>
-  <header class="top">
-    <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>PhoneDeck</div>
-    <div class="top-right">
-      <button type="button" class="ac-pill" id="acPill" hidden title="Античит активен">FACEIT</button>
-      <button type="button" class="chip" id="chip" aria-label="Подключение и настройки пульта">
-        <span class="led wait" id="led"></span><span class="nm" id="chipName">Подключаюсь</span><svg class="i"><use href="#i-chevron"/></svg>
+  <!-- ============ ЭКРАН ПОДКЛЮЧЕНИЯ (APK LAUNCHER ИЛИ НЕТ ТОКЕНА) ============ -->
+  <section id="connectView" class="connect-wrap" hidden>
+    <div class="hero-box">
+      <div class="hero-top">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="mono" style="font-weight:700;font-size:12px;letter-spacing:.08em">PHONEDECK // REMOTE</span>
+        </div>
+        <span class="hero-badge" id="appVerBadge">WEB</span>
+      </div>
+      <h1 class="hero-title">Подключи компьютер</h1>
+      <p class="hero-desc">Телефон и ПК должны быть в одной сети Wi‑Fi. Отсканируй QR-код из окна PhoneDeck на компьютере.</p>
+      <button type="button" class="btn-primary" id="btnScan" hidden>
+        <svg class="i"><use href="#i-target"/></svg>
+        <span>Сканировать QR-код</span>
+      </button>
+      <button type="button" class="btn-sec" id="btnQuickHost" hidden>
+        <span>Перейти к последнему ПК</span>
       </button>
     </div>
-  </header>
 
-  <div class="tabs-bar" id="tabsBar" role="tablist" aria-label="Разделы пульта" hidden>
-    <button type="button" class="tab-pill" role="tab" data-tab="all" aria-selected="true">Всё</button>
-    <button type="button" class="tab-pill" role="tab" data-tab="ctrl" aria-selected="false">Пульт</button>
-    <button type="button" class="tab-pill" role="tab" data-tab="chat" aria-selected="false" id="tabChat" hidden>Чат CS2 <span class="cnt" id="cntChat">0</span></button>
-    <button type="button" class="tab-pill" role="tab" data-tab="sounds" aria-selected="false" id="tabSounds" hidden>Звуки <span class="cnt" id="cntSounds">0</span></button>
-  </div>
-
-  <div class="notice upd" id="updNotice" hidden>
-    <span class="led wait"></span>
-    <span class="tx"><span id="updTitle">Вышла новая версия</span><small id="updSub">Приложение обновится, кнопки и подключение сохранятся</small></span>
-    <button type="button" id="updBtn">Обновить</button>
-  </div>
-
-  <div class="notice" id="notice" hidden>
-    <span class="notice-main"><span class="led" id="noticeLed"></span><span id="noticeText"></span></span>
-    <button type="button" class="retry-btn" id="retryBtn" hidden>Повторить</button>
-  </div>
-
-  <section id="padsSection">
-    <div class="deck-tray">
-      <div class="pads" id="pads"></div>
-    </div>
-  </section>
-
-  <section id="chatSection" hidden>
-    <div class="chat-list" id="chatList"></div>
-  </section>
-
-  <section id="soundsBox">
-    <div class="section-head"><h2>Звуки</h2><span class="num" id="count"></span></div>
-    <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Найти звук" autocomplete="off" enterkeyhint="search"></label>
-    <div class="sound-tray"><ul class="list" id="list"></ul></div>
-  </section>
-</main>
-
-<div class="transport" id="transport" hidden>
-  <div class="tp">
-    <div class="np">
-      <div class="np-top">
-        <span class="eq" id="npEq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <div class="title idle" id="npTitle">Ничего не играет</div>
+    <div class="pair-card">
+      <div class="kicker">Ручное подключение</div>
+      <div class="field-row">
+        <div>
+          <label class="field-lbl" for="inHost">IP-адрес ПК</label>
+          <input class="inp" id="inHost" placeholder="192.168.1.50" inputmode="decimal" autocomplete="off">
+        </div>
+        <div>
+          <label class="field-lbl" for="inPort">Порт</label>
+          <input class="inp" id="inPort" value="8777" inputmode="numeric">
+        </div>
       </div>
-      <div class="meta num"><span id="npPos">0:00</span><div class="bar"><i id="npBar"></i></div><span id="npDur">0:00</span></div>
+      <div>
+        <label class="field-lbl" for="inToken">Ключ доступа</label>
+        <input class="inp" id="inToken" placeholder="Вставь ключ из окна на ПК" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="pair-err" id="pairErr"></div>
+      <button type="button" class="btn-sec" id="btnPairManual">Подключить</button>
     </div>
-    <button type="button" class="tbtn" id="pauseBtn" aria-label="Пауза"><svg class="i"><use href="#i-pause" id="pauseUse"/></svg></button>
-    <button type="button" class="tbtn stop" id="stopBtn" aria-label="Остановить звук"><svg class="i"><use href="#i-stop"/></svg></button>
+
+    <button type="button" class="btn-sec" id="btnCheckApkUpd" hidden>Проверить обновления приложения</button>
+  </section>
+
+  <!-- ============ РАБОЧАЯ КОНСОЛЬ ПУЛЬТА ============ -->
+  <div id="deckView" hidden>
+    <header class="topbar">
+      <div class="brand-box">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <div class="brand-meta">
+          <div class="brand-title">PHONEDECK</div>
+          <div class="host-sub" id="hostSub">—</div>
+        </div>
+      </div>
+      <div class="top-right">
+        <span class="stat-pill faceit" id="faceitPill" hidden title="FACEIT Anti-Cheat активен">FACEIT</span>
+        <span class="stat-pill" id="connPill"><span class="led warn" id="connLed"></span><span id="connTxt">СВЯЗЬ</span></span>
+        <button type="button" class="gear-btn" id="btnGear" aria-label="Параметры пульта">
+          <svg class="i"><use href="#i-sliders"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="tabs-bar">
+      <div class="tabs-scroll" role="tablist" aria-label="Режимы консоли" id="modeTabs">
+        <button type="button" class="tab" role="tab" data-mode="all" aria-selected="true">01 ВСЁ <span class="t-cnt" id="cntAll">0</span></button>
+        <button type="button" class="tab" role="tab" data-mode="pad" aria-selected="false">02 ПУЛЬТ <span class="t-cnt" id="cntPad">0</span></button>
+        <button type="button" class="tab" role="tab" data-mode="chat" aria-selected="false">03 ЧАТ <span class="t-cnt" id="cntChat">0</span></button>
+        <button type="button" class="tab" role="tab" data-mode="sounds" aria-selected="false" id="tabSounds">04 ЗВУКИ <span class="t-cnt" id="cntSnd">0</span></button>
+      </div>
+    </div>
+
+    <div class="banners" id="banners">
+      <div class="banner upd" id="updBanner" hidden>
+        <span id="updBannerTxt">Доступно обновление APK</span>
+        <button type="button" class="banner-btn signal" id="btnUpdBanner">Обновить</button>
+      </div>
+      <div class="banner warn" id="faceitBanner" hidden>
+        <span>FACEIT AC активен: системная громкость и медиа работают; игровые бинды могут блокироваться античитом.</span>
+      </div>
+      <div class="banner err" id="offBanner" hidden>
+        <span id="offBannerTxt">Нет связи с компьютером</span>
+        <button type="button" class="banner-btn" id="btnRetryConn">Повтор</button>
+      </div>
+    </div>
+
+    <main class="main" id="deckMain"></main>
+
+    <footer class="dock" id="dock" hidden>
+      <div class="dock-inner">
+        <div class="dock-info">
+          <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <div class="dock-txt">
+            <div class="dock-kicker" id="dockState">SOUNDPAD // STANDBY</div>
+            <div class="dock-title" id="dockTitle">Готов к воспроизведению</div>
+          </div>
+        </div>
+        <div class="dock-acts">
+          <button type="button" class="tbtn" id="btnDockPause" aria-label="Пауза Soundpad">
+            <svg class="i" style="width:16px;height:16px"><use href="#i-pause"/></svg>
+          </button>
+          <button type="button" class="tbtn stop" id="btnDockStop" aria-label="Стоп Soundpad">
+            <svg class="i" style="width:16px;height:16px"><use href="#i-stop"/></svg>
+            <span>СТОП</span>
+          </button>
+        </div>
+      </div>
+    </footer>
   </div>
 </div>
 
-<dialog class="sheet-dlg" id="sheet" closedby="any" aria-labelledby="shName">
-  <div class="grab"></div>
+<!-- ============ ШТОРКА НАСТРОЕК ============ -->
+<dialog id="sheet" class="sheet" closedby="any" aria-labelledby="sheetTitle">
   <div class="sheet-head">
-    <h3><span class="led" id="shLed"></span><span id="shName">Компьютер</span></h3>
-    <button type="button" class="sheet-close" id="sheetClose" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button>
+    <span class="sheet-title" id="sheetTitle">Параметры консоли</span>
+    <button type="button" class="gear-btn" id="btnCloseSheet" aria-label="Закрыть">
+      <svg class="i"><use href="#i-x"/></svg>
+    </button>
   </div>
-  <p class="addr num" id="shAddr"></p>
-  <button type="button" class="opt" id="optReconnect"><span class="tx">Переподключиться к ПК<small>Обновить статус кнопок и Soundpad</small></span><svg class="i"><use href="#i-chevron"/></svg></button>
-  <button type="button" class="opt" id="optAwake"><span class="tx">Не гасить экран<small>Пока пульт открыт</small></span><span class="sw" id="swAwake" role="switch" aria-checked="true"></span></button>
-  <button type="button" class="opt" id="optHaptic"><span class="tx">Вибрация при нажатии</span><span class="sw" id="swHaptic" role="switch" aria-checked="true"></span></button>
-  <button type="button" class="opt danger" id="forgetBtn"><span class="tx">Отключить этот компьютер</span><svg class="i"><use href="#i-x"/></svg></button>
-  <p class="ver" id="ver"></p>
+  <div class="sheet-body scroller">
+    <div class="set-row">
+      <div>
+        <div class="set-lbl">Не гасить экран</div>
+        <div class="set-sub">Держать экран телефона включённым</div>
+      </div>
+      <button type="button" class="switch" id="swWake" role="switch" aria-checked="false" aria-label="Не гасить экран"></button>
+    </div>
+
+    <div class="set-row" id="hapticRow" hidden>
+      <div>
+        <div class="set-lbl">Виброотклик клавиш</div>
+        <div class="set-sub">Тактильная отдача при нажатии</div>
+      </div>
+      <button type="button" class="switch" id="swHaptic" role="switch" aria-checked="true" aria-label="Виброотклик"></button>
+    </div>
+
+    <div class="set-row" style="display:grid;gap:8px;justify-content:stretch">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="set-lbl">Колонок клавиш управления</div>
+        <span class="mono" style="font-size:11px;color:var(--ink-3)" id="colsHint">AUTO</span>
+      </div>
+      <div class="seg-cols" id="colsSeg">
+        <button type="button" class="seg-c" data-cols="0" aria-pressed="true">AUTO</button>
+        <button type="button" class="seg-c" data-cols="2" aria-pressed="false">2 COL</button>
+        <button type="button" class="seg-c" data-cols="3" aria-pressed="false">3 COL</button>
+        <button type="button" class="seg-c" data-cols="4" aria-pressed="false">4 COL</button>
+      </div>
+    </div>
+
+    <div class="set-row" id="apkUpdRow" hidden>
+      <div>
+        <div class="set-lbl" id="apkUpdTitle">Версия приложения</div>
+        <div class="set-sub" id="apkUpdSub">—</div>
+      </div>
+      <button type="button" class="banner-btn signal" id="btnApkUpd">Проверить</button>
+    </div>
+
+    <div class="set-row">
+      <div>
+        <div class="set-lbl">Компьютер</div>
+        <div class="set-sub" id="sheetHostInfo">—</div>
+      </div>
+      <button type="button" class="banner-btn" id="btnUnpair">Сменить ПК</button>
+    </div>
+  </div>
 </dialog>
 
-<dialog class="confirm-dlg" id="confirmDlg" closedby="any" aria-labelledby="cTitle">
+<dialog id="confirmDlg" class="confirm" closedby="any" aria-labelledby="cTitle">
   <h4 id="cTitle">Подтверждение</h4>
   <p id="cBody"></p>
   <div class="confirm-acts">
-    <button type="button" class="c-cancel" id="cCancel">Отмена</button>
-    <button type="button" class="c-ok" id="cOk">Подключить</button>
+    <button type="button" class="cbtn" id="cCancel">Отмена</button>
+    <button type="button" class="cbtn signal" id="cOk">Подтвердить</button>
   </div>
 </dialog>
 
-<div class="toast" id="toast" aria-live="polite"><div id="toastText"></div></div>
+<div class="toast" id="toast" role="status"></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
     <symbol id="i-mic-off" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16"/></symbol>
     <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></symbol>
@@ -618,10 +663,6 @@
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
     <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
-    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
-    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8"/></symbol>
-    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   </defs>
 </svg>
 
@@ -629,14 +670,92 @@
 (() => {
 'use strict';
 const $ = (s) => document.getElementById(s);
+const svgEl = (id) => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('class', 'i');
+  const u = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  u.setAttribute('href', '#i-' + (id || 'bolt'));
+  s.appendChild(u);
+  return s;
+};
+
 const NATIVE = window.PhoneDeckNative || null;
 const LAUNCHER = !!NATIVE && location.protocol === 'file:';
 const HOSTED = !!NATIVE && location.protocol === 'http:';
 const CAN_HOST = LAUNCHER && typeof NATIVE.goHome === 'function';
-const goHome = (q = '') => { try { NATIVE.goHome(q); } catch { location.reload(); } };
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REPO = 'qutlawsoasis-debug/PhoneDeck';
 
-// ---------- top-layer анимация закрытия + light-dismiss фоллбэк ----------
+const STORE_KEY = 'phonedeck_pref_v2';
+const pref = (() => {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; }
+  catch { return {}; }
+})();
+const savePref = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(pref)); } catch {} };
+
+const urlParams = new URLSearchParams(location.search);
+let token = urlParams.get('t') || pref.token || '';
+if (urlParams.get('t')) {
+  pref.token = token;
+  savePref();
+  try { history.replaceState(null, '', location.pathname); } catch {}
+}
+
+let state = { buttons: [], columns: 3, showSounds: true, sounds: [], soundpadOk: false, faceit: false };
+let mode = pref.mode || 'all';
+let sndQuery = '';
+let playingIndex = 0;
+let playingTimer = 0;
+let es = null;
+let esRetry = 0;
+let pollTimer = 0;
+let apkUpdate = null;
+
+function notify(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(notify._t);
+  notify._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function haptic(kind) {
+  if (pref.haptic === false) return;
+  try { NATIVE?.haptic?.(kind || 'tap'); } catch {}
+}
+
+function isPrivateHost(host) {
+  if (!host) return false;
+  if (host === 'localhost') return true;
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (!m) return /^[a-z0-9-]+(\.local)?$/i.test(host);
+  const o = m.slice(1).map(Number);
+  if (o.some((n) => n > 255)) return false;
+  if (o[0] === 10 || o[0] === 127) return true;
+  if (o[0] === 172 && o[1] >= 16 && o[1] <= 31) return true;
+  if (o[0] === 192 && o[1] === 168) return true;
+  if (o[0] === 169 && o[1] === 254) return true;
+  return false;
+}
+
+function parsePairUri(raw) {
+  try {
+    const u = new URL(String(raw || '').trim());
+    if (u.protocol === 'phonedeck:') {
+      const host = u.searchParams.get('h') || '';
+      const port = Number(u.searchParams.get('p') || 8777);
+      const t = u.searchParams.get('t') || '';
+      if (isPrivateHost(host) && port > 0 && port < 65536 && t) return { host, port, token: t };
+    }
+    if (u.protocol === 'http:') {
+      const host = u.hostname;
+      const port = Number(u.port || 80);
+      const t = u.searchParams.get('t') || '';
+      if (isPrivateHost(host) && port > 0 && port < 65536 && t) return { host, port, token: t };
+    }
+  } catch {}
+  return null;
+}
+
 let supportsDisplayTransition;
 function canTransitionDisplay() {
   if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
@@ -664,7 +783,8 @@ async function closeTopLayer(dlg) {
   }
   dlg.close();
 }
-function setupDialog(dlg) {
+
+function wireDialog(dlg) {
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); closeTopLayer(dlg); });
   if (!('closedBy' in HTMLDialogElement.prototype)) {
     dlg.addEventListener('click', (e) => {
@@ -675,19 +795,18 @@ function setupDialog(dlg) {
     });
   }
 }
+wireDialog($('sheet'));
+wireDialog($('confirmDlg'));
 
-function askConfirm(title, text, okLabel = 'Продолжить') {
-  const dlg = $('confirmDlg');
+function askConfirm(title, body, okLabel = 'Подтвердить', danger = false) {
   $('cTitle').textContent = title;
-  $('cBody').textContent = text;
+  $('cBody').textContent = body;
   $('cOk').textContent = okLabel;
+  $('cOk').className = danger ? 'cbtn danger' : 'cbtn signal';
   return new Promise((resolve) => {
+    const dlg = $('confirmDlg');
     let settled = false;
-    const done = (v) => {
-      if (settled) return; settled = true;
-      dlg.removeEventListener('close', onClose);
-      resolve(v);
-    };
+    const done = (v) => { if (settled) return; settled = true; dlg.removeEventListener('close', onClose); resolve(v); };
     const onClose = () => done(false);
     dlg.addEventListener('close', onClose);
     $('cCancel').onclick = () => closeTopLayer(dlg);
@@ -697,565 +816,710 @@ function askConfirm(title, text, okLabel = 'Продолжить') {
   });
 }
 
-const store = {
-  get(k, d) { try { const v = localStorage.getItem('pd.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('pd.' + k, JSON.stringify(v)); } catch {} },
-  del(k) { try { localStorage.removeItem('pd.' + k); } catch {} },
-};
-
-let conn = null;
-function initConn() {
-  if (!LAUNCHER) {
-    const qs = new URLSearchParams(location.search);
-    if (qs.get('t')) { store.set('token', qs.get('t')); history.replaceState(null, '', location.pathname); }
-    const t = store.get('token', '');
-    conn = t ? { base: '', token: t } : null;
-  } else {
-    conn = store.get('conn', null);
+function timeoutSignal(ms) {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return { signal: AbortSignal.timeout(ms), cancel: () => {} };
   }
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  return { signal: c.signal, cancel: () => clearTimeout(t) };
 }
 
-function isPrivateHost(h) {
-  const host = h.replace(/:\d+$/, '');
-  if (/\.local$/i.test(host)) return true;
-  const m = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (!m) return false;
-  const [a, b] = [+m[1], +m[2]];
-  return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254);
-}
-function parsePairing(text) {
-  if (!text) return null;
+async function api(path, body = null, timeout = 3500) {
+  const base = LAUNCHER && pref.host ? `http://${pref.host}:${pref.port || 8777}` : '';
+  const ts = timeoutSignal(timeout);
   try {
-    const u = new URL(String(text).trim());
-    let h = null, t = u.searchParams.get('t');
-    if (u.protocol === 'phonedeck:') h = u.searchParams.get('h');
-    else if (u.protocol === 'http:') h = u.host;
-    if (h && t && /^[\w.-]+:\d{1,5}$/.test(h) && isPrivateHost(h)) return { base: 'http://' + h, token: t };
-  } catch {}
-  return null;
-}
-
-async function api(path, body, c = conn, timeout = 5500) {
-  const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeout) : undefined;
-  let ctl, timer;
-  if (!signal) { ctl = new AbortController(); timer = setTimeout(() => ctl.abort(), timeout); }
-  try {
-    const r = await fetch(c.base + '/api/' + path, {
+    const opts = {
       method: body ? 'POST' : 'GET',
-      signal: signal || ctl.signal,
-      headers: { 'X-Token': c.token, 'Content-Type': 'application/json' },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) { const e = new Error(d.error || 'Компьютер ответил ошибкой ' + r.status); e.status = r.status; throw e; }
-    return d;
-  } catch (e) {
-    if (e.name === 'TimeoutError' || e.name === 'AbortError' || e instanceof TypeError) {
-      const n = new Error('Компьютер не отвечает. Проверь, что PhoneDeck запущен, а телефон в той же сети Wi‑Fi', { cause: e });
-      n.status = 0; throw n;
+      headers: { 'X-Token': token },
+      signal: ts.signal,
+    };
+    if (body) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body);
     }
-    throw e;
-  } finally { if (timer) clearTimeout(timer); }
-}
-
-const prefs = { awake: store.get('awake', true), haptic: store.get('haptic', true), tab: store.get('tab', 'all') };
-function haptic(kind = 'tap') {
-  if (!prefs.haptic) return;
-  if (NATIVE) { try { NATIVE.haptic(kind); } catch {} return; }
-  try { navigator.vibrate && navigator.vibrate(kind === 'error' ? [30, 40, 30] : kind === 'heavy' ? 22 : 9); } catch {}
-}
-let toastT;
-function toast(msg) {
-  $('toastText').textContent = msg; $('toast').classList.add('show');
-  clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('show'), msg.length > 60 ? 4500 : 2800);
-}
-let wakeLock = null;
-async function applyAwake() {
-  if (NATIVE) { try { NATIVE.keepScreenOn(prefs.awake); } catch {} return; }
-  try {
-    if (prefs.awake && (!wakeLock || wakeLock.released)) wakeLock = await navigator.wakeLock?.request('screen');
-    if (!prefs.awake && wakeLock) { await wakeLock.release(); wakeLock = null; }
-  } catch {}
-}
-const fmt = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-function iconNode(icon) {
-  if (/^[a-z-]+$/.test(icon || '') && document.getElementById('i-' + icon)) {
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'i');
-    const use = document.createElementNS(ns, 'use'); use.setAttribute('href', '#i-' + icon); svg.appendChild(use);
-    return svg;
-  }
-  const span = document.createElement('span'); span.className = 'em'; span.textContent = icon || '•';
-  return span;
-}
-
-// ---------- экраны ----------
-function showConnect(errMsg) {
-  $('deck').hidden = true; $('transport').hidden = true; $('connect').hidden = false;
-  closeEs(); closeSheet();
-  $('connErr').textContent = errMsg || '';
-  if (!NATIVE) $('stepScan').textContent = 'Отсканируй камерой телефона QR-код в окне PhoneDeck на вкладке «Подключение»';
-  setManual(false);
-}
-function setManual(on) {
-  $('manual').hidden = !on; $('connIntro').hidden = on;
-  $('mSubmit').hidden = !on;
-  $('scanBtn').hidden = on || !NATIVE;
-  $('manualBtn').hidden = !NATIVE;
-  $('manualBtn').textContent = on ? 'Назад' : 'Ввести адрес вручную';
-  $('mErr').textContent = '';
-  if (on) setTimeout(() => $('mHost').focus(), 60);
-}
-function showDeck() { $('connect').hidden = true; $('deck').hidden = false; $('transport').hidden = false; }
-
-let hostNotBefore = 0;
-function goToPc(c) {
-  if (!CAN_HOST || !c || !c.base || Date.now() < hostNotBefore) return false;
-  location.replace(c.base + '/?t=' + encodeURIComponent(c.token));
-  return true;
-}
-
-async function tryConnect(c, errTarget) {
-  try {
-    const hello = await api('hello', null, c);
-    conn = { ...c, name: hello.name };
-    if (LAUNCHER) store.set('conn', conn);
-    haptic('heavy');
-    if (goToPc(conn)) return true;
-    start(true);
-    return true;
-  } catch (e) {
-    const msg = e.status === 401 ? 'Ключ не подходит: его могли сменить в окне PhoneDeck. Отсканируй QR-код заново' : e.message;
-    (errTarget || $('connErr')).textContent = msg; haptic('error');
-    return false;
+    const r = await fetch(base + path, opts);
+    if (r.status === 401) throw Object.assign(new Error('auth'), { auth: true });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally {
+    ts.cancel();
   }
 }
-async function connectFromLink(c) {
-  if (conn && conn.base === c.base && conn.token === c.token) return start(true);
-  if (conn) {
-    const ok = await askConfirm('Сменить компьютер?', 'Подключить пульт к ' + c.base.replace('http://', '') + '? Текущее подключение будет забыто.');
-    if (!ok) return;
-  }
-  tryConnect(c);
+
+function setConnStatus(kind, label) {
+  const led = $('connLed');
+  led.className = 'led ' + (kind === 'ok' ? 'on' : kind === 'warn' ? 'warn' : 'off');
+  $('connTxt').textContent = label;
 }
 
-$('scanBtn').onclick = () => { $('connErr').textContent = ''; try { NATIVE.scanQr(); } catch { toast('Камера недоступна. Введи адрес вручную'); } };
-$('manualBtn').onclick = () => setManual($('manual').hidden);
-$('manual').onsubmit = async (e) => {
-  e.preventDefault();
-  let h = $('mHost').value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-  if (!/:\d+$/.test(h)) h += ':8777';
-  if (!isPrivateHost(h)) { $('mErr').textContent = 'Нужен адрес из домашней сети, например 192.168.178.47'; return; }
-  const btn = $('mSubmit'); btn.disabled = true; btn.textContent = 'Подключаюсь…';
-  await tryConnect({ base: 'http://' + h, token: $('mToken').value.trim() }, $('mErr'));
-  btn.disabled = false; btn.textContent = 'Подключить';
+function showLauncher(errText) {
+  $('connectView').hidden = false;
+  $('deckView').hidden = true;
+  if (NATIVE) {
+    $('btnScan').hidden = false;
+    $('appVerBadge').textContent = 'APK v' + (NATIVE.appVersion?.() || '2.1');
+    $('btnCheckApkUpd').hidden = false;
+  }
+  if (pref.host) {
+    $('inHost').value = pref.host;
+    $('inPort').value = String(pref.port || 8777);
+    if (CAN_HOST) {
+      $('btnQuickHost').hidden = false;
+      $('btnQuickHost').textContent = `Подключить ${pref.host}:${pref.port || 8777}`;
+    }
+  }
+  if (token) $('inToken').value = token;
+  if (errText) $('pairErr').textContent = errText;
+}
+
+function goHost(cfg) {
+  pref.host = cfg.host;
+  pref.port = cfg.port || 8777;
+  pref.token = cfg.token;
+  token = cfg.token;
+  savePref();
+  if (LAUNCHER && CAN_HOST) {
+    NATIVE.goHome(`http://${cfg.host}:${pref.port}/?t=${encodeURIComponent(cfg.token)}`);
+    return;
+  }
+  $('pairErr').textContent = '';
+  startHosted();
+}
+
+/* ================= ОПИСАНИЕ ДЕЙСТВИЙ ДЛЯ KEYCAPS ================= */
+const SPECIAL_LABELS = {
+  media_play_pause: 'MEDIA // PLAY',
+  media_next: 'MEDIA // NEXT',
+  media_prev: 'MEDIA // PREV',
+  media_stop: 'MEDIA // STOP',
+  volume_up: 'AUDIO // VOL +',
+  volume_down: 'AUDIO // VOL −',
+  volume_mute: 'AUDIO // MUTE',
 };
-
-window.PhoneDeckApp = {
-  onScan(text) {
-    if (!text) return;
-    if (HOSTED) return goHome('?link=' + encodeURIComponent(text));
-    const c = parsePairing(text);
-    if (!c) { $('connErr').textContent = 'Это не QR-код PhoneDeck. Отсканируй код из окна PhoneDeck на компьютере'; haptic('error'); return; }
-    tryConnect(c);
-  },
-  onLink(uri) {
-    const c = parsePairing(uri); if (!c) return;
-    if (HOSTED) { if (c.token === conn?.token && (c.base === location.origin)) return; return goHome('?link=' + encodeURIComponent(uri)); }
-    connectFromLink(c);
-  },
-  onNetworkRestore() {
-    if (conn && !$('deck').hidden && !document.hidden) { listen(); load(); }
-  },
-  onUpdateProgress(stage) {
-    $('updBtn').disabled = true;
-    $('updBtn').textContent = stage === 'installing' ? 'Установка…' : 'Скачиваю…';
-    $('updSub').textContent = stage === 'installing' ? 'Подтверди установку в окне Android' : 'Это займёт несколько секунд';
-  },
-  onUpdateError(msg) { $('updBtn').disabled = false; $('updBtn').textContent = 'Обновить'; toast(msg || 'Обновление не скачалось'); },
-  onBack() {
-    if ($('confirmDlg').open) { closeTopLayer($('confirmDlg')); return true; }
-    if ($('sheet').open) { closeSheet(); return true; }
-    if (!$('connect').hidden && !$('manual').hidden) { setManual(false); return true; }
-    return false;
-  },
-};
-
-// ---------- пульт и вкладки ----------
-let state = { buttons: [], sounds: [], columns: 4, showSounds: true, soundpadOk: true, faceit: false };
-let booted = false;
+function actionSignature(b) {
+  const a = b.action || {};
+  if (a.type === 'hotkey') {
+    if (SPECIAL_LABELS[a.key]) return SPECIAL_LABELS[a.key];
+    return [...(a.mods || []).map((m) => m.toUpperCase()), String(a.key || '').toUpperCase()].filter(Boolean).join('+');
+  }
+  if (a.type === 'chat') return (a.chat === 'team' ? 'TEAM CHAT' : 'ALL CHAT');
+  if (a.type === 'sound') return 'SOUND //' + String(a.sound || 0).padStart(2, '0');
+  if (a.type === 'sp_stop') return 'SP // STOP';
+  if (a.type === 'sp_pause') return 'SP // PAUSE';
+  return '';
+}
 
 function bindPadGesture(el, fn) {
-  let sx = 0, sy = 0, pid = null, moved = false;
+  let sx = 0, sy = 0, pid = null, dead = false;
   el.addEventListener('pointerdown', (e) => {
     if (e.button && e.button !== 0) return;
-    pid = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
-    el.classList.add('down');
+    pid = e.pointerId;
+    sx = e.clientX;
+    sy = e.clientY;
+    dead = false;
+    el.classList.add('pressed');
   });
   el.addEventListener('pointermove', (e) => {
-    if (pid !== e.pointerId || moved) return;
-    if (Math.hypot(e.clientX - sx, e.clientY - sy) > 10) {
-      moved = true; el.classList.remove('down');
+    if (e.pointerId !== pid || dead) return;
+    if (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10) {
+      dead = true;
+      el.classList.remove('pressed');
     }
   });
-  el.addEventListener('pointercancel', () => { pid = null; el.classList.remove('down'); });
-  el.addEventListener('pointerup', (e) => {
-    if (pid !== e.pointerId) return;
+  const clear = (e) => {
+    if (e.pointerId !== pid) return;
+    el.classList.remove('pressed');
+    if (e.type === 'pointerup' && !dead) fn(el);
     pid = null;
-    if (!moved) fn();
-    else el.classList.remove('down');
+  };
+  el.addEventListener('pointerup', clear);
+  el.addEventListener('pointercancel', clear);
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      fn(el);
+    }
   });
-  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } });
-  el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-function applyTab() {
-  const chats = state.buttons.filter((b) => b.type === 'chat');
-  const hasChats = chats.length > 0;
-  const hasSounds = state.showSounds;
-  const showBar = hasChats || hasSounds;
-  $('tabsBar').hidden = !showBar;
-  $('tabChat').hidden = !hasChats;
-  $('tabSounds').hidden = !hasSounds;
-  $('cntChat').textContent = String(chats.length);
-  $('cntSounds').textContent = state.soundpadOk ? String(state.sounds.length) : '0';
-
-  if (prefs.tab === 'chat' && !hasChats) prefs.tab = 'all';
-  if (prefs.tab === 'sounds' && !hasSounds) prefs.tab = 'all';
-
-  document.querySelectorAll('#tabsBar .tab-pill').forEach((t) => {
-    const sel = t.dataset.tab === prefs.tab;
-    t.setAttribute('aria-selected', sel);
-    if (sel) t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  });
-
-  $('padsSection').hidden = prefs.tab === 'chat' || prefs.tab === 'sounds';
-  $('chatSection').hidden = prefs.tab !== 'chat';
-  $('soundsBox').hidden = !(hasSounds && (prefs.tab === 'all' || prefs.tab === 'sounds'));
-}
-
-$('tabsBar').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-tab]');
-  if (!b) return;
-  prefs.tab = b.dataset.tab;
-  store.set('tab', prefs.tab);
+async function fireButton(b, el) {
   haptic('tap');
-  renderPads();
-  applyTab();
-});
-
-function renderPads() {
-  const list = prefs.tab === 'ctrl'
-    ? state.buttons.filter((b) => b.type !== 'chat')
-    : state.buttons;
-  const g = $('pads');
-  g.style.setProperty('--cols', state.columns);
-  g.className = 'pads c' + state.columns;
-  if (!list.length) {
-    const e = document.createElement('div'); e.className = 'empty';
-    e.textContent = 'Кнопок пока нет. Добавь их в окне PhoneDeck на компьютере.';
-    g.replaceChildren(e);
-  } else {
-    const nodes = list.map((b) => {
-      const el = document.createElement('button');
-      el.type = 'button';
-      el.className = 'pad'; el.style.setProperty('--c', /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#f2f2ee');
-      const lb = document.createElement('span'); lb.className = 'lb'; lb.textContent = b.label;
-      el.append(iconNode(b.icon), lb);
-      el.setAttribute('aria-label', b.label);
-      bindPadGesture(el, () => press(el, b));
-      return el;
-    });
-    g.replaceChildren(...nodes);
-    fitLabels(g);
-  }
-
-  const chatNodes = state.buttons.filter((x) => x.type === 'chat').map((b) => {
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'chat-card';
-    card.style.setProperty('--c', /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#3ee89e');
-    const ctx = document.createElement('div'); ctx.className = 'ctx';
-    const ct = document.createElement('div'); ct.className = 'ctitle'; ct.textContent = b.text || b.label || 'Сообщение';
-    ctx.appendChild(ct);
-    const sc = document.createElement('span'); sc.className = 'cscope'; sc.textContent = b.scope === 'team' ? 'КОМАНДЕ' : 'ВСЕМ';
-    card.append(iconNode(b.icon || 'chat'), ctx, sc);
-    bindPadGesture(card, () => press(card, b));
-    return card;
-  });
-  $('chatList').replaceChildren(...chatNodes);
-}
-
-function fitLabels(root) {
-  for (const el of root.querySelectorAll('.pad .lb')) {
-    el.style.fontSize = ''; el.style.overflowWrap = '';
-    let fs = parseFloat(getComputedStyle(el).fontSize);
-    while (el.scrollWidth > el.clientWidth + 0.5 && fs > 10) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
-    if (el.scrollWidth > el.clientWidth + 0.5) el.style.overflowWrap = 'anywhere';
-  }
-}
-document.fonts?.ready.then(() => fitLabels($('pads')));
-addEventListener('resize', () => fitLabels($('pads')));
-
-function flash(el) {
-  el.classList.add('lit', 'down');
-  setTimeout(() => el.classList.remove('down'), 110);
-  setTimeout(() => el.classList.remove('lit'), 180);
-}
-async function press(el, b) {
-  haptic('tap'); flash(el);
-  try { await api('press', { id: b.id }); }
-  catch (e) {
-    haptic('error'); el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad'); toast(e.message);
-    if (e.status === 401) showConnect(e.message);
-    else if (e.status === 404) load();
-  }
-}
-
-function bootWave() {
-  if (reduceMotion) return;
-  const cols = state.columns;
-  [...$('pads').querySelectorAll('.pad')].forEach((el, i) => {
-    const d = (i % cols + Math.floor(i / cols)) * 45;
-    setTimeout(() => { el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 160); }, 60 + d);
-  });
-}
-
-function renderSounds() {
-  const box = $('list');
-  const q = $('q').value.trim().toLowerCase();
-  const list = state.sounds.filter((s) => !q || s.title.toLowerCase().includes(q));
-  $('count').textContent = state.soundpadOk && state.sounds.length ? (q ? `${list.length} из ${state.sounds.length}` : String(state.sounds.length)) : '';
-  const hint = (txt) => { const li = document.createElement('li'); li.className = 'hint'; li.textContent = txt; box.replaceChildren(li); };
-  if (!state.soundpadOk) return hint('Soundpad на компьютере не запущен. Запусти его, и звуки появятся здесь.');
-  if (!state.sounds.length) return hint('В Soundpad пока нет звуков. Перетащи аудиофайлы в его окно на компьютере.');
-  if (!list.length) return hint('Ничего не нашлось. Попробуй другое слово.');
-  const items = list.map((s) => {
-    const li = document.createElement('li');
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'row'; b.dataset.title = s.title;
-    const dot = document.createElement('span'); dot.className = 'play-dot'; dot.appendChild(iconNode('play'));
-    const t = document.createElement('span'); t.className = 't'; t.textContent = s.title;
-    const d = document.createElement('span'); d.className = 'd num'; d.textContent = s.duration;
-    b.append(dot, t, d);
-    b.onclick = async () => {
-      haptic('tap');
-      try { await api('play', { index: s.index }); now.title = s.title; markPlaying(); }
-      catch (e) { haptic('error'); toast(e.message); }
-    };
-    li.appendChild(b); return li;
-  });
-  box.replaceChildren(...items);
-  markPlaying();
-}
-
-let now = { status: 'stopped', pos: 0, dur: 0, title: '', at: 0 };
-const isOn = () => now.status === 'playing' || now.status === 'paused';
-function markPlaying() {
-  for (const r of document.querySelectorAll('.row')) r.classList.toggle('playing', isOn() && r.dataset.title === now.title);
-}
-function renderNow() {
-  const t = $('npTitle');
-  t.textContent = isOn() ? (now.title || 'Звук из Soundpad') : now.status === 'off' ? 'Soundpad не запущен' : 'Ничего не играет';
-  t.classList.toggle('idle', !isOn());
-  $('npEq').classList.toggle('on', now.status === 'playing');
-  const paused = now.status === 'paused';
-  $('pauseUse').setAttribute('href', paused ? '#i-play' : '#i-pause');
-  $('pauseBtn').setAttribute('aria-label', paused ? 'Продолжить' : 'Пауза');
-  if (!isOn()) { $('npBar').style.width = '0'; $('npPos').textContent = '0:00'; $('npDur').textContent = '0:00'; }
-  markPlaying();
-}
-function tick() {
-  if (isOn() && !document.hidden) {
-    const pos = now.status === 'playing' ? Math.min(now.dur, now.pos + (performance.now() - now.at)) : now.pos;
-    $('npBar').style.width = (now.dur ? (pos / now.dur) * 100 : 0) + '%';
-    $('npPos').textContent = fmt(pos); $('npDur').textContent = fmt(now.dur);
-  }
-  requestAnimationFrame(tick);
-}
-requestAnimationFrame(tick);
-
-$('stopBtn').addEventListener('pointerdown', async (e) => {
-  e.preventDefault(); haptic('heavy');
-  const b = $('stopBtn'); b.classList.add('lit'); setTimeout(() => b.classList.remove('lit'), 170);
-  try { await api('stop', {}); now.status = 'stopped'; renderNow(); } catch (er) { toast(er.message); }
-});
-$('pauseBtn').addEventListener('pointerdown', async (e) => {
-  e.preventDefault(); haptic('tap');
-  try { await api('pause', {}); } catch (er) { toast(er.message); }
-});
-
-// ---------- живые события ----------
-let es = null, sseOpen = false, dropped = false, retryT = null;
-function closeEs() { clearTimeout(retryT); if (es) { try { es.close(); } catch {} es = null; } sseOpen = false; }
-function listen() {
-  closeEs();
-  const src = new EventSource(conn.base + '/api/events?t=' + encodeURIComponent(conn.token));
-  es = src;
-  src.onopen = () => { sseOpen = true; setLed(); if (dropped) { dropped = false; load(); } };
-  src.onerror = () => {
-    sseOpen = false; dropped = true; setLed();
-    if (src.readyState === 2 && es === src) {
-      load().then(() => { if (!$('deck').hidden && !document.hidden) retryT = setTimeout(listen, 2500); });
-    }
-  };
-  src.onmessage = (e) => {
-    let m; try { m = JSON.parse(e.data); } catch { return; }
-    if (m.type === 'changed') load();
-    if (m.type === 'now') {
-      now = { status: m.status, pos: m.pos || 0, dur: m.dur || 0, title: m.title || now.title, at: performance.now() };
-      renderNow();
-      if (m.status === 'off' && state.soundpadOk !== false) { state.soundpadOk = false; state.sounds = []; renderSounds(); applyTab(); setLed(); }
-      else if (m.status !== 'off' && state.soundpadOk === false) load();
-    }
-  };
-}
-let offline = false;
-function setLed() {
-  const kind = offline ? 'off' : sseOpen ? 'on' : 'wait';
-  $('led').className = 'led ' + kind;
-  $('chipName').textContent = offline ? 'Нет связи' : sseOpen ? (conn?.name || 'Компьютер') : 'Подключаюсь';
-  $('acPill').hidden = offline || !state.faceit;
-  const n = $('notice'), rb = $('retryBtn');
-  if (offline) {
-    n.hidden = false; $('noticeLed').className = 'led off'; rb.hidden = false;
-    $('noticeText').textContent = 'Компьютер не отвечает. Проверь, что PhoneDeck на нём запущен, а телефон в той же сети Wi‑Fi.';
-  } else if (state.soundpadOk === false) {
-    n.hidden = false; $('noticeLed').className = 'led wait'; rb.hidden = true;
-    $('noticeText').textContent = 'Soundpad на компьютере не запущен. Громкость, музыка и кнопки работают.';
-  } else { n.hidden = true; rb.hidden = true; }
-}
-
-$('retryBtn').onclick = () => { haptic('tap'); listen(); load(); };
-$('acPill').onclick = () => toast('Античит FACEIT блокирует хоткеи и чат CS2 во время игры. Громкость, музыка и Soundpad работают.');
-
-async function load() {
+  el.classList.add('firing');
+  setTimeout(() => el.classList.remove('firing'), 240);
+  if (b.action?.type === 'sound') setPlaying(b.action.sound, b.label);
+  else if (b.action?.type === 'sp_stop') clearPlaying();
   try {
-    const s = await api('state');
-    state = s; offline = false;
-    renderPads();
-    renderSounds();
-    applyTab();
-    setLed();
-    if (goToPc(conn)) return true;
-    if (!booted) { booted = true; requestAnimationFrame(bootWave); }
-    return true;
-  } catch (e) {
-    if (e.status === 401) {
-      if (HOSTED) { goHome('?forget=1'); return false; }
-      showConnect('Ключ не подходит: его сменили в окне PhoneDeck. Отсканируй QR-код заново'); return false;
+    const r = await api('/api/press', { id: b.id });
+    if (r && r.ok === false) {
+      haptic('error');
+      el.classList.add('fail');
+      setTimeout(() => el.classList.remove('fail'), 400);
+      notify(r.error || 'Не сработало');
     }
-    offline = true; setLed();
+  } catch {
+    haptic('error');
+    el.classList.add('fail');
+    setTimeout(() => el.classList.remove('fail'), 400);
+    setConnStatus('err', 'ОФФЛАЙН');
+    $('offBanner').hidden = false;
+  }
+}
+
+async function playSound(s, el) {
+  haptic('tap');
+  setPlaying(s.index, s.title);
+  try {
+    const r = await api('/api/play', { index: s.index });
+    if (r && r.ok === false) {
+      haptic('error');
+      notify(r.error || 'Soundpad не ответил');
+    }
+  } catch {
+    haptic('error');
+    notify('Нет связи с ПК');
+  }
+}
+
+function setPlaying(idx, title) {
+  playingIndex = Number(idx) || 0;
+  clearTimeout(playingTimer);
+  $('dock').classList.add('active');
+  $('dockState').textContent = 'SOUNDPAD // PLAYING #' + String(playingIndex).padStart(2, '0');
+  $('dockTitle').textContent = title || ('Звук #' + playingIndex);
+  playingTimer = setTimeout(() => {
+    playingIndex = 0;
+    $('dock').classList.remove('active');
+    $('dockState').textContent = 'SOUNDPAD // STANDBY';
+    $('dockTitle').textContent = 'Готов к воспроизведению';
+    renderSoundRowsPlaying();
+  }, 6000);
+  renderSoundRowsPlaying();
+}
+function clearPlaying() {
+  playingIndex = 0;
+  clearTimeout(playingTimer);
+  $('dock').classList.remove('active');
+  $('dockState').textContent = 'SOUNDPAD // STANDBY';
+  $('dockTitle').textContent = 'Готов к воспроизведению';
+  renderSoundRowsPlaying();
+}
+function renderSoundRowsPlaying() {
+  document.querySelectorAll('.snd-row[data-idx]').forEach((row) => {
+    const on = Number(row.dataset.idx) === playingIndex && playingIndex > 0;
+    row.classList.toggle('playing', on);
+  });
+}
+
+/* ================= РЕНДЕР КОНСОЛИ ================= */
+function effectiveCols(ctrlsCount) {
+  const forced = Number(pref.cols || 0);
+  if (forced >= 2 && forced <= 4) return forced;
+  const serverCols = Number(state.columns || 3);
+  if (window.innerWidth < 360) return Math.min(2, serverCols);
+  return Math.max(2, Math.min(4, ctrlsCount <= 2 ? 2 : serverCols));
+}
+
+function renderTabs() {
+  const ctrls = state.buttons.filter((b) => b.action?.type !== 'chat');
+  const chats = state.buttons.filter((b) => b.action?.type === 'chat');
+  $('cntAll').textContent = String(state.buttons.length);
+  $('cntPad').textContent = String(ctrls.length);
+  $('cntChat').textContent = String(chats.length);
+  $('cntSnd').textContent = String(state.sounds.length);
+  $('tabSounds').hidden = !state.showSounds;
+  if (mode === 'sounds' && !state.showSounds) mode = 'all';
+
+  $('modeTabs').querySelectorAll('.tab').forEach((tab) => {
+    const active = tab.dataset.mode === mode;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+  });
+}
+
+function buildSectionHead(title, meta) {
+  const h = document.createElement('div');
+  h.className = 'tier-head';
+  const k = document.createElement('span');
+  k.className = 'kicker';
+  k.textContent = title;
+  const m = document.createElement('span');
+  m.className = 'tier-meta';
+  m.textContent = meta;
+  h.append(k, m);
+  return h;
+}
+
+function renderDeck() {
+  renderTabs();
+  const root = $('deckMain');
+  const ctrls = state.buttons.filter((b) => b.action?.type !== 'chat');
+  const chats = state.buttons.filter((b) => b.action?.type === 'chat');
+  const parts = [];
+
+  if ((mode === 'all' || mode === 'pad') && ctrls.length) {
+    const sec = document.createElement('section');
+    sec.appendChild(buildSectionHead('Управление', `${ctrls.length} клавиш`));
+    const grid = document.createElement('div');
+    grid.className = 'ctrl-grid';
+    grid.style.setProperty('--cols', String(effectiveCols(ctrls.length)));
+    ctrls.forEach((b, i) => {
+      const cap = document.createElement('button');
+      cap.type = 'button';
+      cap.className = 'keycap';
+      cap.style.setProperty('--k', b.color || '#ff5500');
+
+      const top = document.createElement('div');
+      top.className = 'keycap-top';
+      const idx = document.createElement('span');
+      idx.className = 'slot-idx';
+      idx.textContent = String(i + 1).padStart(2, '0');
+      const led = document.createElement('span');
+      led.className = 'key-led';
+      top.append(idx, led);
+
+      const mid = document.createElement('div');
+      mid.className = 'keycap-mid';
+      const ico = document.createElement('span');
+      ico.className = 'key-ico';
+      ico.appendChild(svgEl(b.icon));
+      const lbl = document.createElement('span');
+      lbl.className = 'key-lbl';
+      lbl.textContent = b.label || 'Клавиша';
+      mid.append(ico, lbl);
+
+      const act = document.createElement('div');
+      act.className = 'key-act';
+      act.textContent = actionSignature(b);
+
+      cap.append(top, mid, act);
+      bindPadGesture(cap, (el) => fireButton(b, el));
+      grid.appendChild(cap);
+    });
+    sec.appendChild(grid);
+    parts.push(sec);
+  } else if (mode === 'pad') {
+    const e = document.createElement('div');
+    e.className = 'empty-box';
+    e.textContent = 'Нет клавиш управления. Настрой их в окне PhoneDeck на ПК.';
+    parts.push(e);
+  }
+
+  if ((mode === 'all' || mode === 'chat') && chats.length) {
+    const sec = document.createElement('section');
+    sec.appendChild(buildSectionHead('Чат CS2', `${chats.length} макросов`));
+    const grid = document.createElement('div');
+    grid.className = 'chat-grid';
+    chats.forEach((b) => {
+      const strip = document.createElement('button');
+      strip.type = 'button';
+      strip.className = 'chat-strip';
+      strip.style.setProperty('--k', b.color || '#ffb000');
+
+      const head = document.createElement('div');
+      head.className = 'chat-head';
+      const tw = document.createElement('div');
+      tw.className = 'chat-title-wrap';
+      const ico = document.createElement('span');
+      ico.className = 'chat-ico';
+      ico.appendChild(svgEl(b.icon || 'chat'));
+      const lbl = document.createElement('span');
+      lbl.className = 'chat-lbl';
+      lbl.textContent = b.label || 'Макрос';
+      tw.append(ico, lbl);
+
+      const tag = document.createElement('span');
+      tag.className = 'chat-tag';
+      tag.textContent = b.action?.chat === 'team' ? 'TEAM' : 'ALL';
+      head.append(tw, tag);
+
+      const quote = document.createElement('div');
+      quote.className = 'chat-quote';
+      quote.textContent = b.action?.text || '';
+
+      strip.append(head, quote);
+      bindPadGesture(strip, (el) => fireButton(b, el));
+      grid.appendChild(strip);
+    });
+    sec.appendChild(grid);
+    parts.push(sec);
+  } else if (mode === 'chat') {
+    const e = document.createElement('div');
+    e.className = 'empty-box';
+    e.textContent = 'Нет быстрых фраз для чата CS2.';
+    parts.push(e);
+  }
+
+  if ((mode === 'all' || mode === 'sounds') && state.showSounds) {
+    const sec = document.createElement('section');
+    sec.appendChild(buildSectionHead('Soundpad', state.soundpadOk ? `${state.sounds.length} звуков` : 'Не запущен'));
+    if (!state.soundpadOk) {
+      const e = document.createElement('div');
+      e.className = 'empty-box';
+      e.textContent = 'Soundpad не запущен на компьютере. Открой Soundpad, и библиотека появится автоматически.';
+      sec.appendChild(e);
+    } else {
+      const sw = document.createElement('div');
+      sw.className = 'search-wrap';
+      const sp = document.createElement('span');
+      sp.className = 'search-prefix';
+      sp.textContent = 'FIND >';
+      const sin = document.createElement('input');
+      sin.className = 'search-in';
+      sin.placeholder = 'Поиск звука по названию…';
+      sin.value = sndQuery;
+      const scl = document.createElement('button');
+      scl.type = 'button';
+      scl.className = 'search-clear';
+      scl.textContent = '×';
+      scl.hidden = !sndQuery;
+      sw.append(sp, sin, scl);
+
+      const rack = document.createElement('div');
+      rack.className = 'snd-rack';
+
+      const fillRack = () => {
+        const q = sndQuery.trim().toLowerCase();
+        const items = q ? state.sounds.filter((s) => s.title.toLowerCase().includes(q)) : state.sounds;
+        scl.hidden = !q;
+        if (!items.length) {
+          const e = document.createElement('div');
+          e.className = 'empty-box';
+          e.style.border = '0';
+          e.textContent = q ? 'Ничего не найдено' : 'Список звуков пуст';
+          rack.replaceChildren(e);
+          return;
+        }
+        const rows = items.map((s) => {
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'snd-row' + (Number(s.index) === playingIndex && playingIndex > 0 ? ' playing' : '');
+          row.dataset.idx = String(s.index);
+
+          const num = document.createElement('span');
+          num.className = 'snd-num';
+          num.textContent = '#' + String(s.index).padStart(2, '0');
+          const name = document.createElement('span');
+          name.className = 'snd-name';
+          name.textContent = s.title;
+          const tag = document.createElement('span');
+          tag.className = 'snd-tag';
+          tag.textContent = s.tag || 'PLAY';
+
+          row.append(num, name, tag);
+          bindPadGesture(row, (el) => playSound(s, el));
+          return row;
+        });
+        rack.replaceChildren(...rows);
+      };
+
+      sin.addEventListener('input', () => { sndQuery = sin.value; fillRack(); });
+      scl.addEventListener('click', () => { sndQuery = ''; sin.value = ''; fillRack(); sin.focus(); });
+      fillRack();
+      sec.append(sw, rack);
+    }
+    parts.push(sec);
+  }
+
+  root.replaceChildren(...parts);
+  $('dock').hidden = !(state.showSounds && state.soundpadOk);
+  $('faceitPill').hidden = !state.faceit;
+  $('faceitBanner').hidden = !state.faceit;
+}
+
+/* ================= ЗАГРУЗКА И SSE ================= */
+function applyState(d) {
+  if (!d) return;
+  state = {
+    buttons: Array.isArray(d.buttons) ? d.buttons : [],
+    columns: Number(d.columns || 3),
+    showSounds: d.showSounds !== false,
+    sounds: Array.isArray(d.sounds) ? d.sounds : [],
+    soundpadOk: !!d.soundpadOk,
+    faceit: !!d.faceit,
+  };
+  setConnStatus('ok', 'ONLINE');
+  $('offBanner').hidden = true;
+  renderDeck();
+}
+
+async function fetchState() {
+  try {
+    const d = await api('/api/state', null, 4000);
+    applyState(d);
+    return true;
+  } catch (err) {
+    if (err && err.auth) {
+      closeEvents();
+      token = '';
+      pref.token = '';
+      savePref();
+      showLauncher('Ключ доступа устарел — отсканируй QR заново');
+      return false;
+    }
+    setConnStatus('err', 'ОФФЛАЙН');
+    $('offBanner').hidden = false;
+    $('offBannerTxt').textContent = 'Нет ответа от ' + (pref.host || location.hostname);
     return false;
   }
 }
 
-async function start(fresh) {
-  showDeck();
-  if (fresh) booted = false;
-  setLed();
-  api('hello').then((h) => {
-    conn.name = h.name; if (LAUNCHER) store.set('conn', conn); setLed();
-    if (NATIVE && NATIVE.appVersion && h.version && isNewer(h.version, NATIVE.appVersion())) checkAppUpdate(true);
-  }).catch(() => {});
-  listen();
-  await load();
-  applyAwake();
+function closeEvents() {
+  if (es) { try { es.close(); } catch {} es = null; }
+  clearTimeout(pollTimer);
 }
 
-$('q').addEventListener('input', renderSounds);
-document.addEventListener('visibilitychange', () => {
-  if (!conn || $('deck').hidden) return;
-  if (document.hidden) { closeEs(); return; }
-  listen(); load(); applyAwake();
+function openEvents() {
+  closeEvents();
+  if (!token) return;
+  const base = LAUNCHER && pref.host ? `http://${pref.host}:${pref.port || 8777}` : '';
+  try {
+    es = new EventSource(`${base}/api/events?t=${encodeURIComponent(token)}`);
+    es.onopen = () => { esRetry = 0; setConnStatus('ok', 'ONLINE'); $('offBanner').hidden = true; };
+    es.addEventListener('state', (e) => {
+      try { applyState(JSON.parse(e.data)); } catch {}
+    });
+    es.onerror = () => {
+      setConnStatus('warn', 'ПОВТОР');
+      closeEvents();
+      esRetry = Math.min(8000, (esRetry || 800) * 1.6);
+      pollTimer = setTimeout(() => { fetchState().then((ok) => { if (ok) openEvents(); }); }, esRetry);
+    };
+  } catch {}
+}
+
+function startHosted() {
+  if (!token) { showLauncher(''); return; }
+  $('connectView').hidden = true;
+  $('deckView').hidden = false;
+  $('hostSub').textContent = (pref.host || location.hostname) + ':' + (pref.port || location.port || 8777);
+  $('sheetHostInfo').textContent = $('hostSub').textContent;
+  $('hapticRow').hidden = !NATIVE;
+  if (NATIVE) {
+    $('apkUpdRow').hidden = false;
+    $('apkUpdTitle').textContent = 'PhoneDeck Android v' + (NATIVE.appVersion?.() || '2.1');
+    checkApkUpdate(true);
+  }
+  const wakeOn = pref.wake !== false;
+  $('swWake').setAttribute('aria-checked', String(wakeOn));
+  try { NATIVE?.keepScreenOn?.(wakeOn); } catch {}
+  $('swHaptic').setAttribute('aria-checked', String(pref.haptic !== false));
+  updateColsUI();
+
+  setConnStatus('warn', 'СВЯЗЬ...');
+  fetchState().then((ok) => { if (ok) openEvents(); });
+}
+
+/* ================= НАСТРОЙКИ И ВКЛАДКИ ================= */
+function updateColsUI() {
+  const cur = Number(pref.cols || 0);
+  $('colsHint').textContent = cur ? `${cur} COL` : 'AUTO';
+  $('colsSeg').querySelectorAll('.seg-c').forEach((b) => {
+    b.setAttribute('aria-pressed', String(Number(b.dataset.cols) === cur));
+  });
+}
+
+$('modeTabs').addEventListener('click', (e) => {
+  const tab = e.target.closest('.tab[data-mode]');
+  if (!tab) return;
+  mode = tab.dataset.mode;
+  pref.mode = mode;
+  savePref();
+  renderDeck();
+  tab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
 });
 
-// ---------- шторка (<dialog>) ----------
-const sheetEl = $('sheet');
-setupDialog(sheetEl);
-setupDialog($('confirmDlg'));
+$('modeTabs').addEventListener('keydown', (e) => {
+  const tabs = [...$('modeTabs').querySelectorAll('.tab:not([hidden])')];
+  const idx = tabs.indexOf(e.target);
+  if (idx < 0) return;
+  let next = -1;
+  if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+  else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+  else if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = tabs.length - 1;
+  if (next < 0) return;
+  e.preventDefault();
+  tabs[next].focus();
+  tabs[next].click();
+});
 
-function openSheet() {
-  $('shName').textContent = conn?.name || 'Компьютер';
-  $('shLed').className = $('led').className;
-  $('shAddr').textContent = (conn?.base ? conn.base.replace('http://', '') : location.host) + (sseOpen ? ' — на связи' : ' — нет связи');
-  $('forgetBtn').hidden = !NATIVE;
-  $('ver').textContent = 'PhoneDeck ' + (NATIVE && NATIVE.appVersion ? NATIVE.appVersion() : 'в браузере');
-  $('swAwake').setAttribute('aria-checked', prefs.awake); $('swHaptic').setAttribute('aria-checked', prefs.haptic);
-  sheetEl.removeAttribute('data-closing');
-  if (!sheetEl.open) sheetEl.showModal();
-}
-function closeSheet() { closeTopLayer(sheetEl); }
-$('chip').onclick = openSheet;
-$('sheetClose').onclick = closeSheet;
-$('optReconnect').onclick = () => { closeSheet(); haptic('tap'); listen(); load(); toast('Переподключаюсь…'); };
-$('optAwake').onclick = () => { prefs.awake = !prefs.awake; store.set('awake', prefs.awake); $('swAwake').setAttribute('aria-checked', prefs.awake); applyAwake(); haptic(); };
-$('optHaptic').onclick = () => { prefs.haptic = !prefs.haptic; store.set('haptic', prefs.haptic); $('swHaptic').setAttribute('aria-checked', prefs.haptic); haptic(); };
-$('forgetBtn').onclick = () => {
-  closeSheet();
-  if (HOSTED) return goHome('?forget=1');
-  store.del('conn'); conn = null; showConnect();
+$('btnGear').onclick = () => {
+  const dlg = $('sheet');
+  dlg.removeAttribute('data-closing');
+  dlg.showModal();
 };
-(() => {
-  let y0 = null;
-  sheetEl.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
-  sheetEl.addEventListener('touchmove', (e) => { if (y0 === null) return; const dy = Math.max(0, e.touches[0].clientY - y0); sheetEl.style.transition = 'none'; sheetEl.style.transform = `translateY(${dy}px)`; }, { passive: true });
-  sheetEl.addEventListener('touchend', (e) => { const dy = e.changedTouches[0].clientY - (y0 ?? 0); sheetEl.style.transition = ''; sheetEl.style.transform = ''; y0 = null; if (dy > 80) closeSheet(); });
-})();
+$('btnCloseSheet').onclick = () => closeTopLayer($('sheet'));
 
-// ---------- обновление APK ----------
-const REPO = 'qutlawsoasis-debug/PhoneDeck';
-function isNewer(a, b) {
-  const pa = String(a).split(/[.-]/).map((x) => parseInt(x, 10) || 0), pb = String(b).split(/[.-]/).map((x) => parseInt(x, 10) || 0);
-  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
-  return false;
-}
-async function checkAppUpdate(force) {
-  if (!NATIVE || !NATIVE.appVersion) return;
-  const current = NATIVE.appVersion();
-  let rel = store.get('rel', null);
-  if (force || !rel || Date.now() - rel.at > 30 * 60 * 1000) {
-    try {
-      const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
-      if (!r.ok) return;
-      const j = await r.json();
-      const apk = (j.assets || []).find((a) => /^PhoneDeck-[\w.-]+\.apk$/.test(a.name));
-      rel = { at: Date.now(), v: String(j.tag_name || '').replace(/^v/, ''), apk: apk ? apk.browser_download_url : '', page: j.html_url || '' };
-      store.set('rel', rel);
-    } catch { return; }
+$('swWake').onclick = () => {
+  const next = $('swWake').getAttribute('aria-checked') !== 'true';
+  pref.wake = next;
+  savePref();
+  $('swWake').setAttribute('aria-checked', String(next));
+  try { NATIVE?.keepScreenOn?.(next); } catch {}
+};
+$('swHaptic').onclick = () => {
+  const next = $('swHaptic').getAttribute('aria-checked') !== 'true';
+  pref.haptic = next;
+  savePref();
+  $('swHaptic').setAttribute('aria-checked', String(next));
+  if (next) haptic('tap');
+};
+$('colsSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('.seg-c[data-cols]');
+  if (!b) return;
+  pref.cols = Number(b.dataset.cols);
+  savePref();
+  updateColsUI();
+  renderDeck();
+});
+
+$('btnDockPause').onclick = () => { haptic('tap'); api('/api/pause', {}).catch(() => notify('Нет связи')); };
+$('btnDockStop').onclick = () => { haptic('heavy'); clearPlaying(); api('/api/stop', {}).catch(() => notify('Нет связи')); };
+$('btnRetryConn').onclick = () => { setConnStatus('warn', 'СВЯЗЬ...'); fetchState().then((ok) => { if (ok) openEvents(); }); };
+
+$('btnUnpair').onclick = async () => {
+  const ok = await askConfirm('Сменить компьютер?', 'Отключиться от текущего ПК и вернуться к экрану сопряжения?', 'Отключиться', true);
+  if (!ok) return;
+  await closeTopLayer($('sheet'));
+  closeEvents();
+  token = '';
+  pref.token = '';
+  savePref();
+  if (HOSTED && NATIVE) {
+    NATIVE.goHome?.('');
+    return;
   }
-  if (!rel.v || !isNewer(rel.v, current)) { $('updNotice').hidden = true; return; }
-  $('updTitle').textContent = `Вышла версия ${rel.v}`;
-  $('updNotice').hidden = false;
-  $('updBtn').onclick = () => {
-    haptic('tap');
-    if (rel.apk && NATIVE.installUpdate) { window.PhoneDeckApp.onUpdateProgress('downloading'); NATIVE.installUpdate(rel.apk); }
-    else if (NATIVE.openExternal) NATIVE.openExternal(rel.page || `https://github.com/${REPO}/releases/latest`);
-  };
-}
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppUpdate(); });
+  showLauncher('');
+};
 
-initConn();
-setTimeout(() => checkAppUpdate(), 1500);
-if (LAUNCHER) {
-  const qs = new URLSearchParams(location.search);
-  if (qs.get('forget')) { store.del('conn'); conn = null; }
-  if (qs.get('offline')) hostNotBefore = Date.now() + 5000;
-  let link = qs.get('link') || ''; try { link = link || NATIVE.takePendingLink() || ''; } catch {}
-  const fromLink = parsePairing(link);
-  if (fromLink) { if (!conn) showConnect(); else showDeck(); connectFromLink(fromLink); }
-  else if (conn) start(true);
-  else showConnect();
-  try { NATIVE.ready && NATIVE.ready(); } catch {}
-} else if (HOSTED) {
-  let link = ''; try { link = NATIVE.takePendingLink() || ''; } catch {}
-  if (link && parsePairing(link)) goHome('?link=' + encodeURIComponent(link));
-  else if (conn) start(true);
-  else goHome();
-  try { NATIVE.ready && NATIVE.ready(); } catch {}
-} else if (conn) start(true);
-else showConnect();
+/* ================= ЗАПУСК И QR ================= */
+$('btnScan').onclick = () => { try { NATIVE?.scanQr?.(); } catch {} };
+$('btnQuickHost').onclick = () => {
+  if (pref.host && token) goHost({ host: pref.host, port: pref.port || 8777, token });
+};
+$('btnPairManual').onclick = () => {
+  const host = $('inHost').value.trim();
+  const port = Number($('inPort').value.trim() || 8777);
+  const t = $('inToken').value.trim();
+  if (!isPrivateHost(host)) { $('pairErr').textContent = 'Укажи локальный IP-адрес (например 192.168.1.50)'; return; }
+  if (!port || port > 65535) { $('pairErr').textContent = 'Некорректный порт'; return; }
+  if (!t) { $('pairErr').textContent = 'Вставь ключ доступа'; return; }
+  goHost({ host, port, token: t });
+};
+
+/* ================= ОБНОВЛЕНИЕ ANDROID APK ================= */
+function cmpVer(a, b) {
+  const pa = String(a || '').replace(/^v/i, '').split('.').map(Number);
+  const pb = String(b || '').replace(/^v/i, '').split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d) return d;
+  }
+  return 0;
+}
+
+async function checkApkUpdate(silent) {
+  if (!NATIVE) return;
+  const cur = NATIVE.appVersion?.() || '0.0.0';
+  if (!silent) { $('btnApkUpd').disabled = true; $('btnApkUpd').textContent = 'Проверка…'; }
+  const ts = timeoutSignal(6500);
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+      headers: { Accept: 'application/vnd.github+json' },
+      signal: ts.signal,
+    });
+    if (!r.ok) throw new Error('GitHub HTTP ' + r.status);
+    const rel = await r.json();
+    const latest = String(rel.tag_name || '').replace(/^v/i, '');
+    const apk = (rel.assets || []).find((a) => /\.apk$/i.test(a.name || ''));
+    if (latest && apk && cmpVer(latest, cur) > 0) {
+      apkUpdate = { version: latest, url: apk.browser_download_url };
+      $('updBanner').hidden = false;
+      $('updBannerTxt').textContent = `Доступна версия v${latest}`;
+      $('apkUpdSub').textContent = `Новая версия v${latest} готова к установке`;
+      $('btnApkUpd').textContent = `Обновить до v${latest}`;
+    } else {
+      apkUpdate = null;
+      $('updBanner').hidden = true;
+      $('apkUpdSub').textContent = `Установлена актуальная v${cur}`;
+      $('btnApkUpd').textContent = 'Проверить';
+      if (!silent) notify('Обновлений нет');
+    }
+  } catch {
+    $('apkUpdSub').textContent = 'Нет доступа к GitHub';
+    $('btnApkUpd').textContent = 'Проверить';
+    if (!silent) notify('Не удалось проверить');
+  } finally {
+    ts.cancel();
+    $('btnApkUpd').disabled = false;
+  }
+}
+
+async function startApkInstall() {
+  if (!apkUpdate) return checkApkUpdate(false);
+  const ok = await askConfirm('Установить обновление?', `Скачать и установить PhoneDeck v${apkUpdate.version}?`, 'Установить');
+  if (!ok) return;
+  if (typeof NATIVE?.installUpdate === 'function') NATIVE.installUpdate(apkUpdate.url);
+  else NATIVE?.openExternal?.(apkUpdate.url);
+}
+$('btnUpdBanner').onclick = startApkInstall;
+$('btnApkUpd').onclick = startApkInstall;
+$('btnCheckApkUpd').onclick = () => checkApkUpdate(false);
+
+/* ================= МОСТ ANDROID WEBVIEW ================= */
+window.PhoneDeckApp = {
+  onScan(text) {
+    const cfg = parsePairUri(text);
+    if (!cfg) { haptic('error'); notify('Это не QR-код PhoneDeck'); return; }
+    haptic('tap');
+    goHost(cfg);
+  },
+  onLink(uri) {
+    const cfg = parsePairUri(uri);
+    if (cfg) goHost(cfg);
+  },
+  onNetworkRestore() {
+    if (!$('deckView').hidden && token) {
+      fetchState().then((ok) => { if (ok) openEvents(); });
+    }
+  },
+  onUpdateProgress(stage) {
+    $('apkUpdSub').textContent = 'Установка: ' + stage;
+    notify(String(stage || 'Загрузка…'));
+  },
+  onUpdateError(msg) {
+    haptic('error');
+    $('apkUpdSub').textContent = 'Ошибка: ' + msg;
+    notify(String(msg || 'Ошибка обновления'));
+  },
+  onBack() {
+    if ($('confirmDlg').open) { closeTopLayer($('confirmDlg')); return true; }
+    if ($('sheet').open) { closeTopLayer($('sheet')); return true; }
+    return false;
+  },
+};
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !$('deckView').hidden && token) {
+    fetchState().then((ok) => { if (ok && (!es || es.readyState === 2)) openEvents(); });
+  }
+});
+
+let resizeT = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeT);
+  resizeT = setTimeout(() => { if (!$('deckView').hidden) renderDeck(); }, 120);
+});
+
+const pending = NATIVE?.takePendingLink?.();
+const pendingCfg = pending ? parsePairUri(pending) : null;
+if (pendingCfg) goHost(pendingCfg);
+else if (LAUNCHER) showLauncher('');
+else if (token) startHosted();
+else showLauncher('');
+
+try { NATIVE?.ready?.(); } catch {}
 })();
 </script>
 </body>
