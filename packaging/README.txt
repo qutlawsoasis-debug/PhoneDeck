@@ -14,4 +14,4 @@ PhoneDeck — пульт для компьютера в телефоне (нат
 Без приложения (iPhone или любой браузер)
   В окне настроек переключи QR-код на «Браузер» и отсканируй его камерой.
 
-Шрифты Golos Text и JetBrains Mono — SIL Open Font License (OFL-*.txt).
+Шрифт Inter — SIL Open Font License (OFL-Inter.txt).

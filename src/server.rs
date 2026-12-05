@@ -31,10 +31,8 @@ use tokio_stream::StreamExt;
 const DECK_HTML: &str = include_str!("../web/deck.html");
 const SETTINGS_HTML: &str = include_str!("../web/settings.html");
 const ICON_SVG: &str = include_str!("../web/icon.svg");
-const FONT_GOLOS_CYR: &[u8] = include_bytes!("../web/fonts/golos-text-cyrillic-wght-normal.woff2");
-const FONT_GOLOS_LAT: &[u8] = include_bytes!("../web/fonts/golos-text-latin-wght-normal.woff2");
-const FONT_MONO_CYR: &[u8] = include_bytes!("../web/fonts/jetbrains-mono-cyrillic-wght-normal.woff2");
-const FONT_MONO_LAT: &[u8] = include_bytes!("../web/fonts/jetbrains-mono-latin-wght-normal.woff2");
+const FONT_INTER_CYR: &[u8] = include_bytes!("../web/fonts/inter-cyrillic-opsz-normal.woff2");
+const FONT_INTER_LAT: &[u8] = include_bytes!("../web/fonts/inter-latin-opsz-normal.woff2");
 
 #[derive(Debug, Clone)]
 pub enum UiCommand {
@@ -222,10 +220,8 @@ async fn get_manifest() -> Response {
 
 async fn get_font(axum::extract::Path(file): axum::extract::Path<String>) -> Response {
     let bytes: Option<&'static [u8]> = match file.as_str() {
-        "golos-text-cyrillic-wght-normal.woff2" => Some(FONT_GOLOS_CYR),
-        "golos-text-latin-wght-normal.woff2" => Some(FONT_GOLOS_LAT),
-        "jetbrains-mono-cyrillic-wght-normal.woff2" => Some(FONT_MONO_CYR),
-        "jetbrains-mono-latin-wght-normal.woff2" => Some(FONT_MONO_LAT),
+        "inter-cyrillic-opsz-normal.woff2" => Some(FONT_INTER_CYR),
+        "inter-latin-opsz-normal.woff2" => Some(FONT_INTER_LAT),
         _ => None,
     };
     match bytes {

@@ -17,38 +17,23 @@ jobs:
         with:
           node-version: 22
 
-      - name: Fetch Golos Text from @fontsource-variable/golos-text
+      - name: Fetch Inter Variable from @fontsource-variable/inter
         run: |
           set -euo pipefail
-          work="$RUNNER_TEMP/golos"
+          work="$RUNNER_TEMP/inter"
           mkdir -p "$work" out
-          tgz=$(cd "$work" && npm pack @fontsource-variable/golos-text --silent | tail -n 1)
+          tgz=$(cd "$work" && npm pack @fontsource-variable/inter --silent | tail -n 1)
           tar -xzf "$work/$tgz" -C "$work"
           files="$work/package/files"
           ls -la "$files"
-          cp "$files/golos-text-cyrillic-wght-normal.woff2" out/golos-text-cyrillic-wght-normal.woff2
-          cp "$files/golos-text-latin-wght-normal.woff2" out/golos-text-latin-wght-normal.woff2
-          cp "$work/package/LICENSE" out/OFL-Golos.txt
-
-      - name: Fetch JetBrains Mono from @fontsource-variable/jetbrains-mono
-        run: |
-          set -euo pipefail
-          work="$RUNNER_TEMP/jbmono"
-          mkdir -p "$work" out
-          tgz=$(cd "$work" && npm pack @fontsource-variable/jetbrains-mono --silent | tail -n 1)
-          tar -xzf "$work/$tgz" -C "$work"
-          files="$work/package/files"
-          ls -la "$files"
-          cp "$files/jetbrains-mono-cyrillic-wght-normal.woff2" out/jetbrains-mono-cyrillic-wght-normal.woff2
-          cp "$files/jetbrains-mono-latin-wght-normal.woff2" out/jetbrains-mono-latin-wght-normal.woff2
-          cp "$work/package/LICENSE" out/OFL-JetBrainsMono.txt
+          cp "$files/inter-cyrillic-opsz-normal.woff2" out/inter-cyrillic-opsz-normal.woff2
+          cp "$files/inter-latin-opsz-normal.woff2" out/inter-latin-opsz-normal.woff2
+          cp "$work/package/LICENSE" out/OFL-Inter.txt
 
       - name: Check fonts
         run: |
           set -euo pipefail
-          for f in golos-text-cyrillic-wght-normal.woff2 golos-text-latin-wght-normal.woff2 \
-                   jetbrains-mono-cyrillic-wght-normal.woff2 jetbrains-mono-latin-wght-normal.woff2 \
-                   OFL-Golos.txt OFL-JetBrainsMono.txt; do
+          for f in inter-cyrillic-opsz-normal.woff2 inter-latin-opsz-normal.woff2 OFL-Inter.txt; do
             if [ ! -s "out/$f" ]; then
               echo "::error::Missing font file: $f"
               exit 1
@@ -179,8 +164,7 @@ jobs:
           cp target/release/PhoneDeck.exe "$pkg/PhoneDeck.exe"
           touch "$pkg/.release"
           cp packaging/README.txt "$pkg/README.txt"
-          cp web/fonts/OFL-Golos.txt "$pkg/OFL-Golos.txt"
-          cp web/fonts/OFL-JetBrainsMono.txt "$pkg/OFL-JetBrainsMono.txt"
+          cp web/fonts/OFL-Inter.txt "$pkg/OFL-Inter.txt"
           python -c '
           import os, sys, zipfile
           root, out = sys.argv[1], sys.argv[2]
