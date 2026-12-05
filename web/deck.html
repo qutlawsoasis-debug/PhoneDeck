@@ -919,7 +919,13 @@ function renderDeck() {
 
     if (!state.soundpadOk) {
       const e = document.createElement('div'); e.className = 'empty-card';
-      e.textContent = 'Запусти Soundpad на компьютере, и список звуков появится здесь';
+      e.style.cssText = 'display:grid;justify-items:center;gap:12px';
+      const txt = document.createElement('span');
+      txt.textContent = 'Запусти Soundpad на компьютере, и список звуков появится здесь';
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'banner-cta'; btn.textContent = 'Обновить';
+      btn.onclick = () => fetchState();
+      e.append(txt, btn);
       sec.appendChild(e);
     } else {
       const sw = document.createElement('div'); sw.className = 'search-field';
@@ -1011,7 +1017,10 @@ function openEvents() {
     es.onmessage = (e) => {
       try {
         const msg = JSON.parse(e.data);
-        if (msg.type === 'now') updateDock(msg.status, msg.title);
+        if (msg.type === 'now') {
+          updateDock(msg.status, msg.title);
+          if ((msg.status !== 'off') !== state.soundpadOk) fetchState();
+        }
         else if (msg.type === 'config' || msg.type === 'sounds' || msg.type === 'state') fetchState();
       } catch {}
     };
@@ -1051,6 +1060,8 @@ function updateColsUI() {
 $('modeTabs').addEventListener('click', (e) => {
   const tab = e.target.closest('.seg-tab[data-mode]'); if (!tab) return;
   mode = tab.dataset.mode; pref.mode = mode; savePref(); renderDeck();
+  if (mode === 'sounds') fetchState();
+  window.scrollTo({ top: 0, behavior: 'instant' });
   tab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
 });
 $('modeTabs').addEventListener('keydown', (e) => {

@@ -1,6 +1,6 @@
 [package]
 name = "phonedeck"
-version = "2.2.3"
+version = "2.2.4"
 edition = "2021"
 description = "PhoneDeck — tactile remote deck for Soundpad, Discord, CS2 and Windows media"
 
