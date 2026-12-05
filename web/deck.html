@@ -2,8 +2,9 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0a0d11">
+<meta name="theme-color" content="#090b0f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PhoneDeck">
@@ -18,9 +19,12 @@
   @font-face { font-family:"PD Unbounded"; src:url(fonts/unbounded-cyrillic-wght-normal.woff2) format("woff2"); font-weight:200 900; font-display:swap; unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
   @font-face { font-family:"PD Unbounded"; src:url(fonts/unbounded-latin-wght-normal.woff2) format("woff2"); font-weight:200 900; font-display:swap; unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF; }
 
+  @property --fade-start { syntax:"<length>"; inherits:false; initial-value:0px; }
+  @property --fade-end { syntax:"<length>"; inherits:false; initial-value:0px; }
+
   :root {
+    color-scheme: dark;
     --bg:#090b0f;
-    --chassis:#11151b;
     --surface:#161b22;
     --surface-2:#1d232c;
     --well:#07090c;
@@ -38,6 +42,9 @@
     --sans:"PD Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     --display:"PD Unbounded","PD Onest",system-ui,sans-serif;
     --ease:cubic-bezier(.2,.85,.25,1);
+    accent-color: var(--amber);
+    scrollbar-color: #ffffff26 transparent;
+    scrollbar-width: thin;
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body {
@@ -52,6 +59,7 @@
       radial-gradient(600px 380px at 90% 10%, #5cc8ff0c, transparent 60%),
       var(--bg);
   }
+  body:has(dialog[open]) { overflow:hidden; }
   button { font:inherit; color:inherit; border:0; background:none; padding:0; cursor:pointer; text-align:inherit; }
   input { font:inherit; color:inherit; user-select:text; -webkit-user-select:text; }
   svg.i { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; display:block; }
@@ -152,16 +160,28 @@
   .chip .nm { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .chip svg.i { width:15px; height:15px; color:var(--ink-3); }
 
-  /* фильтр вкладок */
+  /* фильтр вкладок с scroll-driven затуханием краёв */
   .tabs-bar {
     display:flex; gap:6px; overflow-x:auto; scrollbar-width:none;
     padding:4px; margin-bottom:14px; border-radius:14px;
     background:var(--well); border:1px solid var(--line);
+    scroll-snap-type:inline proximity; scroll-padding-inline:20px;
+    --fade-size:20px;
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,
+      linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
+    animation:reveal-fade-start linear both, hide-fade-end linear both;
+    animation-timeline:scroll(self inline);
+    animation-range:0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
   }
-  .tabs-bar::-webkit-scrollbar { display:none; }
+  @keyframes reveal-fade-start { to { --fade-start:var(--fade-size); } }
+  @keyframes hide-fade-end { from { --fade-end:var(--fade-size); } }
+  @supports not (scrollbar-width: none) { .tabs-bar::-webkit-scrollbar { display:none; } }
+
   .tab-pill {
-    flex:1; min-width:fit-content; height:34px; padding:0 12px; border-radius:10px;
-    font-size:13px; font-weight:600; color:var(--ink-3);
+    position:relative; flex:1 0 auto; min-width:fit-content; height:34px; padding:0 12px; border-radius:10px;
+    font-size:13px; font-weight:600; color:var(--ink-3); scroll-snap-align:start;
     display:inline-flex; align-items:center; justify-content:center; gap:6px;
     transition:background .18s var(--ease), color .18s, box-shadow .18s;
   }
@@ -169,6 +189,9 @@
     background:linear-gradient(180deg, var(--cap-top), var(--cap-bot));
     color:var(--ink);
     box-shadow:inset 0 1px 0 #ffffff1a, 0 2px 8px #0008;
+  }
+  .tab-pill[aria-selected="true"]::after {
+    content:""; position:absolute; inset:auto 12px 2px; border-block-end:2px solid var(--amber);
   }
   .tab-pill .cnt {
     font-size:11px; padding:1px 6px; border-radius:99px;
@@ -260,7 +283,7 @@
   .pads.c5 .pad .lb { font-size:11px; }
   .pads.c5 .pad::after { top:8px; right:8px; width:5px; height:5px; }
 
-  /* широкие карточки для чата CS2 на отдельной вкладке */
+  /* широкие карточки для чата CS2 */
   .chat-list { display:grid; gap:8px; }
   .chat-card {
     --c:#3ee89e; position:relative; display:grid; grid-template-columns:auto 1fr auto;
@@ -355,21 +378,67 @@
   .tbtn.stop { color:var(--coral); }
   .tbtn.stop.lit { background:var(--coral); color:#2b0800; box-shadow:0 0 22px #ff625977; }
 
-  /* ========== шторка настроек ========== */
-  .scrim { position:fixed; inset:0; z-index:5; background:#000b; opacity:0; pointer-events:none; transition:opacity .25s; }
-  .scrim.open { opacity:1; pointer-events:auto; }
-  .sheet {
-    position:fixed; left:0; right:0; bottom:0; z-index:6; max-width:560px; margin:0 auto;
-    background:linear-gradient(180deg, #191f28, #12161d);
-    border-top:1px solid var(--line-2); border-radius:26px 26px 0 0;
+  /* ========== нативные диалоги (top-layer шторка и подтверждение) ========== */
+  dialog.sheet-dlg {
+    margin:0 auto; inset:auto 0 0 0; width:100%; max-width:560px; max-height:88dvh;
+    border:0; border-top:1px solid var(--line-2); border-radius:26px 26px 0 0;
+    background:linear-gradient(180deg, #191f28, #12161d); color:var(--ink);
     padding:12px 22px calc(env(safe-area-inset-bottom) + 22px);
-    transform:translateY(105%); transition:transform .32s var(--ease);
-    box-shadow:0 -16px 40px #000b;
+    box-shadow:0 -16px 44px #000c;
+    opacity:0;
+    transition-property:opacity, transform, display, overlay;
+    transition-duration:.28s;
+    transition-timing-function:var(--ease);
+    transition-behavior:allow-discrete;
   }
-  .sheet.open { transform:none; }
+  dialog.confirm-dlg {
+    margin:auto; width:min(380px, calc(100vw - 32px));
+    border:1px solid var(--line-2); border-radius:22px;
+    background:linear-gradient(180deg, #191f28, #12161d); color:var(--ink);
+    padding:20px; box-shadow:0 24px 60px #000d;
+    opacity:0;
+    transition-property:opacity, transform, display, overlay;
+    transition-duration:.22s;
+    transition-timing-function:var(--ease);
+    transition-behavior:allow-discrete;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog.sheet-dlg { transform:translateY(32px); }
+    dialog.confirm-dlg { transform:scale(.94); }
+  }
+  :is(dialog.sheet-dlg[open], dialog.confirm-dlg[open]):where(:not([data-closing])) {
+    opacity:1;
+    @starting-style { opacity:0; }
+    @media (prefers-reduced-motion: no-preference) {
+      transform:none;
+      @starting-style {
+        transform:translateY(32px);
+      }
+    }
+    &::backdrop {
+      background-color:rgba(0, 0, 0, 0.68);
+      backdrop-filter:blur(4px);
+      @starting-style { background-color:transparent; }
+    }
+  }
+  dialog.confirm-dlg[open]:where(:not([data-closing])) {
+    @media (prefers-reduced-motion: no-preference) {
+      @starting-style { transform:scale(.94); }
+    }
+  }
+  dialog::backdrop {
+    background-color:rgba(0, 0, 0, 0);
+    transition-property:background-color, display, overlay;
+    transition-duration:.24s;
+    transition-timing-function:var(--ease);
+    transition-behavior:allow-discrete;
+  }
   .grab { width:38px; height:4px; border-radius:2px; background:#ffffff26; margin:0 auto 18px; }
-  .sheet h3 { font-family:var(--display); font-size:20px; font-weight:600; letter-spacing:-.02em; margin:0; display:flex; align-items:center; gap:10px; }
-  .sheet .addr { color:var(--ink-3); font-size:13px; margin:4px 0 18px; }
+  .sheet-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .sheet-dlg h3 { font-family:var(--display); font-size:20px; font-weight:600; letter-spacing:-.02em; margin:0; display:flex; align-items:center; gap:10px; }
+  .sheet-close { width:34px; height:34px; border-radius:10px; background:#ffffff0c; color:var(--ink-2); display:grid; place-items:center; }
+  .sheet-close svg.i { width:18px; height:18px; }
+  .sheet-dlg .addr { color:var(--ink-3); font-size:13px; margin:4px 0 18px; }
   .opt { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:58px; border-top:1px solid var(--line); width:100%; }
   .opt .tx { line-height:1.3; }
   .opt .tx small { display:block; color:var(--ink-3); font-size:12.5px; margin-top:2px; }
@@ -379,6 +448,13 @@
   .sw[aria-checked="true"]::after { transform:translateX(18px); background:#211400; }
   .opt.danger { color:var(--coral); font-weight:600; }
   .ver { color:var(--ink-3); font-size:12px; margin:16px 0 0; text-align:center; }
+
+  .confirm-dlg h4 { font-family:var(--display); font-size:17px; margin:0 0 8px; }
+  .confirm-dlg p { color:var(--ink-2); font-size:14px; line-height:1.45; margin:0 0 18px; }
+  .confirm-acts { display:flex; gap:10px; justify-content:flex-end; }
+  .confirm-acts button { height:40px; padding:0 16px; border-radius:11px; font-weight:600; font-size:14px; }
+  .confirm-acts .c-cancel { background:var(--surface-2); color:var(--ink-2); }
+  .confirm-acts .c-ok { background:var(--amber); color:#211400; }
 
   .toast { position:fixed; left:16px; right:16px; bottom:calc(env(safe-area-inset-bottom) + 106px); z-index:7; display:flex; justify-content:center; pointer-events:none; }
   .toast div {
@@ -390,7 +466,10 @@
   .toast.show div { opacity:1; transform:none; }
 
   @media (min-width:560px) { .pads { gap:12px; } }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
+  @media (prefers-reduced-motion: reduce) {
+    dialog.sheet-dlg, dialog.confirm-dlg, dialog::backdrop { transition-duration:.1s !important; }
+    *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; }
+  }
 </style>
 </head>
 <body>
@@ -419,38 +498,38 @@
 
   <div class="grow"></div>
   <p class="err" id="connErr" role="alert"></p>
-  <button class="btn-primary" id="scanBtn"><svg class="i"><use href="#i-scan"/></svg>Сканировать QR-код</button>
+  <button type="button" class="btn-primary" id="scanBtn"><svg class="i"><use href="#i-scan"/></svg>Сканировать QR-код</button>
   <button class="btn-primary" id="mSubmit" form="manual" type="submit" hidden>Подключить</button>
-  <button class="btn-quiet" id="manualBtn">Ввести адрес вручную</button>
+  <button type="button" class="btn-quiet" id="manualBtn">Ввести адрес вручную</button>
 </section>
 
 <main class="deck" id="deck" hidden>
   <header class="top">
     <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>PhoneDeck</div>
     <div class="top-right">
-      <button class="ac-pill" id="acPill" hidden title="Античит активен">FACEIT</button>
-      <button class="chip" id="chip" aria-label="Подключение и настройки пульта">
+      <button type="button" class="ac-pill" id="acPill" hidden title="Античит активен">FACEIT</button>
+      <button type="button" class="chip" id="chip" aria-label="Подключение и настройки пульта">
         <span class="led wait" id="led"></span><span class="nm" id="chipName">Подключаюсь</span><svg class="i"><use href="#i-chevron"/></svg>
       </button>
     </div>
   </header>
 
-  <div class="tabs-bar" id="tabsBar" role="tablist" hidden>
-    <button class="tab-pill" role="tab" data-tab="all" aria-selected="true">Всё</button>
-    <button class="tab-pill" role="tab" data-tab="ctrl" aria-selected="false">Пульт</button>
-    <button class="tab-pill" role="tab" data-tab="chat" aria-selected="false" id="tabChat" hidden>Чат CS2 <span class="cnt" id="cntChat">0</span></button>
-    <button class="tab-pill" role="tab" data-tab="sounds" aria-selected="false" id="tabSounds" hidden>Звуки <span class="cnt" id="cntSounds">0</span></button>
+  <div class="tabs-bar" id="tabsBar" role="tablist" aria-label="Разделы пульта" hidden>
+    <button type="button" class="tab-pill" role="tab" data-tab="all" aria-selected="true">Всё</button>
+    <button type="button" class="tab-pill" role="tab" data-tab="ctrl" aria-selected="false">Пульт</button>
+    <button type="button" class="tab-pill" role="tab" data-tab="chat" aria-selected="false" id="tabChat" hidden>Чат CS2 <span class="cnt" id="cntChat">0</span></button>
+    <button type="button" class="tab-pill" role="tab" data-tab="sounds" aria-selected="false" id="tabSounds" hidden>Звуки <span class="cnt" id="cntSounds">0</span></button>
   </div>
 
   <div class="notice upd" id="updNotice" hidden>
     <span class="led wait"></span>
     <span class="tx"><span id="updTitle">Вышла новая версия</span><small id="updSub">Приложение обновится, кнопки и подключение сохранятся</small></span>
-    <button id="updBtn">Обновить</button>
+    <button type="button" id="updBtn">Обновить</button>
   </div>
 
   <div class="notice" id="notice" hidden>
     <span class="notice-main"><span class="led" id="noticeLed"></span><span id="noticeText"></span></span>
-    <button class="retry-btn" id="retryBtn" hidden>Повторить</button>
+    <button type="button" class="retry-btn" id="retryBtn" hidden>Повторить</button>
   </div>
 
   <section id="padsSection">
@@ -479,22 +558,33 @@
       </div>
       <div class="meta num"><span id="npPos">0:00</span><div class="bar"><i id="npBar"></i></div><span id="npDur">0:00</span></div>
     </div>
-    <button class="tbtn" id="pauseBtn" aria-label="Пауза"><svg class="i"><use href="#i-pause" id="pauseUse"/></svg></button>
-    <button class="tbtn stop" id="stopBtn" aria-label="Остановить звук"><svg class="i"><use href="#i-stop"/></svg></button>
+    <button type="button" class="tbtn" id="pauseBtn" aria-label="Пауза"><svg class="i"><use href="#i-pause" id="pauseUse"/></svg></button>
+    <button type="button" class="tbtn stop" id="stopBtn" aria-label="Остановить звук"><svg class="i"><use href="#i-stop"/></svg></button>
   </div>
 </div>
 
-<div class="scrim" id="scrim"></div>
-<aside class="sheet" id="sheet" aria-hidden="true" aria-label="Настройки пульта">
+<dialog class="sheet-dlg" id="sheet" closedby="any" aria-labelledby="shName">
   <div class="grab"></div>
-  <h3><span class="led" id="shLed"></span><span id="shName">Компьютер</span></h3>
+  <div class="sheet-head">
+    <h3><span class="led" id="shLed"></span><span id="shName">Компьютер</span></h3>
+    <button type="button" class="sheet-close" id="sheetClose" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
   <p class="addr num" id="shAddr"></p>
-  <button class="opt" id="optReconnect"><span class="tx">Переподключиться к ПК<small>Обновить статус кнопок и Soundpad</small></span><svg class="i"><use href="#i-chevron"/></svg></button>
-  <button class="opt" id="optAwake"><span class="tx">Не гасить экран<small>Пока пульт открыт</small></span><span class="sw" id="swAwake" role="switch" aria-checked="true"></span></button>
-  <button class="opt" id="optHaptic"><span class="tx">Вибрация при нажатии</span><span class="sw" id="swHaptic" role="switch" aria-checked="true"></span></button>
-  <button class="opt danger" id="forgetBtn"><span class="tx">Отключить этот компьютер</span><svg class="i"><use href="#i-x"/></svg></button>
+  <button type="button" class="opt" id="optReconnect"><span class="tx">Переподключиться к ПК<small>Обновить статус кнопок и Soundpad</small></span><svg class="i"><use href="#i-chevron"/></svg></button>
+  <button type="button" class="opt" id="optAwake"><span class="tx">Не гасить экран<small>Пока пульт открыт</small></span><span class="sw" id="swAwake" role="switch" aria-checked="true"></span></button>
+  <button type="button" class="opt" id="optHaptic"><span class="tx">Вибрация при нажатии</span><span class="sw" id="swHaptic" role="switch" aria-checked="true"></span></button>
+  <button type="button" class="opt danger" id="forgetBtn"><span class="tx">Отключить этот компьютер</span><svg class="i"><use href="#i-x"/></svg></button>
   <p class="ver" id="ver"></p>
-</aside>
+</dialog>
+
+<dialog class="confirm-dlg" id="confirmDlg" closedby="any" aria-labelledby="cTitle">
+  <h4 id="cTitle">Подтверждение</h4>
+  <p id="cBody"></p>
+  <div class="confirm-acts">
+    <button type="button" class="c-cancel" id="cCancel">Отмена</button>
+    <button type="button" class="c-ok" id="cOk">Подключить</button>
+  </div>
+</dialog>
 
 <div class="toast" id="toast" aria-live="polite"><div id="toastText"></div></div>
 
@@ -546,6 +636,67 @@ const CAN_HOST = LAUNCHER && typeof NATIVE.goHome === 'function';
 const goHome = (q = '') => { try { NATIVE.goHome(q); } catch { location.reload(); } };
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// ---------- top-layer анимация закрытия + light-dismiss фоллбэк ----------
+let supportsDisplayTransition;
+function canTransitionDisplay() {
+  if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+  if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) return false;
+  const probe = document.createElement('div');
+  probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+  document.body.appendChild(probe);
+  getComputedStyle(probe).display;
+  probe.style.display = 'none';
+  supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+  probe.remove();
+  return supportsDisplayTransition;
+}
+function supportsTopLayerExit() {
+  return window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay();
+}
+async function closeTopLayer(dlg) {
+  if (!dlg.open) return;
+  if (!supportsTopLayerExit()) {
+    dlg.setAttribute('data-closing', '');
+    const anims = dlg.getAnimations({ subtree: true });
+    if (anims.length) await Promise.race([Promise.allSettled(anims.map((a) => a.finished)), new Promise((r) => setTimeout(r, 400))]);
+    if (!dlg.hasAttribute('data-closing')) return;
+    dlg.removeAttribute('data-closing');
+  }
+  dlg.close();
+}
+function setupDialog(dlg) {
+  dlg.addEventListener('cancel', (e) => { e.preventDefault(); closeTopLayer(dlg); });
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    dlg.addEventListener('click', (e) => {
+      if (e.target !== dlg) return;
+      const r = dlg.getBoundingClientRect();
+      if (r.top <= e.clientY && e.clientY <= r.bottom && r.left <= e.clientX && e.clientX <= r.right) return;
+      closeTopLayer(dlg);
+    });
+  }
+}
+
+function askConfirm(title, text, okLabel = 'Продолжить') {
+  const dlg = $('confirmDlg');
+  $('cTitle').textContent = title;
+  $('cBody').textContent = text;
+  $('cOk').textContent = okLabel;
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (v) => {
+      if (settled) return; settled = true;
+      dlg.removeEventListener('close', onClose);
+      resolve(v);
+    };
+    const onClose = () => done(false);
+    dlg.addEventListener('close', onClose);
+    $('cCancel').onclick = () => closeTopLayer(dlg);
+    $('cOk').onclick = () => { done(true); closeTopLayer(dlg); };
+    dlg.removeAttribute('data-closing');
+    dlg.showModal();
+  });
+}
+
 const store = {
   get(k, d) { try { const v = localStorage.getItem('pd.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('pd.' + k, JSON.stringify(v)); } catch {} },
@@ -585,11 +736,13 @@ function parsePairing(text) {
 }
 
 async function api(path, body, c = conn, timeout = 5500) {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), timeout);
+  const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeout) : undefined;
+  let ctl, timer;
+  if (!signal) { ctl = new AbortController(); timer = setTimeout(() => ctl.abort(), timeout); }
   try {
     const r = await fetch(c.base + '/api/' + path, {
-      method: body ? 'POST' : 'GET', signal: ctl.signal,
+      method: body ? 'POST' : 'GET',
+      signal: signal || ctl.signal,
       headers: { 'X-Token': c.token, 'Content-Type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined,
     });
@@ -597,11 +750,12 @@ async function api(path, body, c = conn, timeout = 5500) {
     if (!r.ok) { const e = new Error(d.error || 'Компьютер ответил ошибкой ' + r.status); e.status = r.status; throw e; }
     return d;
   } catch (e) {
-    if (e.name === 'AbortError' || e instanceof TypeError) {
-      const n = new Error('Компьютер не отвечает. Проверь, что PhoneDeck запущен, а телефон в той же сети Wi‑Fi'); n.status = 0; throw n;
+    if (e.name === 'TimeoutError' || e.name === 'AbortError' || e instanceof TypeError) {
+      const n = new Error('Компьютер не отвечает. Проверь, что PhoneDeck запущен, а телефон в той же сети Wi‑Fi', { cause: e });
+      n.status = 0; throw n;
     }
     throw e;
-  } finally { clearTimeout(timer); }
+  } finally { if (timer) clearTimeout(timer); }
 }
 
 const prefs = { awake: store.get('awake', true), haptic: store.get('haptic', true), tab: store.get('tab', 'all') };
@@ -640,7 +794,7 @@ function showConnect(errMsg) {
   $('deck').hidden = true; $('transport').hidden = true; $('connect').hidden = false;
   closeEs(); closeSheet();
   $('connErr').textContent = errMsg || '';
-  if (!NATIVE) $('stepScan').innerHTML = 'Отсканируй камерой телефона QR-код в&nbsp;окне PhoneDeck на&nbsp;вкладке «Подключение»';
+  if (!NATIVE) $('stepScan').textContent = 'Отсканируй камерой телефона QR-код в окне PhoneDeck на вкладке «Подключение»';
   setManual(false);
 }
 function setManual(on) {
@@ -676,9 +830,12 @@ async function tryConnect(c, errTarget) {
     return false;
   }
 }
-function connectFromLink(c) {
+async function connectFromLink(c) {
   if (conn && conn.base === c.base && conn.token === c.token) return start(true);
-  if (conn && !confirm('Подключить пульт к компьютеру ' + c.base.replace('http://', '') + '? Текущее подключение будет забыто.')) return;
+  if (conn) {
+    const ok = await askConfirm('Сменить компьютер?', 'Подключить пульт к ' + c.base.replace('http://', '') + '? Текущее подключение будет забыто.');
+    if (!ok) return;
+  }
   tryConnect(c);
 }
 
@@ -688,7 +845,7 @@ $('manual').onsubmit = async (e) => {
   e.preventDefault();
   let h = $('mHost').value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   if (!/:\d+$/.test(h)) h += ':8777';
-  if (!isPrivateHost(h)) { $('mErr').textContent = 'Нужен адрес из домашней сети, например 192.168.1.20'; return; }
+  if (!isPrivateHost(h)) { $('mErr').textContent = 'Нужен адрес из домашней сети, например 192.168.178.47'; return; }
   const btn = $('mSubmit'); btn.disabled = true; btn.textContent = 'Подключаюсь…';
   await tryConnect({ base: 'http://' + h, token: $('mToken').value.trim() }, $('mErr'));
   btn.disabled = false; btn.textContent = 'Подключить';
@@ -717,7 +874,8 @@ window.PhoneDeckApp = {
   },
   onUpdateError(msg) { $('updBtn').disabled = false; $('updBtn').textContent = 'Обновить'; toast(msg || 'Обновление не скачалось'); },
   onBack() {
-    if ($('sheet').classList.contains('open')) { closeSheet(); return true; }
+    if ($('confirmDlg').open) { closeTopLayer($('confirmDlg')); return true; }
+    if ($('sheet').open) { closeSheet(); return true; }
     if (!$('connect').hidden && !$('manual').hidden) { setManual(false); return true; }
     return false;
   },
@@ -766,7 +924,9 @@ function applyTab() {
   if (prefs.tab === 'sounds' && !hasSounds) prefs.tab = 'all';
 
   document.querySelectorAll('#tabsBar .tab-pill').forEach((t) => {
-    t.setAttribute('aria-selected', t.dataset.tab === prefs.tab);
+    const sel = t.dataset.tab === prefs.tab;
+    t.setAttribute('aria-selected', sel);
+    if (sel) t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
 
   $('padsSection').hidden = prefs.tab === 'chat' || prefs.tab === 'sounds';
@@ -791,29 +951,28 @@ function renderPads() {
   const g = $('pads');
   g.style.setProperty('--cols', state.columns);
   g.className = 'pads c' + state.columns;
-  g.replaceChildren();
   if (!list.length) {
     const e = document.createElement('div'); e.className = 'empty';
-    e.innerHTML = 'Кнопок пока нет.<br>Добавь их в&nbsp;окне PhoneDeck на&nbsp;компьютере.';
-    g.appendChild(e);
+    e.textContent = 'Кнопок пока нет. Добавь их в окне PhoneDeck на компьютере.';
+    g.replaceChildren(e);
   } else {
-    for (const b of list) {
+    const nodes = list.map((b) => {
       const el = document.createElement('button');
+      el.type = 'button';
       el.className = 'pad'; el.style.setProperty('--c', /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#f2f2ee');
       const lb = document.createElement('span'); lb.className = 'lb'; lb.textContent = b.label;
       el.append(iconNode(b.icon), lb);
       el.setAttribute('aria-label', b.label);
       bindPadGesture(el, () => press(el, b));
-      g.appendChild(el);
-    }
+      return el;
+    });
+    g.replaceChildren(...nodes);
     fitLabels(g);
   }
 
-  // вкладка Чат CS2 — удобные широкие карточки с полным текстом
-  const cl = $('chatList');
-  cl.replaceChildren();
-  for (const b of state.buttons.filter((x) => x.type === 'chat')) {
+  const chatNodes = state.buttons.filter((x) => x.type === 'chat').map((b) => {
     const card = document.createElement('button');
+    card.type = 'button';
     card.className = 'chat-card';
     card.style.setProperty('--c', /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#3ee89e');
     const ctx = document.createElement('div'); ctx.className = 'ctx';
@@ -822,8 +981,9 @@ function renderPads() {
     const sc = document.createElement('span'); sc.className = 'cscope'; sc.textContent = b.scope === 'team' ? 'КОМАНДЕ' : 'ВСЕМ';
     card.append(iconNode(b.icon || 'chat'), ctx, sc);
     bindPadGesture(card, () => press(card, b));
-    cl.appendChild(card);
-  }
+    return card;
+  });
+  $('chatList').replaceChildren(...chatNodes);
 }
 
 function fitLabels(root) {
@@ -862,18 +1022,18 @@ function bootWave() {
 }
 
 function renderSounds() {
-  const box = $('list'); box.replaceChildren();
+  const box = $('list');
   const q = $('q').value.trim().toLowerCase();
   const list = state.sounds.filter((s) => !q || s.title.toLowerCase().includes(q));
   $('count').textContent = state.soundpadOk && state.sounds.length ? (q ? `${list.length} из ${state.sounds.length}` : String(state.sounds.length)) : '';
-  const hint = (html) => { const li = document.createElement('li'); li.className = 'hint'; li.innerHTML = html; box.appendChild(li); };
-  if (!state.soundpadOk) return hint('Soundpad на&nbsp;компьютере не&nbsp;запущен. Запусти его, и&nbsp;звуки появятся здесь.');
-  if (!state.sounds.length) return hint('В&nbsp;Soundpad пока нет звуков. Перетащи аудиофайлы в&nbsp;его окно на&nbsp;компьютере.');
-  if (!list.length) return hint('Ничего не&nbsp;нашлось. Попробуй другое слово.');
-  const frag = document.createDocumentFragment();
-  for (const s of list) {
+  const hint = (txt) => { const li = document.createElement('li'); li.className = 'hint'; li.textContent = txt; box.replaceChildren(li); };
+  if (!state.soundpadOk) return hint('Soundpad на компьютере не запущен. Запусти его, и звуки появятся здесь.');
+  if (!state.sounds.length) return hint('В Soundpad пока нет звуков. Перетащи аудиофайлы в его окно на компьютере.');
+  if (!list.length) return hint('Ничего не нашлось. Попробуй другое слово.');
+  const items = list.map((s) => {
     const li = document.createElement('li');
     const b = document.createElement('button');
+    b.type = 'button';
     b.className = 'row'; b.dataset.title = s.title;
     const dot = document.createElement('span'); dot.className = 'play-dot'; dot.appendChild(iconNode('play'));
     const t = document.createElement('span'); t.className = 't'; t.textContent = s.title;
@@ -884,9 +1044,9 @@ function renderSounds() {
       try { await api('play', { index: s.index }); now.title = s.title; markPlaying(); }
       catch (e) { haptic('error'); toast(e.message); }
     };
-    li.appendChild(b); frag.appendChild(li);
-  }
-  box.appendChild(frag);
+    li.appendChild(b); return li;
+  });
+  box.replaceChildren(...items);
   markPlaying();
 }
 
@@ -1011,7 +1171,11 @@ document.addEventListener('visibilitychange', () => {
   listen(); load(); applyAwake();
 });
 
-// ---------- шторка ----------
+// ---------- шторка (<dialog>) ----------
+const sheetEl = $('sheet');
+setupDialog(sheetEl);
+setupDialog($('confirmDlg'));
+
 function openSheet() {
   $('shName').textContent = conn?.name || 'Компьютер';
   $('shLed').className = $('led').className;
@@ -1019,23 +1183,25 @@ function openSheet() {
   $('forgetBtn').hidden = !NATIVE;
   $('ver').textContent = 'PhoneDeck ' + (NATIVE && NATIVE.appVersion ? NATIVE.appVersion() : 'в браузере');
   $('swAwake').setAttribute('aria-checked', prefs.awake); $('swHaptic').setAttribute('aria-checked', prefs.haptic);
-  $('sheet').classList.add('open'); $('scrim').classList.add('open'); $('sheet').setAttribute('aria-hidden', 'false');
+  sheetEl.removeAttribute('data-closing');
+  if (!sheetEl.open) sheetEl.showModal();
 }
-function closeSheet() { $('sheet').classList.remove('open'); $('scrim').classList.remove('open'); $('sheet').setAttribute('aria-hidden', 'true'); }
+function closeSheet() { closeTopLayer(sheetEl); }
 $('chip').onclick = openSheet;
-$('scrim').onclick = closeSheet;
+$('sheetClose').onclick = closeSheet;
 $('optReconnect').onclick = () => { closeSheet(); haptic('tap'); listen(); load(); toast('Переподключаюсь…'); };
 $('optAwake').onclick = () => { prefs.awake = !prefs.awake; store.set('awake', prefs.awake); $('swAwake').setAttribute('aria-checked', prefs.awake); applyAwake(); haptic(); };
 $('optHaptic').onclick = () => { prefs.haptic = !prefs.haptic; store.set('haptic', prefs.haptic); $('swHaptic').setAttribute('aria-checked', prefs.haptic); haptic(); };
 $('forgetBtn').onclick = () => {
+  closeSheet();
   if (HOSTED) return goHome('?forget=1');
   store.del('conn'); conn = null; showConnect();
 };
 (() => {
-  let y0 = null; const sh = $('sheet');
-  sh.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
-  sh.addEventListener('touchmove', (e) => { if (y0 === null) return; const dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transition = 'none'; sh.style.transform = `translateY(${dy}px)`; }, { passive: true });
-  sh.addEventListener('touchend', (e) => { const dy = e.changedTouches[0].clientY - (y0 ?? 0); sh.style.transition = ''; sh.style.transform = ''; y0 = null; if (dy > 80) closeSheet(); });
+  let y0 = null;
+  sheetEl.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+  sheetEl.addEventListener('touchmove', (e) => { if (y0 === null) return; const dy = Math.max(0, e.touches[0].clientY - y0); sheetEl.style.transition = 'none'; sheetEl.style.transform = `translateY(${dy}px)`; }, { passive: true });
+  sheetEl.addEventListener('touchend', (e) => { const dy = e.changedTouches[0].clientY - (y0 ?? 0); sheetEl.style.transition = ''; sheetEl.style.transform = ''; y0 = null; if (dy > 80) closeSheet(); });
 })();
 
 // ---------- обновление APK ----------

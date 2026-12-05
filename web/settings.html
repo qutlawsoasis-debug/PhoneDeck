@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PhoneDeck</title>
 <link rel="icon" href="/icon.svg">
@@ -12,6 +13,7 @@
   @font-face { font-family:"PD Unbounded"; src:url(fonts/unbounded-latin-wght-normal.woff2) format("woff2"); font-weight:200 900; font-display:swap; unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF; }
 
   :root {
+    color-scheme: dark;
     --bg:#090b0f;
     --desk:#0c0f14;
     --surface:#141920;
@@ -31,6 +33,9 @@
     --sans:"PD Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     --display:"PD Unbounded","PD Onest",system-ui,sans-serif;
     --ease:cubic-bezier(.2,.85,.25,1);
+    --scrollbar-thumb:#4f5968;
+    --scrollbar-track:transparent;
+    accent-color: var(--amber);
   }
   * { box-sizing:border-box; }
   html,body {
@@ -46,11 +51,17 @@
   :focus-visible { outline:2px solid var(--amber); outline-offset:2px; }
   [hidden] { display:none !important; }
 
-  /* скроллбары */
-  ::-webkit-scrollbar { width:8px; height:8px; }
-  ::-webkit-scrollbar-track { background:transparent; }
-  ::-webkit-scrollbar-thumb { background:#ffffff18; border-radius:4px; }
-  ::-webkit-scrollbar-thumb:hover { background:#ffffff2c; }
+  /* стандартные скроллбары + фоллбэк */
+  .scroller {
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    scrollbar-width: thin;
+  }
+  @supports not (scrollbar-color: auto) {
+    .scroller { scrollbar-width: auto; }
+    .scroller::-webkit-scrollbar { width:8px; height:8px; }
+    .scroller::-webkit-scrollbar-track { background:var(--scrollbar-track); }
+    .scroller::-webkit-scrollbar-thumb { background:var(--scrollbar-thumb); border-radius:4px; }
+  }
 
   /* ---------- верхняя панель ---------- */
   .bar {
@@ -71,10 +82,10 @@
   .tab:hover { color:var(--ink-2); }
   .tab[aria-selected="true"] { color:var(--ink); }
   .tab[aria-selected="true"]::after {
-    content:""; position:absolute; left:12px; right:12px; bottom:0; height:2px;
-    border-radius:2px; background:var(--amber); box-shadow:0 0 10px #ffb54799;
+    content:""; position:absolute; left:12px; right:12px; bottom:0;
+    border-block-end:2px solid var(--amber);
   }
-  .status { margin-left:auto; display:flex; align-items:center; gap:14px; color:var(--ink-3); font-size:13px; }
+  .status { margin-left:auto; display:flex; align-items:center; gap:12px; color:var(--ink-3); font-size:13px; }
   .status-pill {
     display:inline-flex; align-items:center; gap:7px; height:30px; padding:0 12px;
     border-radius:15px; background:var(--surface); border:1px solid var(--line); color:var(--ink-2); font-weight:550;
@@ -89,8 +100,8 @@
   .led.off { background:var(--coral); box-shadow:0 0 8px #ff625988; }
   .led.wait { background:var(--amber); box-shadow:0 0 8px #ffb54788; }
 
-  main { flex:1; min-height:0; display:flex; }
-  .view { flex:1; min-height:0; display:grid; }
+  main { flex:1; min-height:0; display:grid; grid-template-columns:1fr; grid-template-rows:1fr; }
+  .view { grid-area:1 / 1; min-height:0; display:grid; }
   .view[hidden] { display:none; }
 
   /* ---------- вкладка «Пульт» ---------- */
@@ -100,13 +111,13 @@
       radial-gradient(640px 420px at 50% 8%, #ffb5470c, transparent 70%),
       radial-gradient(500px 360px at 20% 70%, #5cc8ff08, transparent 70%),
       var(--desk);
-    overflow:auto; display:flex; flex-direction:column; align-items:center;
+    overflow-y:auto; display:flex; flex-direction:column; align-items:center;
     padding:26px 24px; gap:20px;
   }
   .device {
     width:372px; flex:none;
     background:linear-gradient(180deg, #12161d, #0a0c10);
-    border-radius:42px; padding:20px 16px 24px;
+    border-radius:42px; padding:16px 16px 24px;
     border:1px solid #ffffff1a;
     box-shadow:
       inset 0 1px 0 #ffffff1c,
@@ -114,6 +125,7 @@
       0 0 0 8px #ffffff0c,
       0 30px 64px #000000cc;
   }
+  .speaker { width:54px; height:5px; border-radius:3px; background:#05070a; border:1px solid #ffffff10; margin:0 auto 14px; }
   .dtop { display:flex; align-items:center; justify-content:space-between; margin:0 2px 14px; }
   .dtop .brand { font-size:13.5px; } .dtop .mark { width:18px; height:18px; }
   .dchip {
@@ -193,9 +205,34 @@
   .sw[aria-checked="true"] { background:var(--amber); }
   .sw[aria-checked="true"]::after { transform:translateX(16px); background:#211400; }
 
-  /* инспектор */
+  /* инспектор с тенями скроллинга (scroll-state) */
   .insp { border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--bg); }
-  .insp-body { flex:1; overflow:auto; padding:22px 22px 28px; }
+  .insp-body {
+    flex:1; overflow-y:auto; padding:22px 22px 28px;
+    container-type:scroll-state;
+  }
+  .insp-body::before,
+  .insp-body::after {
+    content:""; display:block; position:sticky; block-size:12px; z-index:2;
+    pointer-events:none; opacity:0; transition:opacity .2s;
+  }
+  .insp-body::before {
+    inset-block-start:-22px; margin-block-end:-12px;
+    background:radial-gradient(farthest-side at 50% 0, rgba(0,0,0,.55), transparent);
+  }
+  .insp-body::after {
+    inset-block-end:-28px; margin-block-start:-12px;
+    background:radial-gradient(farthest-side at 50% 100%, rgba(0,0,0,.55), transparent);
+  }
+  @container scroll-state(scrollable: block-start) { .insp-body::before { opacity:1; } }
+  @container scroll-state(scrollable: block-end) { .insp-body::after { opacity:1; } }
+  @supports not (container-type: scroll-state) {
+    .insp-body::before, .insp-body::after { animation:show-sh linear both; animation-timeline:scroll(); }
+    .insp-body::before { animation-range:0 24px; }
+    .insp-body::after { animation-direction:reverse; animation-range:calc(100% - 24px) 100%; }
+  }
+  @keyframes show-sh { to { opacity:1; } }
+
   .insp-body.swap { animation:swap .16s var(--ease); }
   @keyframes swap { from { opacity:.25; transform:translateY(4px); } }
   .insp h2 { font-family:var(--display); font-size:18px; font-weight:600; letter-spacing:-.02em; line-height:1.2; margin:0; overflow-wrap:anywhere; }
@@ -285,7 +322,7 @@
   .btn svg.i { width:16px; height:16px; }
 
   /* ---------- вкладка «Подключение» ---------- */
-  #viewConn { overflow:auto; background:radial-gradient(760px 420px at 30% 0%, #ffb5470a, transparent 65%), var(--bg); }
+  #viewConn { overflow-y:auto; background:radial-gradient(760px 420px at 30% 0%, #ffb5470a, transparent 65%), var(--bg); }
   .conn { max-width:980px; width:100%; margin:0 auto; padding:38px 32px; display:grid; grid-template-columns:316px minmax(0,1fr); gap:44px; align-items:start; }
   .qrcard {
     background:linear-gradient(180deg, #171c24, #11151b); border:1px solid var(--line-2);
@@ -319,6 +356,46 @@
   .danger-links .linkbtn.red { color:var(--coral); text-decoration-color:#ff625955; }
   .foot { color:var(--ink-3); font-size:12px; margin-top:20px; }
 
+  /* ---------- нативный top-layer диалог подтверждения ---------- */
+  dialog.confirm-dlg {
+    margin:auto; width:min(420px, calc(100vw - 32px));
+    border:1px solid var(--line-2); border-radius:20px;
+    background:linear-gradient(180deg, #191f28, #12161d); color:var(--ink);
+    padding:22px; box-shadow:0 24px 60px #000d;
+    opacity:0;
+    transition-property:opacity, transform, display, overlay;
+    transition-duration:.22s;
+    transition-timing-function:var(--ease);
+    transition-behavior:allow-discrete;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog.confirm-dlg { transform:scale(.95); }
+  }
+  dialog.confirm-dlg[open]:where(:not([data-closing])) {
+    opacity:1;
+    @starting-style { opacity:0; }
+    @media (prefers-reduced-motion: no-preference) {
+      transform:scale(1);
+      @starting-style { transform:scale(.95); }
+    }
+    &::backdrop {
+      background-color:rgba(0,0,0,.65);
+      backdrop-filter:blur(4px);
+      @starting-style { background-color:transparent; }
+    }
+  }
+  dialog.confirm-dlg::backdrop {
+    background-color:rgba(0,0,0,0);
+    transition-property:background-color, display, overlay;
+    transition-duration:.22s;
+    transition-timing-function:var(--ease);
+    transition-behavior:allow-discrete;
+  }
+  dialog.confirm-dlg h4 { font-family:var(--display); font-size:17px; margin:0 0 8px; }
+  dialog.confirm-dlg p { color:var(--ink-2); font-size:14px; line-height:1.45; margin:0 0 18px; }
+  .confirm-acts { display:flex; gap:10px; justify-content:flex-end; }
+  .confirm-acts .btn.danger-fill { background:var(--coral); border-color:transparent; color:#2b0800; }
+
   .toast { position:fixed; left:50%; bottom:24px; transform:translate(-50%, 8px); background:#202731; border:1px solid var(--line-2); padding:11px 16px; border-radius:12px; font-size:13.5px;
            box-shadow:0 12px 32px #000b; opacity:0; pointer-events:none; transition:opacity .2s, transform .25s var(--ease); max-width:480px; z-index:20; }
   .toast.show { opacity:1; transform:translate(-50%, 0); }
@@ -331,28 +408,32 @@
     .conn { grid-template-columns:1fr; padding:20px; gap:24px; }
     .qrcard { position:static; }
   }
+  @media (prefers-reduced-motion: reduce) {
+    dialog.confirm-dlg, dialog.confirm-dlg::backdrop { transition-duration:.1s !important; }
+  }
 </style>
 </head>
 <body>
 
 <header class="bar">
   <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>PhoneDeck</div>
-  <nav class="tabs" role="tablist">
-    <button class="tab" role="tab" id="tabDeck" aria-selected="true" aria-controls="viewDeck">Пульт</button>
-    <button class="tab" role="tab" id="tabConn" aria-selected="false" aria-controls="viewConn">Подключение</button>
+  <nav class="tabs" id="mainTabs" role="tablist" aria-label="Разделы настроек">
+    <button type="button" class="tab" role="tab" id="tabDeck" aria-selected="true">Пульт</button>
+    <button type="button" class="tab" role="tab" id="tabConn" aria-selected="false">Подключение</button>
   </nav>
   <div class="status">
     <span class="saved fade" id="saved">Сохранено</span>
-    <button class="upd-pill" id="updPill" hidden></button>
-    <button class="status-pill ac" id="acStatus" hidden><span class="led wait"></span>FACEIT активен</button>
+    <button type="button" class="upd-pill" id="updPill" hidden></button>
+    <button type="button" class="status-pill ac" id="acStatus" hidden><span class="led wait"></span>FACEIT активен</button>
     <span class="status-pill" id="phones"><span class="led" id="phonesLed"></span><span id="phonesText">Телефон не подключён</span></span>
   </div>
 </header>
 
 <main>
-  <section class="view" id="viewDeck" role="tabpanel">
-    <div class="desk">
+  <section class="view" id="viewDeck" role="tabpanel" aria-labelledby="tabDeck" tabindex="0">
+    <div class="desk scroller">
       <div class="device" aria-label="Так пульт выглядит на телефоне">
+        <div class="speaker" aria-hidden="true"></div>
         <div class="dtop">
           <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>PhoneDeck</div>
           <div class="dchip"><span class="led on"></span><b id="dName">Компьютер</b></div>
@@ -364,26 +445,26 @@
       </div>
       <p class="deskhint">Нажми на&nbsp;кнопку для настройки. Перетаскивай, чтобы поменять порядок.</p>
       <div class="deskctl">
-        <div>Кнопок в&nbsp;ряду <span class="seg" id="cols"><button data-c="3">3</button><button data-c="4">4</button><button data-c="5">5</button></span></div>
+        <div>Кнопок в&nbsp;ряду <span class="seg" id="cols"><button type="button" data-c="3">3</button><button type="button" data-c="4">4</button><button type="button" data-c="5">5</button></span></div>
         <label><span class="sw" id="swSounds" role="switch" tabindex="0" aria-checked="true"></span>Список звуков под&nbsp;кнопками</label>
       </div>
     </div>
 
     <aside class="insp" aria-label="Настройка кнопки">
-      <div class="insp-body" id="insp"></div>
+      <div class="insp-body scroller" id="insp"></div>
       <div class="insp-foot" id="inspFoot" hidden>
-        <button class="btn primary" id="bTest"><svg class="i"><use href="#i-play"/></svg>Проверить</button>
-        <button class="btn" id="bDelay" title="Нажмёт сочетание через 3 секунды — чтобы успеть кликнуть поле записи в Discord">Через 3&nbsp;с</button>
-        <button class="btn ghost" id="bDup" title="Сделать копию этой кнопки">Копия</button>
-        <button class="btn danger" id="bDel">Удалить</button>
+        <button type="button" class="btn primary" id="bTest"><svg class="i"><use href="#i-play"/></svg>Проверить</button>
+        <button type="button" class="btn" id="bDelay" title="Нажмёт сочетание через 3 секунды — чтобы успеть кликнуть поле записи в Discord">Через 3&nbsp;с</button>
+        <button type="button" class="btn ghost" id="bDup" title="Сделать копию этой кнопки">Копия</button>
+        <button type="button" class="btn danger" id="bDel">Удалить</button>
       </div>
     </aside>
   </section>
 
-  <section class="view" id="viewConn" role="tabpanel" hidden>
+  <section class="view scroller" id="viewConn" role="tabpanel" aria-labelledby="tabConn" hidden="until-found">
     <div class="conn">
       <div class="qrcard">
-        <span class="seg" id="qrMode"><button data-m="app" aria-pressed="true">Приложение</button><button data-m="web" aria-pressed="false">Браузер</button></span>
+        <span class="seg" id="qrMode"><button type="button" data-m="app" aria-pressed="true">Приложение</button><button type="button" data-m="web" aria-pressed="false">Браузер</button></span>
         <div class="qr" id="qr"></div>
         <p class="note" id="qrNote"></p>
         <select class="input" id="ipSel" hidden aria-label="Сеть"></select>
@@ -399,30 +480,39 @@
 
         <h2>Если камера не&nbsp;сработала</h2>
         <div class="creds">
-          <button class="cred" id="credHost"><small>Адрес</small><b id="cHost">—</b></button>
-          <button class="cred" id="credKey"><small>Ключ</small><b id="cKey">—</b></button>
+          <button type="button" class="cred" id="credHost"><small>Адрес</small><b id="cHost">—</b></button>
+          <button type="button" class="cred" id="credKey"><small>Ключ</small><b id="cKey">—</b></button>
         </div>
 
         <h2>Состояние</h2>
         <div class="checks">
-          <div class="check"><span class="led" id="fwLed"></span><span class="tx"><b id="fwTitle">Проверяю брандмауэр</b><span id="fwText"></span></span><button class="btn primary" id="fwBtn" hidden>Разрешить</button></div>
+          <div class="check"><span class="led" id="fwLed"></span><span class="tx"><b id="fwTitle">Проверяю брандмауэр</b><span id="fwText"></span></span><button type="button" class="btn primary" id="fwBtn" hidden>Разрешить</button></div>
           <div class="check"><span class="led" id="phLed"></span><span class="tx"><b id="phTitle">Телефон не подключён</b><span>Пульт на&nbsp;телефоне показывает зелёную точку, когда связь есть.</span></span><span></span></div>
           <div class="check"><span class="led" id="fcLed"></span><span class="tx"><b id="fcTitle">Античит</b><span id="fcText"></span></span><span></span></div>
           <div class="check"><span></span><span class="tx"><b>Запускать вместе с&nbsp;Windows</b><span>PhoneDeck будет ждать телефон в&nbsp;трее с&nbsp;самого включения компьютера.</span></span><span class="sw" id="swAuto" role="switch" tabindex="0" aria-checked="false"></span></div>
           <div class="check"><span class="led" id="admLed"></span><span class="tx"><b>Поверх игр от&nbsp;администратора</b><span id="admText"></span></span><span class="sw" id="swAdmin" role="switch" tabindex="0" aria-checked="false"></span></div>
-          <div class="check"><span class="led" id="updLed"></span><span class="tx"><b id="updTitle">Проверяю обновления</b><span id="updText"></span></span><span class="acts"><button class="btn" id="updCheck">Проверить</button><button class="btn primary" id="updBtn" hidden>Обновить</button></span></div>
+          <div class="check"><span class="led" id="updLed"></span><span class="tx"><b id="updTitle">Проверяю обновления</b><span id="updText"></span></span><span class="acts"><button type="button" class="btn" id="updCheck">Проверить</button><button type="button" class="btn primary" id="updBtn" hidden>Обновить</button></span></div>
           <div class="check"><span></span><span class="tx"><b>Обновлять автоматически</b><span>Новая версия ставится сама, когда пультом никто не&nbsp;пользуется. Кнопки и&nbsp;ключ сохраняются.</span></span><span class="sw" id="swUpd" role="switch" tabindex="0" aria-checked="true"></span></div>
         </div>
 
         <div class="danger-links">
-          <button class="linkbtn" id="newToken">Сменить ключ</button>
-          <button class="linkbtn red" id="quit">Выключить PhoneDeck</button>
+          <button type="button" class="linkbtn" id="newToken">Сменить ключ</button>
+          <button type="button" class="linkbtn red" id="quit">Выключить PhoneDeck</button>
         </div>
         <p class="foot num" id="foot"></p>
       </div>
     </div>
   </section>
 </main>
+
+<dialog class="confirm-dlg" id="confirmDlg" closedby="any" aria-labelledby="cTitle">
+  <h4 id="cTitle">Подтверждение</h4>
+  <p id="cBody"></p>
+  <div class="confirm-acts">
+    <button type="button" class="btn" id="cCancel">Отмена</button>
+    <button type="button" class="btn primary" id="cOk">Подтвердить</button>
+  </div>
+</dialog>
 
 <div class="toast" id="toast" role="status"></div>
 
@@ -467,6 +557,65 @@
 const $ = (s) => document.getElementById(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const uid = () => Math.random().toString(16).slice(2, 10);
+
+// ---------- нативный top-layer confirm ----------
+let supportsDisplayTransition;
+function canTransitionDisplay() {
+  if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+  if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) return false;
+  const probe = document.createElement('div');
+  probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+  document.body.appendChild(probe);
+  getComputedStyle(probe).display;
+  probe.style.display = 'none';
+  supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+  probe.remove();
+  return supportsDisplayTransition;
+}
+function supportsTopLayerExit() {
+  return window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay();
+}
+async function closeTopLayer(dlg) {
+  if (!dlg.open) return;
+  if (!supportsTopLayerExit()) {
+    dlg.setAttribute('data-closing', '');
+    const anims = dlg.getAnimations({ subtree: true });
+    if (anims.length) await Promise.race([Promise.allSettled(anims.map((a) => a.finished)), new Promise((r) => setTimeout(r, 400))]);
+    if (!dlg.hasAttribute('data-closing')) return;
+    dlg.removeAttribute('data-closing');
+  }
+  dlg.close();
+}
+const cDlg = $('confirmDlg');
+cDlg.addEventListener('cancel', (e) => { e.preventDefault(); closeTopLayer(cDlg); });
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  cDlg.addEventListener('click', (e) => {
+    if (e.target !== cDlg) return;
+    const r = cDlg.getBoundingClientRect();
+    if (r.top <= e.clientY && e.clientY <= r.bottom && r.left <= e.clientX && e.clientX <= r.right) return;
+    closeTopLayer(cDlg);
+  });
+}
+function askConfirm(title, text, okLabel = 'Подтвердить', danger = false) {
+  $('cTitle').textContent = title;
+  $('cBody').textContent = text;
+  $('cOk').textContent = okLabel;
+  $('cOk').className = danger ? 'btn danger-fill' : 'btn primary';
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (v) => {
+      if (settled) return; settled = true;
+      cDlg.removeEventListener('close', onClose);
+      resolve(v);
+    };
+    const onClose = () => done(false);
+    cDlg.addEventListener('close', onClose);
+    $('cCancel').onclick = () => closeTopLayer(cDlg);
+    $('cOk').onclick = () => { done(true); closeTopLayer(cDlg); };
+    cDlg.removeAttribute('data-closing');
+    cDlg.showModal();
+  });
+}
 
 const ICONS = ['mic','mic-off','headphones','headphones-off','volume-up','volume-down','volume-x','music',
                'play','pause','play-pause','stop','skip-prev','skip-next','megaphone','bell',
@@ -561,9 +710,10 @@ function lightUp(el) { el.classList.add('lit'); setTimeout(() => el.classList.re
 function renderPreview() {
   const g = $('pads');
   g.style.setProperty('--cols', state.columns); g.className = 'pads c' + state.columns;
-  g.innerHTML = '';
+  g.replaceChildren();
   for (const b of state.buttons) {
     const el = document.createElement('button');
+    el.type = 'button';
     el.className = 'pad' + (b.id === selId ? ' sel' : '');
     el.style.setProperty('--c', /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#f1f4f8');
     el.draggable = true; el.title = describe(b);
@@ -583,13 +733,14 @@ function renderPreview() {
     g.appendChild(el);
   }
   const add = document.createElement('button');
+  add.type = 'button';
   add.className = 'pad add'; add.innerHTML = iconSvg('plus') + 'Кнопка'; add.title = 'Добавить кнопку';
   add.onclick = () => select(null, true);
   g.appendChild(add);
   fitLabels(g);
 
   const ds = $('dSounds');
-  if (!state.showSounds) { ds.hidden = true; ds.innerHTML = ''; }
+  if (!state.showSounds) { ds.hidden = true; ds.replaceChildren(); }
   else {
     ds.hidden = false;
     if (!state.soundpadOk) ds.innerHTML = '<h4>Звуки</h4><div class="dhint">Soundpad не&nbsp;запущен</div>';
@@ -629,8 +780,8 @@ function renderInspector(animate) {
       <h2>${adding ? 'Новая кнопка' : 'Собери свой пульт'}</h2>
       <p class="sub">${adding ? 'Возьми готовую или начни с&nbsp;пустой.' : 'Выбери кнопку на&nbsp;превью или добавь новую.'}</p>
       <div class="presets">
-        <button class="preset" data-blank="1"><span class="dot" style="--c:#ffb547">${iconSvg('plus')}</span><span><b>Пустая кнопка</b><span>${state.sounds.length ? 'Звук из Soundpad — выберешь какой' : 'Настроишь сам'}</span></span></button>
-        ${PRESETS.map((p, i) => `<button class="preset" data-p="${i}"><span class="dot" style="--c:${p.color}">${iconSvg(p.icon)}</span><span><b>${esc(p.label)}</b><span>${esc(p.hint)}</span></span></button>`).join('')}
+        <button type="button" class="preset" data-blank="1"><span class="dot" style="--c:#ffb547">${iconSvg('plus')}</span><span><b>Пустая кнопка</b><span>${state.sounds.length ? 'Звук из Soundpad — выберешь какой' : 'Настроишь сам'}</span></span></button>
+        ${PRESETS.map((p, i) => `<button type="button" class="preset" data-p="${i}"><span class="dot" style="--c:${p.color}">${iconSvg(p.icon)}</span><span><b>${esc(p.label)}</b><span>${esc(p.hint)}</span></span></button>`).join('')}
       </div>`;
     box.querySelectorAll('[data-p]').forEach((x) => x.onclick = () => { const { hint, ...p } = PRESETS[+x.dataset.p]; addButton(p); });
     box.querySelector('[data-blank]').onclick = () => {
@@ -657,14 +808,14 @@ function renderInspector(animate) {
 
     <div class="grp">
       <h3>Значок</h3>
-      <div class="icons">${ICONS.map((n) => `<button data-icon="${n}" aria-pressed="${b.icon === n}" title="${n}">${iconSvg(n)}</button>`).join('')}</div>
+      <div class="icons">${ICONS.map((n) => `<button type="button" data-icon="${n}" aria-pressed="${b.icon === n}" title="${n}">${iconSvg(n)}</button>`).join('')}</div>
       <div class="emoji-row">или эмодзи <input class="input" id="fEmoji" maxlength="8" value="${ICONS.includes(b.icon) ? '' : esc(b.icon)}" placeholder="😎"></div>
     </div>
 
     <div class="grp">
       <h3>Подсветка</h3>
       <div class="swatches">
-        ${PALETTE.map(([c, n]) => `<button class="swatch" style="--c:${c}" data-color="${c}" aria-pressed="${b.color.toLowerCase() === c}" title="${n}" aria-label="${n}"></button>`).join('')}
+        ${PALETTE.map(([c, n]) => `<button type="button" class="swatch" style="--c:${c}" data-color="${c}" aria-pressed="${b.color.toLowerCase() === c}" title="${n}" aria-label="${n}"></button>`).join('')}
         <label class="custom" title="Свой цвет"><input type="color" id="fColor" value="${b.color}" aria-label="Свой цвет"></label>
       </div>
     </div>
@@ -672,7 +823,7 @@ function renderInspector(animate) {
     <div class="grp">
       <h3>Что делает</h3>
       <div class="actions" role="radiogroup">
-        ${ACTIONS.map((a) => `<button class="act" role="radio" data-type="${a.type}" aria-checked="${b.type === a.type}">${iconSvg(a.icon)}<span><b>${a.title}</b><span>${a.desc}</span></span></button>`).join('')}
+        ${ACTIONS.map((a) => `<button type="button" class="act" role="radio" data-type="${a.type}" aria-checked="${b.type === a.type}">${iconSvg(a.icon)}<span><b>${a.title}</b><span>${a.desc}</span></span></button>`).join('')}
       </div>
 
       <div class="detail" ${b.type === 'sound' ? '' : 'hidden'}>
@@ -682,13 +833,13 @@ function renderInspector(animate) {
             ${state.sounds.map((s) => `<option ${s.title === b.sound ? 'selected' : ''}>${esc(s.title)}</option>`).join('')}
             ${!state.sounds.length && !b.sound ? '<option value="">Список звуков пуст</option>' : ''}
           </select>
-          <button class="sq" id="fRefresh" title="Обновить список звуков" aria-label="Обновить список звуков">${iconSvg('refresh')}</button>
+          <button type="button" class="sq" id="fRefresh" title="Обновить список звуков" aria-label="Обновить список звуков">${iconSvg('refresh')}</button>
         </div>
         <p class="note">${!state.soundpadOk ? 'Soundpad не&nbsp;запущен — включи его, потом обнови список.' : soundMissing ? 'Этого звука больше нет в&nbsp;Soundpad. Выбери другой.' : 'Звуки берутся из&nbsp;Soundpad. Новые появятся после обновления списка.'}</p>
       </div>
 
       <div class="detail" ${b.type === 'chat' ? '' : 'hidden'}>
-        <div class="row2" style="margin-bottom:10px"><span class="seg" id="fScope"><button data-scope="all" aria-pressed="${b.scope !== 'team'}">Всем</button><button data-scope="team" aria-pressed="${b.scope === 'team'}">Команде</button></span></div>
+        <div class="row2" style="margin-bottom:10px"><span class="seg" id="fScope"><button type="button" data-scope="all" aria-pressed="${b.scope !== 'team'}">Всем</button><button type="button" data-scope="team" aria-pressed="${b.scope === 'team'}">Команде</button></span></div>
         <textarea class="input chat-text" id="fText" maxlength="250" rows="5" placeholder="Текст сообщения. Enter — новая строка">${esc(b.text || '')}</textarea>
         <p class="note">Работает, когда на&nbsp;экране CS2: PhoneDeck нажмёт ${b.scope === 'team' ? '<kbd>U</kbd>' : '<kbd>Y</kbd>'}, вставит текст и&nbsp;нажмёт Enter. Античит FACEIT блокирует ввод в&nbsp;матче.</p>
       </div>
@@ -696,14 +847,14 @@ function renderInspector(animate) {
       <div class="detail" ${b.type === 'hotkey' ? '' : 'hidden'}>
         <div class="combo" id="fCombo" tabindex="0" aria-label="Сочетание клавиш">${b.keys ? comboKbd(b.keys) : '<span class="ph">Сочетание не задано</span>'}</div>
         <div class="builder">
-          <div class="mods">${MODS.map(([m, l]) => `<button class="mod" data-mod="${m}" aria-pressed="${mods.includes(m)}">${l}</button>`).join('')}</div>
+          <div class="mods">${MODS.map(([m, l]) => `<button type="button" class="mod" data-mod="${m}" aria-pressed="${mods.includes(m)}">${l}</button>`).join('')}</div>
           <div class="row2">
             <select class="input" id="fKey" aria-label="Клавиша">
               <option value="">Клавиша…</option>
               ${KEY_GROUPS.map(([g, ks]) => `<optgroup label="${g}">${ks.map(([v, l]) => `<option value="${v}" ${v === key ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>`).join('')}
               <optgroup label="Медиа и громкость">${Object.entries(SPECIAL).map(([v, l]) => `<option value="${v}" ${v === special ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>
             </select>
-            <button class="btn" id="fRec">${iconSvg('keyboard')}Записать</button>
+            <button type="button" class="btn" id="fRec">${iconSvg('keyboard')}Записать</button>
           </div>
         </div>
         <p class="note">Громкость и&nbsp;музыка работают через системные API Windows даже поверх FACEIT.</p>
@@ -798,9 +949,9 @@ $('bDup').onclick = () => {
   const b = state.buttons.find((x) => x.id === selId); if (!b) return;
   const nb = { ...b, id: uid() }; state.buttons.splice(state.buttons.indexOf(b) + 1, 0, nb); save(); select(nb.id);
 };
-$('bDel').onclick = () => {
+$('bDel').onclick = async () => {
   const b = state.buttons.find((x) => x.id === selId); if (!b) return;
-  if (!confirm(`Удалить кнопку «${b.label || 'без подписи'}»?`)) return;
+  if (!await askConfirm('Удалить кнопку?', `Кнопка «${b.label || 'без подписи'}» будет удалена с пульта.`, 'Удалить', true)) return;
   state.buttons = state.buttons.filter((x) => x !== b); save(); select(null);
 };
 $('cols').onclick = (e) => { const c = +e.target.dataset.c; if (c) { state.columns = c; save(); renderPreview(); } };
@@ -812,27 +963,41 @@ $('swSounds').onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.p
 function showTab(which) {
   const deck = which === 'deck';
   $('tabDeck').setAttribute('aria-selected', deck); $('tabConn').setAttribute('aria-selected', !deck);
-  $('viewDeck').hidden = !deck; $('viewConn').hidden = deck;
+  if (deck) { $('viewDeck').removeAttribute('hidden'); $('viewConn').setAttribute('hidden', 'until-found'); }
+  else { $('viewConn').removeAttribute('hidden'); $('viewDeck').setAttribute('hidden', 'until-found'); }
   try { localStorage.setItem('pd.tab', which); } catch {}
 }
 $('tabDeck').onclick = () => showTab('deck');
 $('tabConn').onclick = () => showTab('conn');
 $('acStatus').onclick = () => showTab('conn');
+$('mainTabs').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    e.preventDefault();
+    const next = $('tabDeck').getAttribute('aria-selected') === 'true' ? 'conn' : 'deck';
+    showTab(next);
+    $(next === 'deck' ? 'tabDeck' : 'tabConn').focus();
+  }
+});
+$('viewDeck').addEventListener('beforematch', () => showTab('deck'));
+$('viewConn').addEventListener('beforematch', () => showTab('conn'));
 
 let qrKey = '';
 function renderQr() {
   const l = admin?.links?.[ipIdx];
   const text = l ? (qrMode === 'app' ? l.app : l.web) : '';
-  $('qrNote').innerHTML = qrMode === 'app'
-    ? 'Сканируй из&nbsp;приложения PhoneDeck: кнопка «Сканировать QR-код».'
-    : 'Сканируй обычной камерой телефона. Подойдёт и&nbsp;для&nbsp;iPhone.';
+  $('qrNote').textContent = qrMode === 'app'
+    ? 'Сканируй из приложения PhoneDeck: кнопка «Сканировать QR-код».'
+    : 'Сканируй обычной камерой телефона. Подойдёт и для iPhone.';
   if (text === qrKey) return;
-  qrKey = text; const q = $('qr'); q.innerHTML = '';
-  if (!text) { q.innerHTML = '<div class="fallback">Компьютер не&nbsp;подключён к&nbsp;сети</div>'; return; }
+  qrKey = text; const q = $('qr');
+  if (!text) {
+    const fb = document.createElement('div'); fb.className = 'fallback'; fb.textContent = 'Компьютер не подключён к сети';
+    q.replaceChildren(fb); return;
+  }
   const img = document.createElement('img');
   img.alt = 'QR-код подключения';
   img.src = '/api/qr.svg?data=' + encodeURIComponent(text);
-  q.appendChild(img);
+  q.replaceChildren(img);
 }
 function renderAdmin() {
   if (!admin) return;
@@ -850,7 +1015,7 @@ function renderAdmin() {
   const fw = admin.firewall;
   $('fwLed').className = 'led ' + (fw.ok ? 'on' : 'off');
   $('fwTitle').textContent = fw.ok ? 'Брандмауэр пропускает телефон' : 'Брандмауэр не пускает телефон';
-  $('fwText').innerHTML = fw.ok ? 'Порт 8777 открыт только для домашней сети.' : 'Нажми «Разрешить» и&nbsp;подтверди запрос Windows.';
+  $('fwText').textContent = fw.ok ? 'Порт 8777 открыт только для домашней сети.' : 'Нажми «Разрешить» и подтверди запрос Windows.';
   $('fwBtn').hidden = fw.ok;
 
   const n = admin.phones;
@@ -861,9 +1026,9 @@ function renderAdmin() {
   $('acStatus').hidden = !admin.faceit;
   $('fcLed').className = 'led ' + (admin.faceit ? 'wait' : 'on');
   $('fcTitle').textContent = admin.faceit ? 'FACEIT запущен вместе с CS2' : 'Античит не мешает';
-  $('fcText').innerHTML = admin.faceit
-    ? 'Драйвер FACEIT блокирует горячие клавиши (Discord) и&nbsp;чат CS2. Громкость, музыка и&nbsp;Soundpad работают.'
-    : 'Все кнопки пульта и&nbsp;чат CS2 работают штатно.';
+  $('fcText').textContent = admin.faceit
+    ? 'Драйвер FACEIT блокирует горячие клавиши (Discord) и чат CS2. Громкость, музыка и Soundpad работают.'
+    : 'Все кнопки пульта и чат CS2 работают штатно.';
 
   $('swAuto').setAttribute('aria-checked', admin.autostart);
   $('foot').textContent = `PhoneDeck ${admin.version} • Native Rust • ${admin.name}`;
@@ -898,10 +1063,10 @@ function renderUpdate() {
   else if (u.state === 'downloading') { led = 'wait'; title = `Скачиваю версию ${u.latest}`; text = 'Обычно это занимает несколько секунд.'; }
   else if (u.state === 'installing') { led = 'wait'; title = `Ставлю версию ${u.latest}`; text = 'PhoneDeck перезапустится сам.'; }
   else if (avail) { led = 'wait'; title = `Вышла версия ${u.latest}`; text = u.auto ? 'Поставится сама, когда пульт свободен. Или нажми «Обновить».' : 'Нажми «Обновить».'; }
-  else if (u.state === 'error') { led = 'off'; title = `Версия ${u.current}`; text = esc(u.error); }
-  else if (u.state === 'uptodate') { title = `Версия ${u.current} — последняя`; text = 'Проверка новых версий на&nbsp;GitHub раз в&nbsp;6&nbsp;часов.'; }
+  else if (u.state === 'error') { led = 'off'; title = `Версия ${u.current}`; text = u.error; }
+  else if (u.state === 'uptodate') { title = `Версия ${u.current} — последняя`; text = 'Проверка новых версий на GitHub раз в 6 часов.'; }
   else { led = ''; title = `Версия ${u.current}`; text = 'Скоро проверю обновления.'; }
-  $('updLed').className = 'led ' + led; $('updTitle').textContent = title; $('updText').innerHTML = text;
+  $('updLed').className = 'led ' + led; $('updTitle').textContent = title; $('updText').textContent = text;
   $('updBtn').hidden = !(avail && u.isRelease); $('updCheck').hidden = busy;
   $('swUpd').setAttribute('aria-checked', u.auto);
   const pill = $('updPill');
@@ -936,14 +1101,14 @@ function renderAdminMode() {
   const a = admin?.admin; if (!a || admBusy) return;
   const on = a.mode && a.task;
   $('swAdmin').setAttribute('aria-checked', on);
-  if (on && a.elevated) { $('admLed').className = 'led on'; $('admText').innerHTML = 'Включено. PhoneDeck работает с&nbsp;правами администратора.'; }
-  else if (on) { $('admLed').className = 'led wait'; $('admText').innerHTML = 'Включено, но&nbsp;сейчас запущен без прав. Перезапусти PhoneDeck.'; }
-  else { $('admLed').className = 'led'; $('admText').innerHTML = 'Нужно, если игра запущена от&nbsp;администратора (UIPI).'; }
+  if (on && a.elevated) { $('admLed').className = 'led on'; $('admText').textContent = 'Включено. PhoneDeck работает с правами администратора.'; }
+  else if (on) { $('admLed').className = 'led wait'; $('admText').textContent = 'Включено, но сейчас запущен без прав. Перезапусти PhoneDeck.'; }
+  else { $('admLed').className = 'led'; $('admText').textContent = 'Нужно, если игра запущена от администратора (UIPI).'; }
 }
 const toggleAdmin = async () => {
   if (admBusy) return;
   const on = $('swAdmin').getAttribute('aria-checked') !== 'true';
-  if (on && !confirm('PhoneDeck будет запускаться с правами администратора, чтобы нажатия доходили до игр, запущенных от администратора. Включить?')) return;
+  if (on && !await askConfirm('Запуск от администратора?', 'PhoneDeck будет запускаться с правами администратора, чтобы нажатия доходили до игр, запущенных от администратора. Windows один раз спросит подтверждение.', 'Включить')) return;
   admBusy = true; $('swAdmin').setAttribute('aria-checked', on); $('admLed').className = 'led wait';
   $('admText').textContent = on ? 'Подтверди запрос Windows…' : 'Выключаю…';
   try {
@@ -963,13 +1128,16 @@ const toggleAuto = async () => { try { const r = await api('autostart', { on: $(
 $('swAuto').onclick = toggleAuto;
 $('swAuto').onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleAuto(); } };
 $('newToken').onclick = async () => {
-  if (!confirm('Сменить ключ? Все телефоны отключатся, и QR-код придётся отсканировать заново.')) return;
+  if (!await askConfirm('Сменить ключ?', 'Все подключённые телефоны отключатся, и QR-код придётся отсканировать заново.', 'Сменить ключ')) return;
   try { await api('token', {}); qrKey = ''; await loadAdmin(); toast('Ключ сменён. Отсканируй новый QR-код'); } catch (e) { toast(e.message); }
 };
 $('quit').onclick = async () => {
-  if (!confirm('Выключить PhoneDeck? Пульт на телефоне перестанет работать, пока снова не запустишь программу.')) return;
+  if (!await askConfirm('Выключить PhoneDeck?', 'Пульт на телефоне перестанет работать, пока снова не запустишь программу.', 'Выключить', true)) return;
   await api('quit', {}).catch(() => {});
-  document.body.innerHTML = '<div style="margin:auto;text-align:center;color:#657080;padding:40px">PhoneDeck выключен.</div>';
+  const bye = document.createElement('div');
+  bye.style.cssText = 'margin:auto;text-align:center;color:#657080;padding:40px';
+  bye.textContent = 'PhoneDeck выключен.';
+  document.body.replaceChildren(bye);
 };
 
 async function loadState() { Object.assign(state, await api('state')); }
