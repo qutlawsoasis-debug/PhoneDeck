@@ -318,12 +318,15 @@
   .dock-eq i:nth-child(4) { animation-delay:.08s; animation-duration:.62s; }
   @keyframes eq-gpu { from { transform:scaleY(.22); } to { transform:scaleY(1); } }
 
-  .dock-txt { min-width:0; }
+  .dock-txt { min-width:0; flex:1; }
   .dock-title { font-size:14.5px; font-weight:600; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .dock-sub { font-size:12px; color:var(--label-2); margin-top:1px; }
+  .dock-sub { font-size:12px; color:var(--label-2); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .dock-acts { display:flex; align-items:center; gap:6px; flex:none; }
   .dock-btn { width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,.10); color:var(--label); display:grid; place-items:center; transition:transform .14s var(--bounce), background-color .12s; }
   .dock-btn:active { transform:scale(.86); background:rgba(255,255,255,.20); }
+  .dock-btn.mic { background:rgba(100,210,255,.16); color:#64d2ff; }
+  .dock-btn.stop { background:rgba(255,69,58,.18); color:var(--red); }
+  .dock-btn.firing { background:#64d2ff; color:#000000; }
   .dock-btn svg.i { width:17px; height:17px; }
 
   .dock-prog {
@@ -334,6 +337,64 @@
     width:100%; height:100%; background:var(--blue); transform-origin:left center; transform:scaleX(0);
     will-change:transform;
   }
+
+  /* ================= FULL SOUNDPAD CONSOLE & QUICK MUTE ================= */
+  .sp-wrap { display:grid; gap:12px; min-width:0; }
+  .sp-quick { display:grid; grid-template-columns:repeat(auto-fit, minmax(100px, 1fr)); gap:8px; }
+  .qpill {
+    --k: var(--blue);
+    height:40px; padding:0 10px; border-radius:13px; background:var(--card); color:var(--label);
+    display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:0;
+    font-size:13px; font-weight:550; user-select:none; touch-action:manipulation;
+    transition:transform .14s var(--bounce), background-color .12s, color .12s;
+  }
+  .qpill:active, .qpill.pressed { transform:scale(.94); background:var(--card-hi); }
+  .qpill.firing { background:color-mix(in srgb, var(--k) 22%, var(--card)); }
+  .qpill.danger { --k: var(--red); background:rgba(255,69,58,.15); color:var(--red); }
+  .qpill.muted { --k: var(--red); background:rgba(255,69,58,.18); color:var(--red); }
+  .qpill:disabled { opacity:.42; pointer-events:none; }
+  .qpill .qico {
+    width:22px; height:22px; border-radius:50%; flex:none;
+    background:color-mix(in srgb, var(--k) 20%, transparent); color:var(--k);
+    display:grid; place-items:center;
+  }
+  .qpill .qico svg.i { width:13px; height:13px; }
+  .qpill span.qlbl { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  .sp-console { background:var(--card); border-radius:18px; padding:14px; display:grid; gap:11px; min-width:0; }
+  .sp-now { display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; }
+  .sp-now-title { font-size:15px; font-weight:600; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0; }
+  .sp-now-time { font-size:12.5px; font-weight:550; font-variant-numeric:tabular-nums; color:var(--label-2); flex:none; }
+
+  .sp-scrub {
+    position:relative; height:24px; display:flex; align-items:center;
+    touch-action:none; user-select:none; cursor:pointer;
+  }
+  .sp-scrub.disabled { opacity:.38; pointer-events:none; }
+  .sp-scrub-track {
+    position:relative; width:100%; height:6px; border-radius:99px; background:rgba(255,255,255,.12);
+    overflow:hidden; transition:transform .14s var(--spring);
+  }
+  .sp-scrub.dragging .sp-scrub-track { transform:scaleY(1.5); }
+  .sp-scrub-fill {
+    width:100%; height:100%; background:var(--blue); transform-origin:left center; transform:scaleX(0);
+    will-change:transform;
+  }
+
+  .sp-trans { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:8px; }
+  .sp-tbtn {
+    height:44px; border-radius:13px; background:rgba(255,255,255,.07); color:var(--label);
+    display:flex; align-items:center; justify-content:center;
+    transition:transform .14s var(--bounce), background-color .12s;
+  }
+  .sp-tbtn:active { transform:scale(.91); background:rgba(255,255,255,.16); }
+  .sp-tbtn svg.i { width:19px; height:19px; }
+  .sp-tbtn.main { background:var(--blue); color:#ffffff; }
+  .sp-tbtn.main:active { background:#1c8eff; }
+  .sp-tbtn.stop { background:rgba(255,69,58,.18); color:var(--red); }
+
+  .vol-pill.sp-vol { background:rgba(255,255,255,.06); height:44px; border-radius:13px; }
+  .vol-pill.sp-vol .vol-fill { background:rgba(10,132,255,.28); }
 
   /* ================= ЭКРАН ПОДКЛЮЧЕНИЯ ================= */
   .connect-wrap { flex:1; display:flex; flex-direction:column; justify-content:center; padding:28px 20px calc(28px + var(--safe-b)); max-width:440px; width:100%; margin:0 auto; gap:20px; }
@@ -518,10 +579,13 @@
           </div>
         </div>
         <div class="dock-acts">
-          <button type="button" class="dock-btn" id="btnDockPause" aria-label="Пауза">
-            <svg class="i"><use href="#i-pause"/></svg>
+          <button type="button" class="dock-btn mic" id="btnDockMic" aria-label="Микрофон" hidden>
+            <svg class="i"><use href="#i-mic"/></svg>
           </button>
-          <button type="button" class="dock-btn" id="btnDockStop" aria-label="Стоп">
+          <button type="button" class="dock-btn" id="btnDockPause" aria-label="Пауза">
+            <svg class="i"><use id="dockPauseIco" href="#i-play"/></svg>
+          </button>
+          <button type="button" class="dock-btn stop" id="btnDockStop" aria-label="Стоп">
             <svg class="i"><use href="#i-stop"/></svg>
           </button>
         </div>
@@ -622,6 +686,7 @@
     <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
     <symbol id="i-skip-next" viewBox="0 0 24 24"><path d="M5 5v14l10-7z"/><path d="M19 5v14"/></symbol>
     <symbol id="i-skip-prev" viewBox="0 0 24 24"><path d="M19 5v14L9 12z"/><path d="M5 5v14"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></symbol>
     <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
     <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 10v4h4l9 5V5L7 10z"/><path d="M19.5 9v6"/></symbol>
@@ -645,7 +710,7 @@
 'use strict';
 const $ = (s) => document.getElementById(s);
 const ICON_IDS = new Set(['mic','mic-off','headphones','headphones-off','volume-up','volume-down','volume-x','music',
-  'play','pause','play-pause','stop','skip-prev','skip-next','megaphone','bell','bolt','flame','bomb','target',
+  'play','pause','play-pause','stop','skip-prev','skip-next','shuffle','megaphone','bell','bolt','flame','bomb','target',
   'skull','smile','star','heart','trophy','chat','clock','keyboard']);
 function makeIcon(icon) {
   if (/^[a-z-]+$/.test(icon || '') && ICON_IDS.has(icon)) {
@@ -682,7 +747,7 @@ if (urlParams.get('t')) {
 }
 
 let state = {
-  buttons: [], columns: 3, showSounds: true, sounds: [], soundpadOk: false, faceit: false,
+  buttons: [], columns: 3, showSounds: true, sounds: [], soundpadOk: false, spVol: 50, faceit: false,
   audio: { volume: 50, muted: false, media: { active: false, playing: false, title: '', artist: '' } },
 };
 let mode = pref.mode || 'all';
@@ -692,6 +757,8 @@ let nowState = { status: 'stopped', pos: 0, dur: 0, at: 0 };
 let progRaf = 0;
 let es = null, esRetry = 0, pollTimer = 0, apkUpdate = null;
 let volDragging = false, volSentAt = 0, volTimer = 0;
+let spVolDragging = false, spVolSentAt = 0, spVolTimer = 0, spLastNonZero = 50, spSeekDragging = false;
+let spRefs = null;
 
 function notify(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
@@ -915,27 +982,110 @@ function fmtMs(ms) {
   const sec = Math.max(0, Math.floor((ms || 0) / 1000));
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 }
+function spAction(action) {
+  haptic(action === 'stop' ? 'heavy' : 'tap');
+  if (action === 'stop') updateDock('stopped', '', 0, 0);
+  else if (action === 'prev' || action === 'next' || action === 'random') updateDock('playing', '', 0, 0);
+  api('/api/sp/action', { action }).catch(() => notify('Нет связи'));
+}
+function wirePillDrag(el, onMove, onCommit) {
+  let pid = null;
+  const calc = (clientX) => {
+    const r = el.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (clientX - r.left) / Math.max(1, r.width)));
+  };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button && e.button !== 0) return;
+    pid = e.pointerId;
+    el.classList.add('dragging');
+    el.setPointerCapture?.(pid);
+    haptic('tap');
+    onMove(calc(e.clientX), false);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== pid) return;
+    onMove(calc(e.clientX), false);
+  });
+  const end = (e) => {
+    if (e.pointerId !== pid) return;
+    pid = null;
+    el.classList.remove('dragging');
+    onCommit(calc(e.clientX));
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
+function sendSpVolume(vol, immediate) {
+  clearTimeout(spVolTimer);
+  const v = Math.max(0, Math.min(100, Math.round(vol)));
+  if (v > 0) spLastNonZero = v;
+  state.spVol = v;
+  const now = performance.now();
+  const run = () => { spVolSentAt = performance.now(); api('/api/sp/volume', { volume: v }).catch(() => {}); };
+  if (immediate || now - spVolSentAt > 65) run();
+  else spVolTimer = setTimeout(run, 65);
+}
+function updateSpVolWidgets(v) {
+  const vol = Math.max(0, Math.min(100, Math.round(Number(v ?? 50))));
+  if (vol > 0) spLastNonZero = vol;
+  state.spVol = vol;
+  if (!spRefs || spVolDragging) return;
+  const { volPill, volFill, volPct, volIco } = spRefs;
+  volPill.classList.toggle('muted', vol === 0);
+  volFill.style.transform = `scaleX(${vol / 100})`;
+  volPct.textContent = vol === 0 ? '0%' : `${vol}%`;
+  volIco.replaceChildren(makeIcon(vol === 0 ? 'volume-x' : vol < 45 ? 'volume-down' : 'volume-up'));
+}
+function updateSpPanel() {
+  if (!spRefs) return;
+  const active = nowState.status === 'playing' || nowState.status === 'paused';
+  const curTitle = active ? (nowTitle || 'Soundpad') : (state.soundpadOk ? 'Soundpad готов' : 'Soundpad не запущен');
+  spRefs.title.textContent = curTitle;
+  spRefs.pauseBtn.replaceChildren(makeIcon(nowState.status === 'playing' ? 'pause' : 'play'));
+  spRefs.pauseBtn.setAttribute('aria-label', nowState.status === 'playing' ? 'Пауза' : 'Воспроизвести');
+  spRefs.scrub.classList.toggle('disabled', !active || !nowState.dur);
+  if (!spSeekDragging) {
+    if (active && nowState.dur) {
+      spRefs.time.textContent = `${fmtMs(nowState.pos)} / ${fmtMs(nowState.dur)}${nowState.status === 'paused' ? ' · Пауза' : ''}`;
+      spRefs.fill.style.transform = `scaleX(${Math.min(1, nowState.pos / nowState.dur)})`;
+    } else {
+      spRefs.time.textContent = active ? (nowState.status === 'paused' ? 'Пауза' : 'Играет') : `${state.sounds.length} зв.`;
+      spRefs.fill.style.transform = 'scaleX(0)';
+    }
+  }
+}
 function tickProgress() {
   cancelAnimationFrame(progRaf);
   const fill = $('dockProgFill');
+  const ratio = nowState.dur ? Math.min(1, nowState.pos / nowState.dur) : 0;
   if (nowState.status !== 'playing' || !nowState.dur) {
-    const ratio = nowState.dur ? Math.min(1, nowState.pos / nowState.dur) : 0;
     fill.style.transform = `scaleX(${ratio})`;
+    if (spRefs && !spSeekDragging) spRefs.fill.style.transform = `scaleX(${ratio})`;
     return;
   }
   const step = () => {
     const cur = Math.min(nowState.dur, nowState.pos + (performance.now() - nowState.at));
-    fill.style.transform = `scaleX(${nowState.dur ? cur / nowState.dur : 0})`;
-    $('dockState').textContent = `${fmtMs(cur)} / ${fmtMs(nowState.dur)}`;
+    const r = nowState.dur ? cur / nowState.dur : 0;
+    const tStr = `${fmtMs(cur)} / ${fmtMs(nowState.dur)}`;
+    fill.style.transform = `scaleX(${r})`;
+    $('dockState').textContent = tStr;
+    if (spRefs && !spSeekDragging) {
+      spRefs.fill.style.transform = `scaleX(${r})`;
+      spRefs.time.textContent = tStr;
+    }
     if (nowState.status === 'playing') progRaf = requestAnimationFrame(step);
   };
   progRaf = requestAnimationFrame(step);
 }
-function updateDock(status, title, pos = nowState.pos, dur = nowState.dur) {
+function updateDock(status, title, pos = nowState.pos, dur = nowState.dur, spVol) {
   const dock = $('dock');
   nowState = { status, pos: Number(pos) || 0, dur: Number(dur) || 0, at: performance.now() };
+  if (typeof spVol === 'number') updateSpVolWidgets(spVol);
+  const pauseUse = $('dockPauseIco');
+  if (pauseUse) pauseUse.setAttribute('href', status === 'playing' ? '#i-pause' : '#i-play');
+  $('btnDockPause')?.setAttribute('aria-label', status === 'playing' ? 'Пауза' : 'Продолжить');
   if (status === 'playing' || status === 'paused') {
-    nowTitle = title || nowTitle || 'Soundpad';
+    nowTitle = title !== undefined ? (title || 'Soundpad') : (nowTitle || 'Soundpad');
     dock.classList.toggle('active', status === 'playing');
     $('dockTitle').textContent = nowTitle;
     $('dockState').textContent = dur
@@ -945,11 +1095,13 @@ function updateDock(status, title, pos = nowState.pos, dur = nowState.dur) {
     nowTitle = '';
     dock.classList.remove('active');
     $('dockTitle').textContent = 'Soundpad';
-    $('dockState').textContent = status === 'off' ? 'Soundpad не запущен' : 'Готов к воспроизведению';
+    $('dockState').textContent = status === 'off' ? 'Отключён' : 'Готов к запуску';
   }
   tickProgress();
+  updateSpPanel();
+  const activeTrack = nowTitle && nowTitle !== 'Soundpad' ? nowTitle : '';
   document.querySelectorAll('.snd-row[data-title]').forEach((row) => {
-    row.classList.toggle('playing', !!nowTitle && row.dataset.title === nowTitle);
+    row.classList.toggle('playing', !!activeTrack && row.dataset.title === activeTrack);
   });
 }
 
@@ -975,6 +1127,12 @@ function updateAudioWidgets(a) {
       $('mediaArtist').textContent = m.artist || 'Системный плеер';
       $('mediaPlayIco').replaceChildren(makeIcon(m.playing ? 'pause' : 'play'));
     }
+  }
+  const spMute = $('spAudioMute');
+  if (spMute) {
+    spMute.classList.toggle('muted', !!a.muted);
+    const qi = spMute.querySelector('.qico');
+    if (qi) qi.replaceChildren(makeIcon(a.muted ? 'volume-x' : 'volume-up'));
   }
 }
 
@@ -1017,38 +1175,20 @@ function buildAudioControls() {
   pct.textContent = state.audio.muted ? 'Без звука' : `${state.audio.volume}%`;
   pill.append(fill, muteBtn, lbl, pct);
 
-  let activePid = null;
-  const applyPointer = (clientX, final) => {
-    const r = pill.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (clientX - r.left) / Math.max(1, r.width)));
+  const applyRatio = (ratio, final) => {
     const vol = Math.round(ratio * 100);
     state.audio.volume = vol; state.audio.muted = vol === 0;
     pill.classList.toggle('muted', vol === 0);
     fill.style.transform = `scaleX(${ratio})`;
     pct.textContent = vol === 0 ? 'Без звука' : `${vol}%`;
     muteBtn.replaceChildren(makeIcon(vol === 0 ? 'volume-x' : vol < 45 ? 'volume-down' : 'volume-up'));
-    sendVolume(vol, vol === 0 ? true : false, final);
+    sendVolume(vol, vol === 0, final);
   };
-  pill.addEventListener('pointerdown', (e) => {
-    if (e.button && e.button !== 0) return;
-    activePid = e.pointerId; volDragging = true;
-    pill.classList.add('dragging');
-    pill.setPointerCapture?.(activePid);
-    haptic('tap');
-    applyPointer(e.clientX, false);
-  });
-  pill.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== activePid || !volDragging) return;
-    applyPointer(e.clientX, false);
-  });
-  const endDrag = (e) => {
-    if (e.pointerId !== activePid || !volDragging) return;
-    volDragging = false; activePid = null;
-    pill.classList.remove('dragging');
-    applyPointer(e.clientX, true);
-  };
-  pill.addEventListener('pointerup', endDrag);
-  pill.addEventListener('pointercancel', endDrag);
+  wirePillDrag(
+    pill,
+    (ratio) => { volDragging = true; applyRatio(ratio, false); },
+    (ratio) => { volDragging = false; applyRatio(ratio, true); }
+  );
 
   const mCard = document.createElement('div');
   mCard.className = 'media-card'; mCard.id = 'mediaCard';
@@ -1105,8 +1245,155 @@ function renderTabs() {
   requestAnimationFrame(() => positionGlider($('modeTabs'), $('modeGlider'), '.seg-tab[aria-selected="true"]'));
 }
 
+function buildSoundpadQuickStrip() {
+  const row = document.createElement('div');
+  row.className = 'sp-quick';
+  const voiceBtns = state.buttons.filter((b) =>
+    b.icon === 'mic' || b.icon === 'mic-off' || b.icon === 'headphones' || b.icon === 'headphones-off'
+  );
+  voiceBtns.forEach((b) => {
+    const p = document.createElement('button');
+    p.type = 'button'; p.className = 'qpill';
+    p.style.setProperty('--k', /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#0a84ff');
+    const ic = document.createElement('span'); ic.className = 'qico'; ic.appendChild(makeIcon(b.icon));
+    const lb = document.createElement('span'); lb.className = 'qlbl'; lb.textContent = b.label || 'Кнопка';
+    p.append(ic, lb);
+    bindPadGesture(p, (el) => fireButton(b, el));
+    row.appendChild(p);
+  });
+  if (!voiceBtns.some((b) => b.icon === 'headphones' || b.icon === 'headphones-off')) {
+    const am = document.createElement('button');
+    am.type = 'button'; am.id = 'spAudioMute';
+    am.className = 'qpill' + (state.audio.muted ? ' muted' : '');
+    am.style.setProperty('--k', '#5e5ce6');
+    const ic = document.createElement('span'); ic.className = 'qico';
+    ic.appendChild(makeIcon(state.audio.muted ? 'volume-x' : 'volume-up'));
+    const lb = document.createElement('span'); lb.className = 'qlbl'; lb.textContent = 'Звук ПК';
+    am.append(ic, lb);
+    am.onclick = () => {
+      haptic('tap');
+      const next = !state.audio.muted;
+      state.audio.muted = next; updateAudioWidgets(state.audio);
+      sendVolume(undefined, next, true);
+    };
+    row.appendChild(am);
+  }
+  const stBtn = document.createElement('button');
+  stBtn.type = 'button'; stBtn.className = 'qpill danger';
+  stBtn.disabled = !state.soundpadOk;
+  const stIc = document.createElement('span'); stIc.className = 'qico'; stIc.appendChild(makeIcon('stop'));
+  const stLb = document.createElement('span'); stLb.className = 'qlbl'; stLb.textContent = 'Стоп';
+  stBtn.append(stIc, stLb);
+  stBtn.onclick = () => spAction('stop');
+  row.appendChild(stBtn);
+  return row;
+}
+
+function buildSoundpadConsole() {
+  const card = document.createElement('div');
+  card.className = 'sp-console';
+
+  const nowRow = document.createElement('div'); nowRow.className = 'sp-now';
+  const title = document.createElement('div'); title.className = 'sp-now-title';
+  const time = document.createElement('div'); time.className = 'sp-now-time';
+  nowRow.append(title, time);
+
+  const scrub = document.createElement('div'); scrub.className = 'sp-scrub';
+  const track = document.createElement('div'); track.className = 'sp-scrub-track';
+  const fill = document.createElement('div'); fill.className = 'sp-scrub-fill';
+  track.appendChild(fill); scrub.appendChild(track);
+  wirePillDrag(
+    scrub,
+    (ratio) => {
+      if (!nowState.dur) return;
+      spSeekDragging = true;
+      fill.style.transform = `scaleX(${ratio})`;
+      time.textContent = `${fmtMs(ratio * nowState.dur)} / ${fmtMs(nowState.dur)}`;
+    },
+    (ratio) => {
+      if (!nowState.dur) { spSeekDragging = false; return; }
+      const ms = Math.round(ratio * nowState.dur);
+      spSeekDragging = false;
+      nowState.pos = ms; nowState.at = performance.now();
+      fill.style.transform = `scaleX(${ratio})`;
+      api('/api/sp/seek', { ms }).catch(() => notify('Нет связи'));
+    }
+  );
+
+  const trans = document.createElement('div'); trans.className = 'sp-trans';
+  const mkT = (act, icon, label, cls = '') => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sp-tbtn ' + cls;
+    b.setAttribute('aria-label', label);
+    b.appendChild(makeIcon(icon));
+    b.onclick = () => spAction(act);
+    return b;
+  };
+  const pauseBtn = mkT('pause', nowState.status === 'playing' ? 'pause' : 'play', 'Пауза', 'main');
+  trans.append(
+    mkT('random', 'shuffle', 'Случайный звук'),
+    mkT('prev', 'skip-prev', 'Предыдущий звук'),
+    pauseBtn,
+    mkT('next', 'skip-next', 'Следующий звук'),
+    mkT('stop', 'stop', 'Стоп', 'stop')
+  );
+
+  const v = Math.max(0, Math.min(100, Math.round(Number(state.spVol ?? 50))));
+  const vPill = document.createElement('div');
+  vPill.className = 'vol-pill sp-vol' + (v === 0 ? ' muted' : '');
+  const vFill = document.createElement('div');
+  vFill.className = 'vol-fill'; vFill.style.transform = `scaleX(${v / 100})`;
+  const vIco = document.createElement('button');
+  vIco.type = 'button'; vIco.className = 'vol-mute';
+  vIco.setAttribute('aria-label', 'Без звука Soundpad');
+  vIco.appendChild(makeIcon(v === 0 ? 'volume-x' : v < 45 ? 'volume-down' : 'volume-up'));
+  vIco.addEventListener('pointerdown', (e) => e.stopPropagation());
+  vIco.onclick = (e) => {
+    e.stopPropagation(); haptic('tap');
+    const next = state.spVol > 0 ? 0 : (spLastNonZero || 50);
+    updateSpVolWidgets(next);
+    sendSpVolume(next, true);
+  };
+  const vLbl = document.createElement('span'); vLbl.className = 'vol-lbl'; vLbl.textContent = 'Громкость Soundpad';
+  const vPct = document.createElement('span'); vPct.className = 'vol-pct'; vPct.textContent = `${v}%`;
+  vPill.append(vFill, vIco, vLbl, vPct);
+
+  const applySpVol = (ratio, final) => {
+    const vol = Math.round(ratio * 100);
+    vPill.classList.toggle('muted', vol === 0);
+    vFill.style.transform = `scaleX(${ratio})`;
+    vPct.textContent = `${vol}%`;
+    vIco.replaceChildren(makeIcon(vol === 0 ? 'volume-x' : vol < 45 ? 'volume-down' : 'volume-up'));
+    sendSpVolume(vol, final);
+  };
+  wirePillDrag(
+    vPill,
+    (ratio) => { spVolDragging = true; applySpVol(ratio, false); },
+    (ratio) => { spVolDragging = false; applySpVol(ratio, true); }
+  );
+
+  card.append(nowRow, scrub, trans, vPill);
+  spRefs = { title, time, scrub, fill, pauseBtn, volPill: vPill, volFill: vFill, volPct: vPct, volIco: vIco };
+  updateSpPanel();
+  return card;
+}
+
+function syncDockMicBtn() {
+  const btn = $('btnDockMic');
+  if (!btn) return;
+  const micBtn = state.buttons.find((b) => b.icon === 'mic' || b.icon === 'mic-off');
+  btn.hidden = !micBtn;
+  if (micBtn) {
+    btn.setAttribute('aria-label', micBtn.label || 'Микрофон');
+    btn.onclick = () => fireButton(micBtn, btn);
+  } else {
+    btn.onclick = null;
+  }
+}
+
 function renderDeck(animDir = '') {
   renderTabs();
+  spRefs = null;
   const root = $('deckMain');
   const ctrls = state.buttons.filter((b) => b.type !== 'chat');
   const chats = state.buttons.filter((b) => b.type === 'chat');
@@ -1198,10 +1485,12 @@ function renderDeck(animDir = '') {
 
   if ((mode === 'all' || mode === 'sounds') && state.showSounds) {
     const sec = document.createElement('section');
+    sec.className = 'sp-wrap';
     if (showHeadings) {
       const h = document.createElement('h2'); h.className = 'sec-title'; h.textContent = 'Soundpad';
       sec.appendChild(h);
     }
+    if (mode === 'sounds') sec.appendChild(buildSoundpadQuickStrip());
     if (!state.soundpadOk) {
       const e = document.createElement('div'); e.className = 'empty-card';
       e.style.cssText = 'display:grid;justify-items:center;gap:12px';
@@ -1213,6 +1502,7 @@ function renderDeck(animDir = '') {
       e.append(txt, btn);
       sec.appendChild(e);
     } else {
+      if (mode === 'sounds') sec.appendChild(buildSoundpadConsole());
       const sw = document.createElement('div'); sw.className = 'search-field';
       const sUse = document.createElementNS('http://www.w3.org/2000/svg', 'use'); sUse.setAttribute('href', '#i-search');
       const searchSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1234,10 +1524,11 @@ function renderDeck(animDir = '') {
           e.textContent = q ? 'Ничего не найдено' : 'Звуков пока нет';
           grp.replaceChildren(e); return;
         }
+        const activeTrack = nowTitle && nowTitle !== 'Soundpad' ? nowTitle : '';
         grp.replaceChildren(...items.map((s) => {
           const row = document.createElement('button');
           row.type = 'button';
-          row.className = 'snd-row' + (nowTitle && s.title === nowTitle ? ' playing' : '');
+          row.className = 'snd-row' + (activeTrack && s.title === activeTrack ? ' playing' : '');
           row.dataset.title = s.title;
 
           const idx = document.createElement('span'); idx.className = 'snd-idx'; idx.textContent = String(s.index);
@@ -1261,6 +1552,7 @@ function renderDeck(animDir = '') {
     void root.offsetWidth;
     root.classList.add('anim-' + animDir);
   }
+  syncDockMicBtn();
   const dockVisible = !!(state.showSounds && state.soundpadOk);
   $('dockHost').hidden = !dockVisible;
   root.classList.toggle('has-dock', dockVisible);
@@ -1276,6 +1568,7 @@ function applyState(d) {
     showSounds: d.showSounds !== false,
     sounds: Array.isArray(d.sounds) ? d.sounds : [],
     soundpadOk: !!d.soundpadOk,
+    spVol: typeof d.spVol === 'number' ? d.spVol : state.spVol,
     faceit: !!d.faceit,
     audio: d.audio || state.audio,
   };
@@ -1309,7 +1602,7 @@ function openEvents() {
       try {
         const msg = JSON.parse(e.data);
         if (msg.type === 'now') {
-          updateDock(msg.status, msg.title, msg.pos, msg.dur);
+          updateDock(msg.status, msg.title, msg.pos, msg.dur, msg.spVol);
           if ((msg.status !== 'off') !== state.soundpadOk) fetchState();
         } else if (msg.type === 'audio' && msg.audio) {
           updateAudioWidgets(msg.audio);

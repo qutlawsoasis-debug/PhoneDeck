@@ -153,6 +153,9 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/play", any(api_play))
         .route("/api/stop", any(api_stop))
         .route("/api/pause", any(api_pause))
+        .route("/api/sp/action", any(api_sp_action))
+        .route("/api/sp/seek", any(api_sp_seek))
+        .route("/api/sp/volume", any(api_sp_volume))
         .route("/api/audio", any(api_audio))
         .route("/api/media", any(api_media))
         .route("/api/config", any(api_config))
@@ -323,6 +326,11 @@ async fn api_state(
     let faceit = tokio::task::spawn_blocking(is_faceit_active)
         .await
         .unwrap_or(false);
+    let sp_vol = if soundpad_ok {
+        st.soundpad.get_volume().await
+    } else {
+        None
+    };
     let audio = get_audio_state().await;
     json_ok(serde_json::json!({
         "buttons": buttons,
@@ -330,6 +338,7 @@ async fn api_state(
         "showSounds": show_sounds,
         "sounds": sounds,
         "soundpadOk": soundpad_ok,
+        "spVol": sp_vol,
         "faceit": faceit,
         "audio": audio,
     }))
@@ -596,6 +605,13 @@ async fn api_play(
     json_ok(serde_json::json!({ "ok": true }))
 }
 
+fn spawn_tick_now(st: &Arc<AppState>) {
+    let st2 = st.clone();
+    tokio::spawn(async move {
+        tick_now_once(&st2).await;
+    });
+}
+
 async fn api_stop(
     State(st): State<Arc<AppState>>,
     method: Method,
@@ -610,7 +626,10 @@ async fn api_stop(
         return json_err(StatusCode::METHOD_NOT_ALLOWED, "POST");
     }
     match st.soundpad.stop().await {
-        Ok(()) => json_ok(serde_json::json!({ "ok": true })),
+        Ok(()) => {
+            spawn_tick_now(&st);
+            json_ok(serde_json::json!({ "ok": true }))
+        }
         Err(e) => json_err(StatusCode::INTERNAL_SERVER_ERROR, e),
     }
 }
@@ -629,7 +648,112 @@ async fn api_pause(
         return json_err(StatusCode::METHOD_NOT_ALLOWED, "POST");
     }
     match st.soundpad.toggle_pause().await {
-        Ok(()) => json_ok(serde_json::json!({ "ok": true })),
+        Ok(()) => {
+            spawn_tick_now(&st);
+            json_ok(serde_json::json!({ "ok": true }))
+        }
+        Err(e) => json_err(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
+}
+
+#[derive(Deserialize)]
+struct SpActionBody {
+    action: Option<String>,
+}
+
+async fn api_sp_action(
+    State(st): State<Arc<AppState>>,
+    method: Method,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+    body: axum::body::Bytes,
+) -> Response {
+    if let Err(r) = auth_or_reject(&st, &method, addr, &headers, &q).await {
+        return r;
+    }
+    if method != Method::POST {
+        return json_err(StatusCode::METHOD_NOT_ALLOWED, "POST");
+    }
+    let parsed: SpActionBody = serde_json::from_slice(&body).unwrap_or(SpActionBody { action: None });
+    let act = parsed.action.unwrap_or_default();
+    let res = match act.as_str() {
+        "prev" => st.soundpad.prev().await,
+        "next" => st.soundpad.next().await,
+        "random" => st.soundpad.random().await,
+        "pause" => st.soundpad.toggle_pause().await,
+        "stop" => st.soundpad.stop().await,
+        _ => return json_err(StatusCode::BAD_REQUEST, "плохое действие"),
+    };
+    match res {
+        Ok(()) => {
+            spawn_tick_now(&st);
+            json_ok(serde_json::json!({ "ok": true }))
+        }
+        Err(e) => json_err(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
+}
+
+#[derive(Deserialize)]
+struct SpSeekBody {
+    ms: Option<u64>,
+}
+
+async fn api_sp_seek(
+    State(st): State<Arc<AppState>>,
+    method: Method,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+    body: axum::body::Bytes,
+) -> Response {
+    if let Err(r) = auth_or_reject(&st, &method, addr, &headers, &q).await {
+        return r;
+    }
+    if method != Method::POST {
+        return json_err(StatusCode::METHOD_NOT_ALLOWED, "POST");
+    }
+    let parsed: SpSeekBody = serde_json::from_slice(&body).unwrap_or(SpSeekBody { ms: None });
+    let Some(ms) = parsed.ms else {
+        return json_err(StatusCode::BAD_REQUEST, "нужна позиция ms");
+    };
+    match st.soundpad.seek_ms(ms).await {
+        Ok(()) => {
+            spawn_tick_now(&st);
+            json_ok(serde_json::json!({ "ok": true }))
+        }
+        Err(e) => json_err(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
+}
+
+#[derive(Deserialize)]
+struct SpVolumeBody {
+    volume: Option<u8>,
+}
+
+async fn api_sp_volume(
+    State(st): State<Arc<AppState>>,
+    method: Method,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+    body: axum::body::Bytes,
+) -> Response {
+    if let Err(r) = auth_or_reject(&st, &method, addr, &headers, &q).await {
+        return r;
+    }
+    if method != Method::POST {
+        return json_err(StatusCode::METHOD_NOT_ALLOWED, "POST");
+    }
+    let parsed: SpVolumeBody = serde_json::from_slice(&body).unwrap_or(SpVolumeBody { volume: None });
+    let Some(vol) = parsed.volume else {
+        return json_err(StatusCode::BAD_REQUEST, "нужна громкость");
+    };
+    match st.soundpad.set_volume(vol).await {
+        Ok(()) => {
+            spawn_tick_now(&st);
+            json_ok(serde_json::json!({ "ok": true, "volume": vol.min(100) }))
+        }
         Err(e) => json_err(StatusCode::INTERNAL_SERVER_ERROR, e),
     }
 }
@@ -1026,6 +1150,8 @@ pub async fn tick_now_once(st: &AppState) {
     let (now_json, key, is_playing) = match st.soundpad.cmd("GetPlayStatus()", 800).await {
         Ok(raw) => {
             let s = raw.trim();
+            let sp_vol = st.soundpad.get_volume().await;
+            let vk = sp_vol.map(|v| v as i16).unwrap_or(-1);
             if s == "PLAYING" || s == "PAUSED" {
                 let pos = st
                     .soundpad
@@ -1050,12 +1176,19 @@ pub async fn tick_now_once(st: &AppState) {
                     "pos": pos,
                     "dur": dur,
                     "title": title,
+                    "spVol": sp_vol,
                 })
                 .to_string();
-                let k = format!("{status}:{}:{}", if playing { 0 } else { pos }, dur);
+                let k = format!("{status}:{}:{}:{}", if playing { 0 } else { pos }, dur, vk);
                 (j, k, playing)
             } else {
-                (r#"{"type":"now","status":"stopped"}"#.to_string(), "stopped".to_string(), false)
+                let j = serde_json::json!({
+                    "type": "now",
+                    "status": "stopped",
+                    "spVol": sp_vol,
+                })
+                .to_string();
+                (j, format!("stopped:{}", vk), false)
             }
         }
         Err(_) => (r#"{"type":"now","status":"off"}"#.to_string(), "off".to_string(), false),

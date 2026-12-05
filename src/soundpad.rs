@@ -113,11 +113,53 @@ impl SoundpadClient {
 
     pub async fn stop(&self) -> Result<(), String> {
         self.cmd("DoStopSound()", 2000).await?;
+        *self.last_played.lock().await = (0, String::new());
         Ok(())
     }
 
     pub async fn toggle_pause(&self) -> Result<(), String> {
         self.cmd("DoTogglePause()", 2000).await?;
+        Ok(())
+    }
+
+    pub async fn next(&self) -> Result<(), String> {
+        self.cmd("DoPlayNextSound()", 2000).await?;
+        *self.last_played.lock().await = (0, String::new());
+        Ok(())
+    }
+
+    pub async fn prev(&self) -> Result<(), String> {
+        self.cmd("DoPlayPreviousSound()", 2000).await?;
+        *self.last_played.lock().await = (0, String::new());
+        Ok(())
+    }
+
+    pub async fn random(&self) -> Result<(), String> {
+        self.cmd("DoPlayRandomSound(true, true)", 2000).await?;
+        *self.last_played.lock().await = (0, String::new());
+        Ok(())
+    }
+
+    pub async fn seek_ms(&self, ms: u64) -> Result<(), String> {
+        let res = self.raw(&format!("DoSeekMs({})", ms), 2000).await?;
+        if !res.starts_with("R-200") {
+            return Err(format!("Soundpad: {}", res));
+        }
+        Ok(())
+    }
+
+    pub async fn get_volume(&self) -> Option<u8> {
+        let res = self.raw("GetVolume()", 1000).await.ok()?;
+        let val: f32 = res.trim().parse().ok()?;
+        Some(val.round().clamp(0.0, 100.0) as u8)
+    }
+
+    pub async fn set_volume(&self, vol: u8) -> Result<(), String> {
+        let v = vol.min(100);
+        let res = self.raw(&format!("SetVolume({})", v), 1500).await?;
+        if !res.starts_with("R-200") {
+            return Err(format!("Soundpad: {}", res));
+        }
         Ok(())
     }
 

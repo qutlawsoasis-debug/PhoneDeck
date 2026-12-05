@@ -326,6 +326,41 @@
   .search-bar input { background:none; border:0; outline:0; flex:1; min-width:0; font-size:13px; color:var(--label); }
 
   .inset-table { background:var(--bg-card); border-radius:12px; overflow:hidden; }
+  .sp-desk {
+    background:var(--bg-card); border-radius:14px; padding:14px 16px; display:grid; gap:12px;
+  }
+  .sp-desk-top { display:flex; align-items:center; justify-content:space-between; gap:14px; min-width:0; }
+  .sp-desk-meta { display:flex; align-items:baseline; gap:10px; min-width:0; flex:1; }
+  .sp-desk-title { font-size:14.5px; font-weight:600; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sp-desk-time { font-size:12px; font-weight:550; font-variant-numeric:tabular-nums; color:var(--label-2); flex:none; }
+  .sp-desk-acts { display:flex; align-items:center; gap:8px; flex:none; }
+  .sp-desk-mid { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .sp-trans { display:flex; align-items:center; gap:6px; flex:none; }
+  .sp-tbtn {
+    height:32px; width:36px; border-radius:8px; background:var(--fill-2); color:var(--label);
+    display:grid; place-items:center; transition:transform .14s var(--bounce), background-color .12s;
+  }
+  .sp-tbtn:hover { background:rgba(120,120,128,.38); }
+  .sp-tbtn:active { transform:scale(.92); }
+  .sp-tbtn svg.i { width:15px; height:15px; }
+  .sp-tbtn.main { width:44px; background:var(--blue); color:#ffffff; }
+  .sp-tbtn.main:hover { background:#1c8eff; }
+  .sp-tbtn.stop { background:rgba(255,69,58,.16); color:var(--red); }
+  .sp-tbtn.stop:hover { background:rgba(255,69,58,.26); }
+  .sp-scrub {
+    flex:1; min-width:160px; height:22px; display:flex; align-items:center; cursor:pointer;
+    touch-action:none; user-select:none;
+  }
+  .sp-scrub.disabled { opacity:.38; pointer-events:none; }
+  .sp-vol-box {
+    display:flex; align-items:center; gap:8px; width:196px; flex:none;
+    padding:0 10px; height:32px; border-radius:8px; background:var(--fill-1);
+  }
+  .sp-vol-btn { color:var(--label); display:grid; place-items:center; flex:none; }
+  .sp-vol-btn svg.i { width:14px; height:14px; }
+  .sp-vol-btn.muted { color:var(--red); }
+  .sp-vol-pct { font-size:12px; font-weight:550; color:var(--label-2); width:34px; text-align:right; flex:none; font-variant-numeric:tabular-nums; }
+
   .sp-row {
     display:grid; grid-template-columns:38px minmax(0,1fr) 56px auto auto; align-items:center; gap:12px;
     height:48px; padding:0 14px; border-bottom:1px solid var(--sep-soft);
@@ -334,6 +369,8 @@
   }
   .sp-row:last-child { border-bottom:0; }
   .sp-row:hover { background:rgba(255,255,255,.03); }
+  .sp-row.playing { background:rgba(10,132,255,.12); }
+  .sp-row.playing .sp-idx, .sp-row.playing .sp-name { color:var(--blue); font-weight:600; }
   .sp-idx { font-size:12px; color:var(--label-3); }
   .sp-name { font-size:13.5px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .sp-dur { font-size:12px; color:var(--label-2); text-align:right; }
@@ -530,7 +567,10 @@
     </header>
 
     <div class="page-scroll scroller">
-      <div class="page-box fill" id="spBox"></div>
+      <div class="page-box fill">
+        <div id="spPlayerHost" hidden></div>
+        <div id="spBox" style="flex:1;display:flex;flex-direction:column"></div>
+      </div>
     </div>
   </section>
 
@@ -667,6 +707,7 @@
     <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
     <symbol id="i-skip-next" viewBox="0 0 24 24"><path d="M5 5v14l10-7z"/><path d="M19 5v14"/></symbol>
     <symbol id="i-skip-prev" viewBox="0 0 24 24"><path d="M19 5v14L9 12z"/><path d="M5 5v14"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></symbol>
     <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
     <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 10v4h4l9 5V5L7 10z"/><path d="M19.5 9v6"/></symbol>
@@ -757,7 +798,7 @@ function askConfirm(title, text, okLabel = 'Подтвердить', danger = fa
 }
 
 const ICONS = ['mic','mic-off','headphones','headphones-off','volume-up','volume-down','volume-x','music',
-               'play','pause','play-pause','stop','skip-prev','skip-next','megaphone','bell',
+               'play','pause','play-pause','stop','skip-prev','skip-next','shuffle','megaphone','bell',
                'bolt','flame','bomb','target','skull','smile','star','heart',
                'trophy','chat','clock','keyboard'];
 const PALETTE = [['#0a84ff','Синий'],['#30d158','Зелёный'],['#ff9f0a','Оранжевый'],['#ff453a','Красный'],['#5e5ce6','Индиго'],['#64d2ff','Голубой'],['#ff375f','Розовый'],['#ebebf5','Светлый']];
@@ -791,9 +832,11 @@ const PRESETS = [
   { label:'Чат CS2', icon:'chat', color:'#30d158', type:'chat', text:'', scope:'all' },
 ];
 
-let state = { buttons: [], columns: 4, showSounds: true, sounds: [], soundpadOk: false, faceit: false, audio: { volume: 50, muted: false } };
+let state = { buttons: [], columns: 4, showSounds: true, sounds: [], soundpadOk: false, spVol: 50, faceit: false, audio: { volume: 50, muted: false } };
 let admin = null, selId = null, qrMode = 'app', ipIdx = 0, recording = false;
 let volDrag = false, volTimer = 0, volAt = 0;
+let spNow = { status: 'off', title: '', pos: 0, dur: 0, at: 0 };
+let spProgRaf = 0, spVolDrag = false, spVolTimer = 0, spVolAt = 0, spSeekDrag = false, spLastNonZero = 50, spDeskRefs = null;
 
 function toast(m) {
   const t = $('toast'); t.textContent = m; t.classList.add('show');
@@ -820,6 +863,27 @@ function fillIconNode(parent, iconName) {
     s.className = 'em'; s.textContent = iconName || '•';
     parent.replaceChildren(s);
   }
+}
+
+function wireTrackDrag(tr, onMove, onCommit) {
+  let pid = null;
+  const calc = (cx) => {
+    const r = tr.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (cx - r.left) / Math.max(1, r.width)));
+  };
+  tr.addEventListener('pointerdown', (e) => {
+    if (e.button && e.button !== 0) return;
+    pid = e.pointerId; tr.classList.add('dragging'); tr.setPointerCapture?.(pid);
+    onMove(calc(e.clientX));
+  });
+  tr.addEventListener('pointermove', (e) => { if (e.pointerId === pid) onMove(calc(e.clientX)); });
+  const end = (e) => {
+    if (e.pointerId !== pid) return;
+    pid = null; tr.classList.remove('dragging');
+    onCommit(calc(e.clientX));
+  };
+  tr.addEventListener('pointerup', end);
+  tr.addEventListener('pointercancel', end);
 }
 
 /* Системная громкость в сайдбаре */
@@ -850,10 +914,8 @@ $('sbVolMute').onclick = () => {
   postAudio(undefined, next, true);
 };
 (() => {
-  const tr = $('sbVolTrack'); let pid = null;
-  const apply = (cx, fin) => {
-    const r = tr.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (cx - r.left) / Math.max(1, r.width)));
+  const tr = $('sbVolTrack');
+  const apply = (ratio, fin) => {
     const vol = Math.round(ratio * 100);
     state.audio.volume = vol; state.audio.muted = vol === 0;
     $('sbVolFill').style.transform = `scaleX(${ratio})`;
@@ -862,10 +924,7 @@ $('sbVolMute').onclick = () => {
     tr.classList.toggle('muted', vol === 0);
     postAudio(vol, vol === 0, fin);
   };
-  tr.addEventListener('pointerdown', (e) => { pid = e.pointerId; volDrag = true; tr.classList.add('dragging'); tr.setPointerCapture?.(pid); apply(e.clientX, false); });
-  tr.addEventListener('pointermove', (e) => { if (e.pointerId === pid && volDrag) apply(e.clientX, false); });
-  const end = (e) => { if (e.pointerId !== pid || !volDrag) return; volDrag = false; pid = null; tr.classList.remove('dragging'); apply(e.clientX, true); };
-  tr.addEventListener('pointerup', end); tr.addEventListener('pointercancel', end);
+  wireTrackDrag(tr, (r) => { volDrag = true; apply(r, false); }, (r) => { volDrag = false; apply(r, true); });
 })();
 
 let saveT;
@@ -1009,12 +1068,188 @@ function renderPreview() {
 
 $('newBtn').onclick = () => addButton({ label: 'Новая кнопка', icon: 'keyboard', color: '#0a84ff', type: 'hotkey', keys: '' });
 
+function fmtMs(ms) {
+  const s = Math.max(0, Math.floor((ms || 0) / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+function postSpAction(action) {
+  if (action === 'stop') updateSpDesktop({ status: 'stopped', title: '', pos: 0, dur: 0 });
+  else if (action === 'prev' || action === 'next' || action === 'random') updateSpDesktop({ status: 'playing', title: '', pos: 0, dur: 0 });
+  api('sp/action', { action }).catch((e) => toast(e.message));
+}
+function postSpVol(vol, immediate) {
+  clearTimeout(spVolTimer);
+  const v = Math.max(0, Math.min(100, Math.round(vol)));
+  if (v > 0) spLastNonZero = v;
+  state.spVol = v;
+  const now = performance.now();
+  const run = () => { spVolAt = performance.now(); api('sp/volume', { volume: v }).catch(() => {}); };
+  if (immediate || now - spVolAt > 70) run();
+  else spVolTimer = setTimeout(run, 70);
+}
+function updateSpVolUI(v) {
+  const vol = Math.max(0, Math.min(100, Math.round(Number(v ?? 50))));
+  if (vol > 0) spLastNonZero = vol;
+  state.spVol = vol;
+  if (!spDeskRefs || spVolDrag) return;
+  const { vBtn, vTrack, vFill, vPct } = spDeskRefs;
+  vBtn.classList.toggle('muted', vol === 0);
+  vTrack.classList.toggle('muted', vol === 0);
+  vFill.style.transform = `scaleX(${vol / 100})`;
+  vPct.textContent = `${vol}%`;
+  vBtn.replaceChildren(svgEl(vol === 0 ? 'volume-x' : vol < 45 ? 'volume-down' : 'volume-up'));
+}
+function ensureDesktopSpPlayer() {
+  if (spDeskRefs) return;
+  const host = $('spPlayerHost');
+  const card = document.createElement('div'); card.className = 'sp-desk';
+
+  const top = document.createElement('div'); top.className = 'sp-desk-top';
+  const meta = document.createElement('div'); meta.className = 'sp-desk-meta';
+  const title = document.createElement('span'); title.className = 'sp-desk-title';
+  const time = document.createElement('span'); time.className = 'sp-desk-time';
+  meta.append(title, time);
+
+  const acts = document.createElement('div'); acts.className = 'sp-desk-acts';
+  const quickHost = document.createElement('div'); quickHost.style.cssText = 'display:flex;gap:6px';
+
+  const vBox = document.createElement('div'); vBox.className = 'sp-vol-box';
+  const vBtn = document.createElement('button'); vBtn.type = 'button'; vBtn.className = 'sp-vol-btn';
+  vBtn.setAttribute('aria-label', 'Громкость Soundpad');
+  const vTrack = document.createElement('div'); vTrack.className = 'sb-vol-track'; vTrack.style.flex = '1';
+  const vFill = document.createElement('div'); vFill.className = 'sb-vol-fill';
+  vTrack.appendChild(vFill);
+  const vPct = document.createElement('span'); vPct.className = 'sp-vol-pct';
+  vBtn.onclick = () => {
+    const next = state.spVol > 0 ? 0 : (spLastNonZero || 50);
+    updateSpVolUI(next); postSpVol(next, true);
+  };
+  const applyVol = (ratio, fin) => {
+    const vol = Math.round(ratio * 100);
+    vFill.style.transform = `scaleX(${ratio})`;
+    vPct.textContent = `${vol}%`;
+    vBtn.classList.toggle('muted', vol === 0);
+    vTrack.classList.toggle('muted', vol === 0);
+    vBtn.replaceChildren(svgEl(vol === 0 ? 'volume-x' : vol < 45 ? 'volume-down' : 'volume-up'));
+    postSpVol(vol, fin);
+  };
+  wireTrackDrag(vTrack, (r) => { spVolDrag = true; applyVol(r, false); }, (r) => { spVolDrag = false; applyVol(r, true); });
+  vBox.append(vBtn, vTrack, vPct);
+  acts.append(quickHost, vBox);
+  top.append(meta, acts);
+
+  const mid = document.createElement('div'); mid.className = 'sp-desk-mid';
+  const trans = document.createElement('div'); trans.className = 'sp-trans';
+  const mkT = (act, icon, tip, cls = '') => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sp-tbtn ' + cls; b.title = tip; b.setAttribute('aria-label', tip);
+    b.appendChild(svgEl(icon));
+    b.onclick = () => postSpAction(act);
+    return b;
+  };
+  const pauseBtn = mkT('pause', 'play', 'Пауза / Плей', 'main');
+  trans.append(
+    mkT('random', 'shuffle', 'Случайный звук'),
+    mkT('prev', 'skip-prev', 'Предыдущий звук'),
+    pauseBtn,
+    mkT('next', 'skip-next', 'Следующий звук'),
+    mkT('stop', 'stop', 'Стоп', 'stop')
+  );
+
+  const scrub = document.createElement('div'); scrub.className = 'sp-scrub disabled';
+  const sTrack = document.createElement('div'); sTrack.className = 'sb-vol-track'; sTrack.style.width = '100%';
+  const sFill = document.createElement('div'); sFill.className = 'sb-vol-fill'; sFill.style.transform = 'scaleX(0)';
+  sTrack.appendChild(sFill); scrub.appendChild(sTrack);
+  wireTrackDrag(
+    scrub,
+    (r) => {
+      if (!spNow.dur) return;
+      spSeekDrag = true;
+      sFill.style.transform = `scaleX(${r})`;
+      time.textContent = `${fmtMs(r * spNow.dur)} / ${fmtMs(spNow.dur)}`;
+    },
+    (r) => {
+      if (!spNow.dur) { spSeekDrag = false; return; }
+      const ms = Math.round(r * spNow.dur);
+      spSeekDrag = false; spNow.pos = ms; spNow.at = performance.now();
+      sFill.style.transform = `scaleX(${r})`;
+      api('sp/seek', { ms }).catch((e) => toast(e.message));
+    }
+  );
+
+  mid.append(trans, scrub);
+  card.append(top, mid);
+  host.replaceChildren(card);
+  spDeskRefs = { title, time, quickHost, pauseBtn, scrub, sFill, vBtn, vTrack, vFill, vPct };
+  updateSpVolUI(state.spVol);
+}
+function tickSpDesktopProg() {
+  cancelAnimationFrame(spProgRaf);
+  if (!spDeskRefs) return;
+  const ratio = spNow.dur ? Math.min(1, spNow.pos / spNow.dur) : 0;
+  if (spNow.status !== 'playing' || !spNow.dur) {
+    if (!spSeekDrag) spDeskRefs.sFill.style.transform = `scaleX(${ratio})`;
+    return;
+  }
+  const step = () => {
+    if (!spDeskRefs) return;
+    const cur = Math.min(spNow.dur, spNow.pos + (performance.now() - spNow.at));
+    if (!spSeekDrag) {
+      spDeskRefs.sFill.style.transform = `scaleX(${spNow.dur ? cur / spNow.dur : 0})`;
+      spDeskRefs.time.textContent = `${fmtMs(cur)} / ${fmtMs(spNow.dur)}`;
+    }
+    if (spNow.status === 'playing') spProgRaf = requestAnimationFrame(step);
+  };
+  spProgRaf = requestAnimationFrame(step);
+}
+function updateSpDesktop(msg) {
+  if (msg) {
+    spNow = {
+      status: msg.status || 'stopped',
+      title: msg.title !== undefined ? (msg.title || '') : spNow.title,
+      pos: Number(msg.pos) || 0,
+      dur: Number(msg.dur) || 0,
+      at: performance.now(),
+    };
+    if (typeof msg.spVol === 'number') updateSpVolUI(msg.spVol);
+  }
+  if (!spDeskRefs) return;
+  const active = spNow.status === 'playing' || spNow.status === 'paused';
+  spDeskRefs.title.textContent = active ? (spNow.title || 'Soundpad') : 'Soundpad готов';
+  spDeskRefs.pauseBtn.replaceChildren(svgEl(spNow.status === 'playing' ? 'pause' : 'play'));
+  spDeskRefs.scrub.classList.toggle('disabled', !active || !spNow.dur);
+  if (!spSeekDrag) {
+    spDeskRefs.time.textContent = active && spNow.dur
+      ? `${fmtMs(spNow.pos)} / ${fmtMs(spNow.dur)}${spNow.status === 'paused' ? ' · Пауза' : ''}`
+      : (active ? (spNow.status === 'paused' ? 'Пауза' : 'Играет') : `${state.sounds.length} зв.`);
+  }
+  tickSpDesktopProg();
+  const activeTrack = active && spNow.title ? spNow.title : '';
+  document.querySelectorAll('#spBox .sp-row[data-title]').forEach((row) => {
+    row.classList.toggle('playing', !!activeTrack && row.dataset.title === activeTrack);
+  });
+}
+
 function renderSoundsTab() {
   $('cntSp').textContent = state.soundpadOk ? String(state.sounds.length) : '—';
   $('spStatus').textContent = state.soundpadOk ? `· ${state.sounds.length}` : '· не запущен';
-  const box = $('spBox'), sIn = $('spSearch'), sWrap = $('spSearchWrap');
+  const host = $('spPlayerHost'), box = $('spBox'), sIn = $('spSearch'), sWrap = $('spSearchWrap');
   const canSearch = state.soundpadOk && state.sounds.length > 0;
   sIn.disabled = !canSearch; sWrap.classList.toggle('disabled', !canSearch);
+  host.hidden = !state.soundpadOk;
+  if (state.soundpadOk) {
+    ensureDesktopSpPlayer();
+    const voiceBtns = state.buttons.filter((b) => b.icon === 'mic' || b.icon === 'mic-off' || b.icon === 'headphones' || b.icon === 'headphones-off');
+    spDeskRefs.quickHost.replaceChildren(...voiceBtns.slice(0, 3).map((b) => {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'btn'; btn.title = b.label || 'Кнопка';
+      btn.append(svgEl(b.icon), document.createTextNode(b.label || ''));
+      btn.onclick = () => api('press', { id: b.id }).catch((e) => toast(e.message));
+      return btn;
+    }));
+    updateSpVolUI(state.spVol);
+    updateSpDesktop();
+  }
 
   if (!state.soundpadOk) {
     const empty = document.createElement('div'); empty.className = 'empty-state';
@@ -1035,14 +1270,17 @@ function renderSoundsTab() {
     empty.append(h, p); box.replaceChildren(empty); return;
   }
 
+  const activeTrack = (spNow.status === 'playing' || spNow.status === 'paused') && spNow.title ? spNow.title : '';
   const tbl = document.createElement('div'); tbl.className = 'inset-table';
   tbl.replaceChildren(...list.map((s) => {
-    const row = document.createElement('div'); row.className = 'sp-row';
+    const row = document.createElement('div');
+    row.className = 'sp-row' + (activeTrack && s.title === activeTrack ? ' playing' : '');
+    row.dataset.title = s.title;
     const idx = document.createElement('span'); idx.className = 'sp-idx'; idx.textContent = String(s.index);
     const nm = document.createElement('span'); nm.className = 'sp-name'; nm.textContent = s.title;
     const dur = document.createElement('span'); dur.className = 'sp-dur'; dur.textContent = s.duration;
     const play = document.createElement('button'); play.type = 'button'; play.className = 'btn'; play.textContent = 'Прослушать';
-    play.onclick = async () => { try { await api('test', { button: { type: 'sound', sound: s.title } }); } catch (e) { toast(e.message); } };
+    play.onclick = async () => { try { updateSpDesktop({ status: 'playing', title: s.title, pos: 0, dur: 0 }); await api('play', { index: s.index }); } catch (e) { toast(e.message); } };
     const addB = document.createElement('button'); addB.type = 'button'; addB.className = 'btn primary'; addB.textContent = 'На пульт';
     addB.onclick = () => {
       addButton({ label: s.title.slice(0, 30), icon: 'music', color: '#0a84ff', type: 'sound', sound: s.title });
@@ -1275,6 +1513,7 @@ function showTab(which) {
     } else v.setAttribute('hidden', 'until-found');
   }
   if (which === 'conn') requestAnimationFrame(() => positionGlider($('qrMode'), $('qrGlider'), 'button[aria-pressed="true"]'));
+  if (which === 'sounds') renderSoundsTab();
   try { localStorage.setItem('pd.tab', which); } catch {}
 }
 $('tabDeck').onclick = () => showTab('deck');
@@ -1498,11 +1737,26 @@ async function loadAdmin() { admin = await api('admin'); renderAdmin(); }
   if (!selId && state.buttons.length) selId = state.buttons[0].id;
   renderPreview(); renderSoundsTab(); renderInspector();
   loadAdmin().catch((e) => toast(e.message));
+  try {
+    const ev = new EventSource('/api/events');
+    ev.onmessage = (e) => {
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'now') {
+          updateSpDesktop(msg);
+          if ((msg.status !== 'off') !== state.soundpadOk) loadState().then(renderSoundsTab).catch(() => {});
+        } else if (msg.type === 'audio' && msg.audio) {
+          renderSidebarAudio(msg.audio);
+        }
+      } catch {}
+    };
+  } catch {}
   setInterval(async () => {
     loadAdmin().catch(() => {});
     try {
       const s = await api('state');
       if (s.audio) renderSidebarAudio(s.audio);
+      if (typeof s.spVol === 'number') updateSpVolUI(s.spVol);
       const changed = s.soundpadOk !== state.soundpadOk || s.sounds.length !== state.sounds.length;
       state.soundpadOk = s.soundpadOk; state.sounds = s.sounds; state.faceit = s.faceit;
       if (changed) { renderSoundsTab(); if (!recording && document.activeElement?.id !== 'fLabel') renderInspector(); }
