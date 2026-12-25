@@ -1,3 +1,4 @@
+use crate::win::mark_relaunching;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -6,8 +7,8 @@ use std::os::windows::process::CommandExt;
 use std::path::Path;
 use std::process::Command;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
-use tokio::sync::Mutex;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use tokio::sync::{broadcast, Mutex};
 
 pub const REPO: &str = "qutlawsoasis-debug/PhoneDeck";
 pub const VERSION: &str = match option_env!("PD_VERSION") {
@@ -24,6 +25,11 @@ pub struct UpdateInfo {
     pub url: Option<String>,
     pub digest: Option<String>,
     pub page: Option<String>,
+    pub notes: String,
+    pub progress: u8,
+    pub downloaded: u64,
+    pub total: u64,
+    pub just_updated: bool,
     pub checked_at: u64,
     pub error: String,
     pub current: String,
@@ -32,18 +38,31 @@ pub struct UpdateInfo {
 }
 
 impl UpdateInfo {
-    pub fn new(is_release: bool, auto: bool) -> Self {
+    pub fn new(is_release: bool, auto: bool, just_updated: bool) -> Self {
         Self {
             state: "idle".into(),
             latest: None,
             url: None,
             digest: None,
             page: None,
+            notes: String::new(),
+            progress: 0,
+            downloaded: 0,
+            total: 0,
+            just_updated,
             checked_at: 0,
             error: String::new(),
             current: VERSION.to_string(),
             is_release,
             auto,
+        }
+    }
+}
+
+fn broadcast_upd(tx: Option<&broadcast::Sender<String>>, info: &UpdateInfo) {
+    if let Some(t) = tx {
+        if let Ok(j) = serde_json::to_string(&serde_json::json!({ "type": "update", "update": info })) {
+            let _ = t.send(j);
         }
     }
 }
@@ -77,6 +96,7 @@ fn now_ms() -> u64 {
 struct GhRelease {
     tag_name: Option<String>,
     html_url: Option<String>,
+    body: Option<String>,
     assets: Option<Vec<GhAsset>>,
 }
 
@@ -87,13 +107,17 @@ struct GhAsset {
     digest: Option<String>,
 }
 
-pub async fn check_update(state: &Arc<Mutex<UpdateInfo>>) -> UpdateInfo {
+pub async fn check_update(
+    state: &Arc<Mutex<UpdateInfo>>,
+    tx: Option<&broadcast::Sender<String>>,
+) -> UpdateInfo {
     {
         let mut u = state.lock().await;
         if u.state == "downloading" || u.state == "installing" {
             return u.clone();
         }
         u.state = "checking".into();
+        broadcast_upd(tx, &u);
     }
 
     let client = reqwest::Client::builder()
@@ -131,6 +155,16 @@ pub async fn check_update(state: &Arc<Mutex<UpdateInfo>>) -> UpdateInfo {
                 u.url = asset.as_ref().map(|a| a.browser_download_url.clone());
                 u.digest = asset.and_then(|a| a.digest);
                 u.page = j.html_url;
+                u.notes = j
+                    .body
+                    .unwrap_or_default()
+                    .trim()
+                    .chars()
+                    .take(1600)
+                    .collect();
+                u.progress = 0;
+                u.downloaded = 0;
+                u.total = 0;
                 u.checked_at = now_ms();
                 u.error.clear();
                 u.state = if is_newer(&latest, VERSION) && u.url.is_some() {
@@ -156,12 +190,14 @@ pub async fn check_update(state: &Arc<Mutex<UpdateInfo>>) -> UpdateInfo {
             u.checked_at = now_ms();
         }
     }
+    broadcast_upd(tx, &u);
     u.clone()
 }
 
 pub async fn install_update(
     state: &Arc<Mutex<UpdateInfo>>,
     dir: &Path,
+    tx: Option<&broadcast::Sender<String>>,
 ) -> Result<(), String> {
     let (url, digest, is_release) = {
         let mut u = state.lock().await;
@@ -178,24 +214,33 @@ pub async fn install_update(
             return Err("Некорректный адрес обновления".into());
         }
         u.state = "downloading".into();
+        u.progress = 0;
+        u.downloaded = 0;
+        u.total = 0;
+        u.error.clear();
+        broadcast_upd(tx, &u);
         (url, u.digest.clone(), u.is_release)
     };
     let _ = is_release;
 
-    let res = do_download_and_replace(&url, digest.as_deref(), dir).await;
+    let res = do_download_and_replace(&url, digest.as_deref(), dir, state, tx).await;
     match res {
         Ok(new_exe) => {
             {
                 let mut u = state.lock().await;
                 u.state = "installing".into();
+                u.progress = 100;
+                broadcast_upd(tx, &u);
             }
+            mark_relaunching(dir);
+            let pid = std::process::id().to_string();
             let _ = Command::new(&new_exe)
-                .args(["--background", "--updated"])
+                .args(["--background", "--updated", "--wait-pid", &pid])
                 .current_dir(dir)
                 .creation_flags(CREATE_NO_WINDOW)
                 .spawn();
             tokio::spawn(async {
-                tokio::time::sleep(Duration::from_millis(500)).await;
+                tokio::time::sleep(Duration::from_millis(120)).await;
                 std::process::exit(0);
             });
             Ok(())
@@ -204,6 +249,7 @@ pub async fn install_update(
             let mut u = state.lock().await;
             u.state = "error".into();
             u.error = format!("Обновление не установилось: {e}");
+            broadcast_upd(tx, &u);
             Err(e)
         }
     }
@@ -213,13 +259,15 @@ async fn do_download_and_replace(
     url: &str,
     digest: Option<&str>,
     dir: &Path,
+    state: &Arc<Mutex<UpdateInfo>>,
+    tx: Option<&broadcast::Sender<String>>,
 ) -> Result<std::path::PathBuf, String> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(300))
         .user_agent("PhoneDeck-updater")
         .build()
         .map_err(|e| e.to_string())?;
-    let resp = client
+    let mut resp = client
         .get(url)
         .send()
         .await
@@ -227,7 +275,43 @@ async fn do_download_and_replace(
     if !resp.status().is_success() {
         return Err(format!("архив не скачался ({})", resp.status()));
     }
-    let bytes = resp.bytes().await.map_err(|e| e.to_string())?;
+    let total = resp.content_length().unwrap_or(0);
+    let mut bytes = Vec::with_capacity(total.min(32 * 1024 * 1024) as usize);
+    let mut downloaded: u64 = 0;
+    let mut last_emit = Instant::now() - Duration::from_secs(1);
+
+    {
+        let mut u = state.lock().await;
+        u.total = total;
+        u.downloaded = 0;
+        u.progress = 0;
+        broadcast_upd(tx, &u);
+    }
+
+    while let Some(chunk) = resp.chunk().await.map_err(|e| format!("обрыв загрузки: {e}"))? {
+        downloaded += chunk.len() as u64;
+        bytes.extend_from_slice(&chunk);
+        if last_emit.elapsed() >= Duration::from_millis(120) {
+            last_emit = Instant::now();
+            let pct = if total > 0 {
+                ((downloaded * 100) / total).min(99) as u8
+            } else {
+                0
+            };
+            let mut u = state.lock().await;
+            u.downloaded = downloaded;
+            u.total = total;
+            u.progress = pct;
+            broadcast_upd(tx, &u);
+        }
+    }
+    {
+        let mut u = state.lock().await;
+        u.downloaded = downloaded;
+        u.total = total.max(downloaded);
+        u.progress = 100;
+        broadcast_upd(tx, &u);
+    }
 
     if let Some(d) = digest.and_then(|s| s.strip_prefix("sha256:")) {
         let mut hasher = Sha256::new();

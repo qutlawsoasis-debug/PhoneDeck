@@ -10,8 +10,9 @@ use crate::config::{app_dir, load_config};
 use crate::server::{build_router, create_state, tick_now_once, UiCommand};
 use crate::updater::{check_update, install_update};
 use crate::win::{
-    admin_task_exists, cleanup_old_exe, is_self_elevated, local_app_data_wv2, open_external,
-    set_dark_titlebar, start_admin_task,
+    admin_task_exists, cleanup_old_exe, consume_relaunching, is_self_elevated, local_app_data_wv2,
+    migrate_admin_task_if_needed, open_external, set_dark_titlebar, start_admin_task,
+    wait_for_pid_exit,
 };
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
@@ -119,17 +120,36 @@ fn create_settings_window(
     Some((window, wv))
 }
 
+fn wait_pid_arg(args: &[String]) -> Option<u32> {
+    let i = args.iter().position(|a| a == "--wait-pid")?;
+    args.get(i + 1)?.parse::<u32>().ok()
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let background = args.iter().any(|a| a == "--background");
-    let _updated = args.iter().any(|a| a == "--updated");
+    let updated = args.iter().any(|a| a == "--updated");
+    let wait_pid = wait_pid_arg(&args);
     let port: u16 = std::env::var("PD_PORT")
         .ok()
         .and_then(|s| s.parse().ok())
         .unwrap_or(8777);
 
     let dir = app_dir();
+    if let Some(wpid) = wait_pid {
+        wait_for_pid_exit(wpid, Duration::from_secs(10));
+    }
+    if consume_relaunching(&dir) {
+        for _ in 0..45 {
+            if !port_listening(port) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(80));
+        }
+    }
     cleanup_old_exe(&dir);
+    let exe = std::env::current_exe().unwrap_or_else(|_| dir.join("PhoneDeck.exe"));
+    migrate_admin_task_if_needed(&exe, &dir);
 
     if port_listening(port) {
         if !background {
@@ -158,7 +178,7 @@ fn main() {
     let proxy = event_loop.create_proxy();
 
     let (ui_tx, mut ui_rx) = mpsc::unbounded_channel::<UiCommand>();
-    let state = create_state(dir.clone(), port, ui_tx);
+    let state = create_state(dir.clone(), port, ui_tx, updated);
 
     let proxy_ui = proxy.clone();
     let state_rt = state.clone();
@@ -191,20 +211,20 @@ fn main() {
                 }
             });
 
-            // Auto-update checker (10s after start, then every 6h)
+            // Auto-update checker (6s after start, then every 2h)
             let st_upd = state_rt.clone();
             tokio::spawn(async move {
-                tokio::time::sleep(Duration::from_secs(10)).await;
+                tokio::time::sleep(Duration::from_secs(6)).await;
                 loop {
-                    let info = check_update(&st_upd.update).await;
+                    let info = check_update(&st_upd.update, Some(&st_upd.tx_events)).await;
                     if info.is_release
                         && info.auto
                         && info.state == "available"
                         && st_upd.sse_count.load(Ordering::SeqCst) == 0
                     {
-                        let _ = install_update(&st_upd.update, &st_upd.dir).await;
+                        let _ = install_update(&st_upd.update, &st_upd.dir, Some(&st_upd.tx_events)).await;
                     }
-                    tokio::time::sleep(Duration::from_secs(6 * 3600)).await;
+                    tokio::time::sleep(Duration::from_secs(2 * 3600)).await;
                 }
             });
 

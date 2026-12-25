@@ -17,16 +17,23 @@
     --bg:#000000;
     --card:#1c1c1e;
     --card-hi:#2c2c2e;
+    --popover:#242428;
     --fill:rgba(118,118,128,.24);
     --fill-hi:rgba(118,118,128,.34);
     --label:#ffffff;
-    --label-2:rgba(235,235,245,.60);
-    --label-3:rgba(235,235,245,.34);
-    --sep:rgba(84,84,88,.55);
+    --label-2:rgba(235,235,245,.62);
+    --label-3:rgba(235,235,245,.36);
+    --sep:rgba(84,84,88,.48);
+    --sep-soft:rgba(255,255,255,.06);
     --blue:#0a84ff;
     --green:#30d158;
     --orange:#ff9f0a;
     --red:#ff453a;
+    --indigo:#5e5ce6;
+    --cyan:#64d2ff;
+    --rim-in:inset 0 1px 0 rgba(255,255,255,.06);
+    --rim-card:inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 1px rgba(255,255,255,.04);
+    --rim-pop:inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(255,255,255,.08), 0 18px 44px rgba(0,0,0,.62);
     --sans:"PD Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
     --spring:cubic-bezier(.32,.72,0,1);
     --bounce:cubic-bezier(.34,1.56,.64,1);
@@ -76,11 +83,16 @@
   .status-dot.err { background:var(--red); }
 
   .nav-actions { display:flex; align-items:center; gap:8px; }
-  .pill-warn {
-    height:26px; padding:0 10px; border-radius:99px;
+  .pill-faceit {
+    height:26px; padding:0 9px; border-radius:99px;
     background:rgba(255,159,10,.16); color:var(--orange);
-    font-size:12px; font-weight:600; display:inline-flex; align-items:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(255,159,10,.26);
+    font-size:11px; font-weight:700; letter-spacing:.04em;
+    display:inline-flex; align-items:center; gap:6px;
+    transition:transform .14s var(--bounce), background-color .12s;
   }
+  .pill-faceit:active { transform:scale(.93); background:rgba(255,159,10,.24); }
+  .pill-faceit-dot { width:6px; height:6px; border-radius:50%; background:var(--orange); flex:none; }
   .circle-btn {
     width:34px; height:34px; border-radius:50%; background:var(--fill); color:var(--label);
     display:grid; place-items:center; transition:transform .14s var(--bounce), background-color .12s;
@@ -139,14 +151,35 @@
   .main.anim-l { animation:tab-in-l .22s var(--spring); }
   .main.anim-u { animation:tab-in-u .22s var(--spring); }
 
-  .sec-title { margin:0 0 10px 4px; font-size:19px; font-weight:600; letter-spacing:-.016em; color:var(--label); }
+  .micro-head {
+    margin:0 0 8px 6px; font-size:11.5px; font-weight:600; line-height:1.2;
+    letter-spacing:.06em; text-transform:uppercase; color:var(--label-3);
+  }
 
-  /* ================= APPLE CONTROL CENTER: ГРОМКОСТЬ И СЕЙЧАС ИГРАЕТ ================= */
+  /* ================= APPLE CONTROL CENTER: ГРОМКОСТЬ, WIN MIC И СЕЙЧАС ИГРАЕТ ================= */
   .cc-wrap { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; min-width:0; }
+  .cc-top { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; min-width:0; }
+  .cc-top.has-mic { grid-template-columns:minmax(0,1fr) auto; }
   .vol-pill {
     position:relative; height:48px; border-radius:16px; background:var(--card); overflow:hidden;
+    box-shadow:var(--rim-card);
     display:flex; align-items:center; justify-content:space-between; padding:0 14px; gap:12px;
     touch-action:none; user-select:none; min-width:0;
+  }
+  .mic-pill {
+    height:48px; min-width:94px; padding:0 13px; border-radius:16px;
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    background:color-mix(in srgb, var(--green) 14%, var(--card)); color:var(--green);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07), 0 0 0 1px rgba(48,209,88,.24);
+    font-size:12.5px; font-weight:600; white-space:nowrap;
+    transition:transform .14s var(--bounce), background-color .16s, color .16s, box-shadow .16s;
+  }
+  .mic-pill:active { transform:scale(.93); }
+  .mic-pill svg.i { width:16px; height:16px; }
+  .mic-pill .mic-dot { width:7px; height:7px; border-radius:50%; background:currentColor; flex:none; }
+  .mic-pill.muted {
+    background:color-mix(in srgb, var(--red) 18%, var(--card)); color:var(--red);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07), 0 0 0 1px rgba(255,69,58,.32);
   }
   .vol-fill {
     position:absolute; inset:0; background:rgba(255,255,255,.14);
@@ -163,11 +196,12 @@
   }
   .vol-mute:active { transform:scale(.86); }
   .vol-pill.muted .vol-mute { color:var(--red); }
-  .vol-lbl { position:relative; z-index:1; flex:1; font-size:14.5px; font-weight:550; color:var(--label); pointer-events:none; }
-  .vol-pct { position:relative; z-index:1; font-size:13.5px; font-weight:600; color:var(--label-2); pointer-events:none; }
+  .vol-lbl { position:relative; z-index:1; flex:1; min-width:0; font-size:14px; font-weight:550; color:var(--label); pointer-events:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .vol-pct { position:relative; z-index:1; font-size:13.5px; font-weight:600; color:var(--label-2); pointer-events:none; flex:none; }
+  .cc-top.has-mic .vol-pill { padding:0 12px; gap:9px; }
 
   .media-card {
-    border-radius:16px; background:var(--card); padding:11px 12px 11px 14px;
+    border-radius:16px; background:var(--card); box-shadow:var(--rim-card); padding:11px 12px 11px 14px;
     display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0;
     transition:transform .18s var(--spring), opacity .18s;
   }
@@ -187,10 +221,12 @@
   .tiles-grid { display:grid; grid-template-columns:repeat(var(--cols, 3), minmax(0, 1fr)); gap:9px; }
   .tile {
     --k: var(--blue);
-    position:relative; min-height:98px; padding:12px; border-radius:18px; background:var(--card);
+    position:relative; min-height:98px; padding:12px; border-radius:18px;
+    background:linear-gradient(180deg, color-mix(in srgb, var(--k) 8%, var(--card)) 0%, var(--card) 72%);
+    box-shadow:var(--rim-card);
     display:flex; flex-direction:column; justify-content:space-between; gap:9px;
     user-select:none; touch-action:pan-y; min-width:0; contain:layout style;
-    transition:transform .18s var(--bounce), background-color .14s;
+    transition:transform .18s var(--bounce), background-color .14s, box-shadow .14s;
     will-change:transform;
   }
   .tile.is-wide {
@@ -231,7 +267,7 @@
   }
 
   /* ================= УРОВЕНЬ 2: INSET GROUPED ЧАТ CS2 ================= */
-  .inset-group { background:var(--card); border-radius:16px; overflow:hidden; }
+  .inset-group { background:var(--card); border-radius:16px; box-shadow:var(--rim-card); overflow:hidden; }
   .chat-row {
     --k: var(--green);
     position:relative; width:100%; min-height:54px; padding:11px 14px;
@@ -279,8 +315,27 @@
   .snd-row.playing { background:rgba(10,132,255,.14); }
   .snd-idx { width:24px; font-size:13px; color:var(--label-3); text-align:right; flex:none; }
   .snd-row.playing .snd-idx { color:var(--blue); font-weight:600; }
-  .snd-title { flex:1; min-width:0; font-size:15.5px; font-weight:450; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .snd-title { flex:1; min-width:0; font-size:15px; font-weight:450; letter-spacing:-.008em; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .snd-row.playing .snd-title { color:var(--blue); font-weight:600; }
+  .snd-dur { flex:none; font-size:12px; font-weight:500; color:var(--label-3); font-variant-numeric:tabular-nums; text-align:right; min-width:34px; }
+  .snd-row.playing .snd-dur { color:color-mix(in srgb, var(--blue) 85%, #ffffff); }
+
+  .chips-row {
+    display:flex; gap:7px; overflow-x:auto; padding:2px 0 6px;
+    scrollbar-width:none; -webkit-overflow-scrolling:touch;
+  }
+  .chips-row::-webkit-scrollbar { display:none; }
+  .chip {
+    flex:none; height:30px; padding:0 12px; border-radius:99px;
+    background:var(--card); color:var(--label-2);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 0 0 1px rgba(255,255,255,.06);
+    font-size:12.5px; font-weight:550; white-space:nowrap;
+    display:inline-flex; align-items:center; gap:6px;
+    transition:transform .13s var(--bounce), background-color .15s, color .15s;
+  }
+  .chip:active { transform:scale(.94); }
+  .chip[aria-pressed="true"] { background:var(--blue); color:#ffffff; box-shadow:inset 0 1px 0 rgba(255,255,255,.18); }
+  .chip .cnt { font-size:11px; opacity:.72; font-variant-numeric:tabular-nums; }
 
   .empty-card { padding:26px 18px; border-radius:16px; background:var(--card); text-align:center; font-size:14.5px; color:var(--label-2); line-height:1.45; }
 
@@ -322,12 +377,15 @@
   .dock-title { font-size:14.5px; font-weight:600; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .dock-sub { font-size:12px; color:var(--label-2); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .dock-acts { display:flex; align-items:center; gap:6px; flex:none; }
-  .dock-btn { width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,.10); color:var(--label); display:grid; place-items:center; transition:transform .14s var(--bounce), background-color .12s; }
+  .dock-btn { width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,.10); color:var(--label); display:grid; place-items:center; transition:transform .14s var(--bounce), background-color .12s, color .12s; }
   .dock-btn:active { transform:scale(.86); background:rgba(255,255,255,.20); }
-  .dock-btn.mic { background:rgba(100,210,255,.16); color:#64d2ff; }
+  .dock-btn.mic { background:rgba(100,210,255,.16); color:var(--cyan); }
+  .dock-btn.mic.is-live { background:rgba(48,209,88,.18); color:var(--green); }
+  .dock-btn.mic.is-muted { background:rgba(255,69,58,.22); color:var(--red); }
   .dock-btn.stop { background:rgba(255,69,58,.18); color:var(--red); }
-  .dock-btn.firing { background:#64d2ff; color:#000000; }
+  .dock-btn.firing { background:var(--cyan); color:#000000; }
   .dock-btn svg.i { width:17px; height:17px; }
+  .dock-left { cursor:pointer; }
 
   .dock-prog {
     position:absolute; left:0; right:0; bottom:0; height:2.5px; background:rgba(255,255,255,.07);
@@ -340,7 +398,7 @@
 
   /* ================= FULL SOUNDPAD CONSOLE & QUICK MUTE ================= */
   .sp-wrap { display:grid; gap:12px; min-width:0; }
-  .sp-quick { display:grid; grid-template-columns:repeat(auto-fit, minmax(100px, 1fr)); gap:8px; }
+  .sp-quick { display:grid; grid-template-columns:repeat(auto-fit, minmax(128px, 1fr)); gap:8px; }
   .qpill {
     --k: var(--blue);
     height:40px; padding:0 10px; border-radius:13px; background:var(--card); color:var(--label);
@@ -352,6 +410,8 @@
   .qpill.firing { background:color-mix(in srgb, var(--k) 22%, var(--card)); }
   .qpill.danger { --k: var(--red); background:rgba(255,69,58,.15); color:var(--red); }
   .qpill.muted { --k: var(--red); background:rgba(255,69,58,.18); color:var(--red); }
+  .qpill.mic-live { --k: var(--green); background:color-mix(in srgb, var(--green) 14%, var(--card)); color:var(--green); box-shadow:inset 0 0 0 1px rgba(48,209,88,.24); }
+  .qpill.mic-live.muted { --k: var(--red); background:color-mix(in srgb, var(--red) 18%, var(--card)); color:var(--red); box-shadow:inset 0 0 0 1px rgba(255,69,58,.32); }
   .qpill:disabled { opacity:.42; pointer-events:none; }
   .qpill .qico {
     width:22px; height:22px; border-radius:50%; flex:none;
@@ -361,7 +421,7 @@
   .qpill .qico svg.i { width:13px; height:13px; }
   .qpill span.qlbl { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
-  .sp-console { background:var(--card); border-radius:18px; padding:14px; display:grid; gap:11px; min-width:0; }
+  .sp-console { background:var(--card); border-radius:18px; box-shadow:var(--rim-card); padding:14px; display:grid; gap:11px; min-width:0; }
   .sp-now { display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; }
   .sp-now-title { font-size:15px; font-weight:600; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0; }
   .sp-now-time { font-size:12.5px; font-weight:550; font-variant-numeric:tabular-nums; color:var(--label-2); flex:none; }
@@ -476,8 +536,39 @@
     padding:10px 16px; border-radius:99px; background:#2c2c2e;
     border:1px solid rgba(255,255,255,.10); color:#ffffff; font-size:14px; font-weight:550;
     box-shadow:0 10px 30px rgba(0,0,0,.5); transition:opacity .18s, transform .22s var(--spring);
+    display:inline-flex; align-items:center; gap:8px; max-width:min(360px, calc(100% - 32px));
   }
+  .toast.ok { background:#1f2b22; border-color:rgba(48,209,88,.34); color:#d8ffe2; }
   .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  .upd-head-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .upd-ver-badge {
+    height:24px; padding:0 10px; border-radius:99px;
+    background:rgba(10,132,255,.18); color:var(--blue);
+    font-size:12px; font-weight:600; font-variant-numeric:tabular-nums;
+    display:inline-flex; align-items:center;
+  }
+  .upd-notes {
+    max-height:220px; overflow-y:auto; padding:12px 14px; border-radius:14px;
+    background:var(--card-hi); box-shadow:var(--rim-in);
+    font-size:13.5px; line-height:1.48; color:var(--label-2); white-space:pre-wrap;
+  }
+  .upd-prog { display:grid; gap:8px; padding:12px 14px; border-radius:14px; background:var(--card-hi); box-shadow:var(--rim-in); }
+  .upd-prog-top { display:flex; justify-content:space-between; font-size:13px; font-weight:550; }
+  .upd-pct { font-variant-numeric:tabular-nums; color:var(--blue); }
+  progress.upd-native-prog {
+    appearance:none; border:0 solid; overflow:clip; width:100%; height:6px;
+    border-radius:1e5px; background:rgba(255,255,255,.10);
+  }
+  progress.upd-native-prog::-webkit-progress-bar { background:transparent; }
+  progress.upd-native-prog::-webkit-progress-value { background:var(--blue); border-radius:1e5px; transition:inline-size .2s; }
+  progress.upd-native-prog::-moz-progress-bar { background:var(--blue); border-radius:1e5px; transition:inline-size .2s; }
+
+  .fc-list { display:grid; gap:8px; }
+  .fc-item { display:flex; align-items:flex-start; gap:10px; font-size:14px; color:var(--label); line-height:1.4; }
+  .fc-tag { flex:none; font-size:11.5px; font-weight:600; padding:2px 8px; border-radius:99px; }
+  .fc-tag.ok { background:rgba(48,209,88,.16); color:var(--green); }
+  .fc-tag.warn { background:rgba(255,159,10,.16); color:var(--orange); }
 
   @media (prefers-reduced-motion:reduce) {
     *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
@@ -530,7 +621,10 @@
           <span class="status-dot warn" id="connDot" title="Статус подключения"></span>
         </div>
         <div class="nav-actions">
-          <span class="pill-warn" id="faceitPill" hidden>FACEIT</span>
+          <button type="button" class="pill-faceit" id="faceitPill" hidden>
+            <span class="pill-faceit-dot" aria-hidden="true"></span>
+            <span>FACEIT</span>
+          </button>
           <button type="button" class="circle-btn" id="btnGear" aria-label="Параметры">
             <svg class="i"><use href="#i-sliders"/></svg>
           </button>
@@ -551,10 +645,7 @@
     <div class="banners">
       <div class="banner upd" id="updBanner" hidden>
         <span id="updBannerTxt">Доступно обновление</span>
-        <button type="button" class="banner-cta" id="btnUpdBanner">Обновить</button>
-      </div>
-      <div class="banner warn" id="faceitBanner" hidden>
-        <span>FACEIT AC активен: громкость, медиа и Soundpad работают; игровые бинды могут блокироваться</span>
+        <button type="button" class="banner-cta" id="btnUpdBanner">Подробнее</button>
       </div>
       <div class="banner err" id="offBanner" hidden>
         <span id="offBannerTxt">Нет связи с компьютером</span>
@@ -655,6 +746,48 @@
   </div>
 </dialog>
 
+<dialog id="faceitSheet" class="sheet" closedby="any" aria-labelledby="faceitSheetTitle">
+  <div class="grabber"></div>
+  <div class="sheet-head">
+    <span class="sheet-title" id="faceitSheetTitle">FACEIT Anti-Cheat активен</span>
+    <button type="button" class="sheet-done" id="btnCloseFaceit">Готово</button>
+  </div>
+  <div class="sheet-body scroller">
+    <div class="s-group" style="padding:14px 16px">
+      <div class="fc-list">
+        <div class="fc-item"><span class="fc-tag ok">Работает</span><span>Громкость ПК, микрофон Windows, медиа-плеер и все звуки Soundpad.</span></div>
+        <div class="fc-item"><span class="fc-tag warn">Ограничено</span><span>Игровые хоткеи и фразы чата CS2 античит перехватывает во время матча.</span></div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="updSheet" class="sheet" closedby="any" aria-labelledby="updSheetTitle">
+  <div class="grabber"></div>
+  <div class="sheet-head">
+    <span class="sheet-title" id="updSheetTitle">Обновление PhoneDeck</span>
+    <button type="button" class="sheet-done" id="btnCloseUpd">Закрыть</button>
+  </div>
+  <div class="sheet-body scroller">
+    <div class="upd-head-row">
+      <span class="s-lbl" style="font-weight:600">Новая версия</span>
+      <span class="upd-ver-badge" id="updSheetVer">—</span>
+    </div>
+    <div class="upd-notes scroller" id="updSheetNotes" hidden></div>
+    <div class="upd-prog" id="updSheetProg" hidden>
+      <div class="upd-prog-top">
+        <span id="apkProgLabel">Скачивание APK…</span>
+        <span class="upd-pct" id="apkProgPct">0%</span>
+      </div>
+      <progress class="upd-native-prog" id="apkProgBar" max="100" value="0"></progress>
+    </div>
+    <div style="display:grid;gap:10px">
+      <button type="button" class="btn-ios-primary" id="btnUpdInstall">Скачать и установить</button>
+      <button type="button" class="btn-ios-sec" id="btnUpdLater">Позже</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="confirmDlg" class="confirm" closedby="any" aria-labelledby="cTitle">
   <div class="confirm-txt">
     <h4 id="cTitle">Подтверждение</h4>
@@ -702,6 +835,10 @@
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
     <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   </defs>
 </svg>
 
@@ -748,10 +885,11 @@ if (urlParams.get('t')) {
 
 let state = {
   buttons: [], columns: 3, showSounds: true, sounds: [], soundpadOk: false, spVol: 50, faceit: false,
-  audio: { volume: 50, muted: false, media: { active: false, playing: false, title: '', artist: '' } },
+  audio: { volume: 50, muted: false, micMuted: undefined, media: { active: false, playing: false, title: '', artist: '' } },
 };
 let mode = pref.mode || 'all';
 let sndQuery = '';
+let sndCategory = '__all__';
 let nowTitle = '';
 let nowState = { status: 'stopped', pos: 0, dur: 0, at: 0 };
 let progRaf = 0;
@@ -760,9 +898,11 @@ let volDragging = false, volSentAt = 0, volTimer = 0;
 let spVolDragging = false, spVolSentAt = 0, spVolTimer = 0, spLastNonZero = 50, spSeekDragging = false;
 let spRefs = null;
 
-function notify(msg) {
-  const t = $('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(notify._t); notify._t = setTimeout(() => t.classList.remove('show'), 2200);
+function notify(msg, isOk = false) {
+  const t = $('toast'); t.textContent = msg;
+  t.classList.toggle('ok', !!isOk);
+  t.classList.add('show');
+  clearTimeout(notify._t); notify._t = setTimeout(() => t.classList.remove('show'), isOk ? 3400 : 2200);
 }
 function haptic(kind) { if (pref.haptic !== false) try { NATIVE?.haptic?.(kind || 'tap'); } catch {} }
 
@@ -919,6 +1059,7 @@ function buttonSubtitle(b) {
   if (b.type === 'hotkey') return keyLabelPretty(b.keys || '');
   if (b.type === 'sound') return (b.sound && b.sound !== b.label) ? b.sound : 'Soundpad';
   if (b.type === 'sp_stop' || b.type === 'sp_pause') return 'Soundpad';
+  if (b.type === 'mic_mute') return state.audio?.micMuted ? 'Выключен' : 'Активен';
   return '';
 }
 function isDuplicateChatLabel(b) {
@@ -1134,6 +1275,38 @@ function updateAudioWidgets(a) {
     const qi = spMute.querySelector('.qico');
     if (qi) qi.replaceChildren(makeIcon(a.muted ? 'volume-x' : 'volume-up'));
   }
+  const hasMic = typeof a.micMuted === 'boolean';
+  const micMuted = !!a.micMuted;
+  const mp = $('micPill');
+  if (mp) {
+    mp.classList.toggle('muted', micMuted);
+    mp.setAttribute('aria-pressed', String(micMuted));
+    const lbl = mp.querySelector('.mic-lbl'); if (lbl) lbl.textContent = micMuted ? 'Mute' : 'Микро';
+    const sv = mp.querySelector('svg.i'); if (sv) sv.replaceWith(makeIcon(micMuted ? 'mic-off' : 'mic'));
+  }
+  const spMic = $('spMicLive');
+  if (spMic) {
+    spMic.classList.toggle('muted', micMuted);
+    const qi = spMic.querySelector('.qico'); if (qi) qi.replaceChildren(makeIcon(micMuted ? 'mic-off' : 'mic'));
+    const ql = spMic.querySelector('.qlbl'); if (ql) ql.textContent = micMuted ? 'Микро: Mute' : 'Микро ПК';
+  }
+  if (hasMic) {
+    document.querySelectorAll('.tile[data-mic="1"]').forEach((t) => {
+      t.style.setProperty('--k', micMuted ? '#ff453a' : '#30d158');
+      const ico = t.querySelector('.tile-ico'); if (ico) ico.replaceChildren(makeIcon(micMuted ? 'mic-off' : 'mic'));
+      const sub = t.querySelector('.tile-sub'); if (sub) sub.textContent = micMuted ? 'Выключен' : 'Активен';
+    });
+  }
+  syncDockMicBtn();
+}
+
+function toggleNativeMic() {
+  if (typeof state.audio?.micMuted !== 'boolean') return;
+  haptic('tap');
+  const next = !state.audio.micMuted;
+  state.audio.micMuted = next;
+  updateAudioWidgets(state.audio);
+  api('/api/audio', { micMuted: next }).then(updateAudioWidgets).catch(() => notify('Нет связи'));
 }
 
 function sendVolume(vol, muted, immediate) {
@@ -1150,6 +1323,10 @@ function sendVolume(vol, muted, immediate) {
 function buildAudioControls() {
   const wrap = document.createElement('section');
   wrap.className = 'cc-wrap';
+
+  const hasMic = typeof state.audio?.micMuted === 'boolean';
+  const top = document.createElement('div');
+  top.className = 'cc-top' + (hasMic ? ' has-mic' : '');
 
   const pill = document.createElement('div');
   pill.className = 'vol-pill' + (state.audio.muted || state.audio.volume === 0 ? ' muted' : '');
@@ -1222,7 +1399,21 @@ function buildAudioControls() {
   );
   mCard.append(mi, mc);
 
-  wrap.append(pill, mCard);
+  top.appendChild(pill);
+  if (hasMic) {
+    const mm = !!state.audio.micMuted;
+    const mp = document.createElement('button');
+    mp.type = 'button'; mp.id = 'micPill';
+    mp.className = 'mic-pill' + (mm ? ' muted' : '');
+    mp.setAttribute('aria-pressed', String(mm));
+    mp.setAttribute('aria-label', 'Микрофон Windows');
+    const dot = document.createElement('span'); dot.className = 'mic-dot'; dot.setAttribute('aria-hidden', 'true');
+    const lbl = document.createElement('span'); lbl.className = 'mic-lbl'; lbl.textContent = mm ? 'Mute' : 'Микро';
+    mp.append(dot, makeIcon(mm ? 'mic-off' : 'mic'), lbl);
+    mp.onclick = toggleNativeMic;
+    top.appendChild(mp);
+  }
+  wrap.append(top, mCard);
   return wrap;
 }
 
@@ -1248,8 +1439,21 @@ function renderTabs() {
 function buildSoundpadQuickStrip() {
   const row = document.createElement('div');
   row.className = 'sp-quick';
+  if (typeof state.audio?.micMuted === 'boolean') {
+    const mm = !!state.audio.micMuted;
+    const mp = document.createElement('button');
+    mp.type = 'button'; mp.id = 'spMicLive';
+    mp.className = 'qpill mic-live' + (mm ? ' muted' : '');
+    const ic = document.createElement('span'); ic.className = 'qico';
+    ic.appendChild(makeIcon(mm ? 'mic-off' : 'mic'));
+    const lb = document.createElement('span'); lb.className = 'qlbl';
+    lb.textContent = mm ? 'Микро: Mute' : 'Микро ПК';
+    mp.append(ic, lb);
+    mp.onclick = toggleNativeMic;
+    row.appendChild(mp);
+  }
   const voiceBtns = state.buttons.filter((b) =>
-    b.icon === 'mic' || b.icon === 'mic-off' || b.icon === 'headphones' || b.icon === 'headphones-off'
+    b.type !== 'mic_mute' && (b.icon === 'mic' || b.icon === 'mic-off' || b.icon === 'headphones' || b.icon === 'headphones-off')
   );
   voiceBtns.forEach((b) => {
     const p = document.createElement('button');
@@ -1381,9 +1585,18 @@ function buildSoundpadConsole() {
 function syncDockMicBtn() {
   const btn = $('btnDockMic');
   if (!btn) return;
-  const micBtn = state.buttons.find((b) => b.icon === 'mic' || b.icon === 'mic-off');
-  btn.hidden = !micBtn;
-  if (micBtn) {
+  const hasNativeMic = typeof state.audio?.micMuted === 'boolean';
+  const micBtn = state.buttons.find((b) => b.type === 'mic_mute' || b.icon === 'mic' || b.icon === 'mic-off');
+  btn.hidden = !micBtn && !hasNativeMic;
+  btn.classList.remove('is-live', 'is-muted');
+  if (hasNativeMic && (!micBtn || micBtn.type === 'mic_mute')) {
+    const mm = !!state.audio.micMuted;
+    btn.classList.add(mm ? 'is-muted' : 'is-live');
+    btn.replaceChildren(makeIcon(mm ? 'mic-off' : 'mic'));
+    btn.setAttribute('aria-label', mm ? 'Включить микрофон' : 'Выключить микрофон');
+    btn.onclick = toggleNativeMic;
+  } else if (micBtn) {
+    btn.replaceChildren(makeIcon(micBtn.icon || 'mic'));
     btn.setAttribute('aria-label', micBtn.label || 'Микрофон');
     btn.onclick = () => fireButton(micBtn, btn);
   } else {
@@ -1407,7 +1620,7 @@ function renderDeck(animDir = '') {
   if ((mode === 'all' || mode === 'pad') && ctrls.length) {
     const sec = document.createElement('section');
     if (showHeadings) {
-      const h = document.createElement('h2'); h.className = 'sec-title'; h.textContent = 'Управление';
+      const h = document.createElement('h2'); h.className = 'micro-head'; h.textContent = 'Управление';
       sec.appendChild(h);
     }
     const grid = document.createElement('div');
@@ -1416,10 +1629,14 @@ function renderDeck(animDir = '') {
     ctrls.forEach((b) => {
       const tile = document.createElement('button');
       tile.type = 'button'; tile.className = 'tile' + (b.wide ? ' is-wide' : '');
-      tile.style.setProperty('--k', /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#0a84ff');
+      const isMic = b.type === 'mic_mute';
+      const micMuted = !!state.audio?.micMuted;
+      const baseCol = /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#0a84ff';
+      tile.style.setProperty('--k', isMic ? (micMuted ? '#ff453a' : '#30d158') : baseCol);
+      if (isMic) tile.dataset.mic = '1';
 
       const ico = document.createElement('span'); ico.className = 'tile-ico';
-      ico.appendChild(makeIcon(b.icon));
+      ico.appendChild(makeIcon(isMic ? (micMuted ? 'mic-off' : 'mic') : b.icon));
 
       const txt = document.createElement('div'); txt.className = 'tile-txt';
       const lbl = document.createElement('span'); lbl.className = 'tile-lbl'; lbl.textContent = b.label || 'Кнопка';
@@ -1444,7 +1661,7 @@ function renderDeck(animDir = '') {
   if ((mode === 'all' || mode === 'chat') && chats.length) {
     const sec = document.createElement('section');
     if (showHeadings) {
-      const h = document.createElement('h2'); h.className = 'sec-title'; h.textContent = 'Чат CS2';
+      const h = document.createElement('h2'); h.className = 'micro-head'; h.textContent = 'Чат CS2';
       sec.appendChild(h);
     }
     const grp = document.createElement('div'); grp.className = 'inset-group';
@@ -1483,14 +1700,10 @@ function renderDeck(animDir = '') {
     parts.push(e);
   }
 
-  if ((mode === 'all' || mode === 'sounds') && state.showSounds) {
+  if (mode === 'sounds' && state.showSounds) {
     const sec = document.createElement('section');
     sec.className = 'sp-wrap';
-    if (showHeadings) {
-      const h = document.createElement('h2'); h.className = 'sec-title'; h.textContent = 'Soundpad';
-      sec.appendChild(h);
-    }
-    if (mode === 'sounds') sec.appendChild(buildSoundpadQuickStrip());
+    sec.appendChild(buildSoundpadQuickStrip());
     if (!state.soundpadOk) {
       const e = document.createElement('div'); e.className = 'empty-card';
       e.style.cssText = 'display:grid;justify-items:center;gap:12px';
@@ -1502,7 +1715,7 @@ function renderDeck(animDir = '') {
       e.append(txt, btn);
       sec.appendChild(e);
     } else {
-      if (mode === 'sounds') sec.appendChild(buildSoundpadConsole());
+      sec.appendChild(buildSoundpadConsole());
       const sw = document.createElement('div'); sw.className = 'search-field';
       const sUse = document.createElementNS('http://www.w3.org/2000/svg', 'use'); sUse.setAttribute('href', '#i-search');
       const searchSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1514,10 +1727,26 @@ function renderDeck(animDir = '') {
       scl.type = 'button'; scl.className = 'search-clear'; scl.textContent = '×'; scl.hidden = !sndQuery;
       sw.append(searchSvg, sin, scl);
 
+      const catCounts = new Map();
+      state.sounds.forEach((s) => {
+        const c = s.category || 'Без категории';
+        catCounts.set(c, (catCounts.get(c) || 0) + 1);
+      });
+      const catNames = [...catCounts.keys()];
+      if (sndCategory !== '__all__' && !catCounts.has(sndCategory)) sndCategory = '__all__';
+      const hasCats = catNames.length > 1 || (catNames.length === 1 && catNames[0] !== 'Без категории');
+
+      const chipsRow = document.createElement('div');
+      chipsRow.className = 'chips-row';
+      chipsRow.hidden = !hasCats;
+
       const grp = document.createElement('div'); grp.className = 'inset-group';
       const fill = () => {
         const q = sndQuery.trim().toLowerCase();
-        const items = q ? state.sounds.filter((s) => s.title.toLowerCase().includes(q)) : state.sounds;
+        const items = state.sounds.filter((s) => {
+          if (hasCats && sndCategory !== '__all__' && (s.category || 'Без категории') !== sndCategory) return false;
+          return !q || s.title.toLowerCase().includes(q);
+        });
         scl.hidden = !q;
         if (!items.length) {
           const e = document.createElement('div'); e.className = 'empty-card';
@@ -1534,14 +1763,35 @@ function renderDeck(animDir = '') {
           const idx = document.createElement('span'); idx.className = 'snd-idx'; idx.textContent = String(s.index);
           const nm = document.createElement('span'); nm.className = 'snd-title'; nm.textContent = s.title;
           row.append(idx, nm);
+          if (s.duration) {
+            const dur = document.createElement('span'); dur.className = 'snd-dur'; dur.textContent = s.duration;
+            row.appendChild(dur);
+          }
           bindPadGesture(row, () => playSound(s));
           return row;
         }));
       };
+      if (hasCats) {
+        const mkChip = (key, label, cnt) => {
+          const c = document.createElement('button');
+          c.type = 'button'; c.className = 'chip';
+          c.setAttribute('aria-pressed', String(sndCategory === key));
+          c.append(document.createTextNode(label));
+          const sp = document.createElement('span'); sp.className = 'cnt'; sp.textContent = String(cnt);
+          c.appendChild(sp);
+          c.onclick = () => {
+            haptic('tap'); sndCategory = key;
+            chipsRow.querySelectorAll('.chip').forEach((x, idx) => x.setAttribute('aria-pressed', String((idx === 0 ? '__all__' : catNames[idx - 1]) === key)));
+            fill();
+          };
+          return c;
+        };
+        chipsRow.append(mkChip('__all__', 'Все', state.sounds.length), ...catNames.map((n) => mkChip(n, n, catCounts.get(n))));
+      }
       sin.addEventListener('input', () => { sndQuery = sin.value; fill(); });
       scl.addEventListener('click', () => { sndQuery = ''; sin.value = ''; fill(); sin.focus(); });
       fill();
-      sec.append(sw, grp);
+      sec.append(sw, chipsRow, grp);
     }
     parts.push(sec);
   }
@@ -1557,7 +1807,6 @@ function renderDeck(animDir = '') {
   $('dockHost').hidden = !dockVisible;
   root.classList.toggle('has-dock', dockVisible);
   $('faceitPill').hidden = !state.faceit;
-  $('faceitBanner').hidden = !state.faceit;
 }
 
 function applyState(d) {
@@ -1625,8 +1874,13 @@ function startHosted() {
   $('sheetHostInfo').textContent = (pref.host || location.hostname) + ':' + (pref.port || location.port || 8777);
   $('hapticRow').hidden = !NATIVE;
   if (NATIVE) {
+    const curVer = NATIVE.appVersion?.() || '2.4.0';
     $('apkUpdRow').hidden = false;
-    $('apkUpdTitle').textContent = 'PhoneDeck v' + (NATIVE.appVersion?.() || '2.3');
+    $('apkUpdTitle').textContent = 'PhoneDeck v' + curVer;
+    if (pref.lastSeenVer && cmpVer(curVer, pref.lastSeenVer) > 0) {
+      notify(`PhoneDeck обновлён до v${curVer}`, true);
+    }
+    if (pref.lastSeenVer !== curVer) { pref.lastSeenVer = curVer; savePref(); }
     checkApkUpdate(true);
   }
   const wakeOn = pref.wake !== false;
@@ -1671,6 +1925,15 @@ $('btnGear').onclick = () => {
   updateColsUI();
 };
 $('btnCloseSheet').onclick = () => closeTopLayer($('sheet'));
+$('faceitPill').onclick = () => { const d = $('faceitSheet'); d.removeAttribute('data-closing'); d.showModal(); };
+$('btnCloseFaceit').onclick = () => closeTopLayer($('faceitSheet'));
+$('btnCloseUpd').onclick = () => closeTopLayer($('updSheet'));
+$('btnUpdLater').onclick = () => closeTopLayer($('updSheet'));
+document.querySelector('.dock-left')?.addEventListener('click', () => {
+  if (!state.showSounds || mode === 'sounds') return;
+  mode = 'sounds'; pref.mode = mode; savePref(); renderDeck('r'); fetchState();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+});
 
 $('swWake').onclick = () => {
   const next = $('swWake').getAttribute('aria-checked') !== 'true';
@@ -1726,7 +1989,7 @@ async function checkApkUpdate(silent) {
     const latest = String(rel.tag_name || '').replace(/^v/i, '');
     const apk = (rel.assets || []).find((a) => /\.apk$/i.test(a.name || ''));
     if (latest && apk && cmpVer(latest, cur) > 0) {
-      apkUpdate = { version: latest, url: apk.browser_download_url };
+      apkUpdate = { version: latest, url: apk.browser_download_url, notes: String(rel.body || '').trim() };
       $('updBanner').hidden = false; $('updBannerTxt').textContent = `Доступна версия ${latest}`;
       $('apkUpdSub').textContent = `Вышла версия ${latest}`; $('btnApkUpd').textContent = 'Обновить';
     } else {
@@ -1739,13 +2002,32 @@ async function checkApkUpdate(silent) {
     if (!silent) notify('Не удалось проверить');
   } finally { ts.cancel(); $('btnApkUpd').disabled = false; }
 }
-async function startApkInstall() {
+function openUpdSheet() {
   if (!apkUpdate) return checkApkUpdate(false);
-  if (!await askConfirm('Обновить приложение?', `Скачать и установить PhoneDeck ${apkUpdate.version}?`, 'Установить')) return;
+  const cur = NATIVE?.appVersion?.() || '2.4.0';
+  $('updSheetVer').textContent = `v${cur} → v${apkUpdate.version}`;
+  $('updSheetNotes').textContent = apkUpdate.notes || '';
+  $('updSheetNotes').hidden = !apkUpdate.notes;
+  $('updSheetProg').hidden = true;
+  $('btnUpdInstall').disabled = false;
+  $('btnUpdInstall').textContent = 'Скачать и установить';
+  const d = $('updSheet'); d.removeAttribute('data-closing'); d.showModal();
+}
+function beginApkDownload() {
+  if (!apkUpdate) return;
+  $('updSheetProg').hidden = false;
+  $('apkProgLabel').textContent = 'Скачивание APK…';
+  $('apkProgPct').textContent = '0%';
+  $('apkProgBar').value = 0;
+  $('btnUpdInstall').disabled = true;
+  $('btnUpdInstall').textContent = 'Скачивание…';
   if (typeof NATIVE?.installUpdate === 'function') NATIVE.installUpdate(apkUpdate.url);
   else NATIVE?.openExternal?.(apkUpdate.url);
 }
-$('btnUpdBanner').onclick = startApkInstall; $('btnApkUpd').onclick = startApkInstall; $('btnCheckApkUpd').onclick = () => checkApkUpdate(false);
+$('btnUpdBanner').onclick = openUpdSheet;
+$('btnApkUpd').onclick = openUpdSheet;
+$('btnUpdInstall').onclick = beginApkDownload;
+$('btnCheckApkUpd').onclick = () => checkApkUpdate(false);
 
 window.PhoneDeckApp = {
   onScan(text) {
@@ -1755,10 +2037,28 @@ window.PhoneDeckApp = {
   },
   onLink(uri) { const cfg = parsePairUri(uri); if (cfg) goHost(cfg); },
   onNetworkRestore() { if (!$('deckView').hidden && token) fetchState().then((ok) => { if (ok) openEvents(); }); },
-  onUpdateProgress(stage) { $('apkUpdSub').textContent = String(stage || 'Загрузка…'); notify(String(stage || 'Загрузка…')); },
-  onUpdateError(msg) { haptic('error'); $('apkUpdSub').textContent = 'Ошибка: ' + msg; notify(String(msg || 'Ошибка')); },
+  onUpdateProgress(stage, pct) {
+    const p = typeof pct === 'number' ? Math.max(0, Math.min(100, Math.round(pct))) : (Number(String(stage).match(/(\d{1,3})\s*%/)?.[1]) || 0);
+    const lbl = stage === 'installing' ? 'Запуск установки…' : 'Скачивание APK…';
+    $('apkUpdSub').textContent = stage === 'installing' ? lbl : `Загрузка ${p}%`;
+    if ($('updSheet').open) {
+      $('updSheetProg').hidden = false;
+      $('apkProgLabel').textContent = lbl;
+      $('apkProgPct').textContent = `${p}%`;
+      $('apkProgBar').value = p;
+      $('btnUpdInstall').disabled = true;
+      $('btnUpdInstall').textContent = stage === 'installing' ? 'Установка…' : `Загрузка ${p}%`;
+    }
+  },
+  onUpdateError(msg) {
+    haptic('error'); $('apkUpdSub').textContent = 'Ошибка: ' + msg;
+    $('btnUpdInstall').disabled = false; $('btnUpdInstall').textContent = 'Повторить';
+    notify(String(msg || 'Ошибка'));
+  },
   onBack() {
     if ($('confirmDlg').open) { closeTopLayer($('confirmDlg')); return true; }
+    if ($('updSheet').open) { closeTopLayer($('updSheet')); return true; }
+    if ($('faceitSheet').open) { closeTopLayer($('faceitSheet')); return true; }
     if ($('sheet').open) { closeTopLayer($('sheet')); return true; }
     return false;
   },

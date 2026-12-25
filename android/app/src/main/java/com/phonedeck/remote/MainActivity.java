@@ -17,6 +17,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.Settings;
@@ -74,6 +76,8 @@ public class MainActivity extends AppCompatActivity {
     // ---- self-update state (UI thread only) ----
     private long updateDownloadId = -1;
     private BroadcastReceiver downloadReceiver = null;
+    private final Handler progressHandler = new Handler(Looper.getMainLooper());
+    private Runnable progressPoller = null;
     private ConnectivityManager.NetworkCallback networkCallback = null;
     private boolean resumed = false;
     /** Install is waiting for onResume (permission screen, or the app was in the background). */
@@ -304,6 +308,7 @@ public class MainActivity extends AppCompatActivity {
             }
             downloadReceiver = null;
         }
+        stopProgressPoll();
         if (webView != null) {
             WebView wv = webView;
             webView = null;
@@ -520,13 +525,54 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void reportUpdateError(String msg) {
+        stopProgressPoll();
         callJs("window.PhoneDeckApp && window.PhoneDeckApp.onUpdateError && window.PhoneDeckApp.onUpdateError("
                 + jsString(msg) + ")");
     }
 
-    private void reportUpdateProgress(String state) {
+    private void reportUpdateProgress(String state, int pct) {
         callJs("window.PhoneDeckApp && window.PhoneDeckApp.onUpdateProgress && window.PhoneDeckApp.onUpdateProgress("
-                + jsString(state) + ")");
+                + jsString(state) + "," + pct + ")");
+    }
+
+    private void stopProgressPoll() {
+        if (progressPoller != null) {
+            progressHandler.removeCallbacks(progressPoller);
+            progressPoller = null;
+        }
+    }
+
+    private void startProgressPoll(long id) {
+        stopProgressPoll();
+        progressPoller = new Runnable() {
+            @Override
+            public void run() {
+                if (updateDownloadId != id) return;
+                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                if (dm == null) return;
+                Cursor c = null;
+                try {
+                    c = dm.query(new DownloadManager.Query().setFilterById(id));
+                    if (c != null && c.moveToFirst()) {
+                        int si = c.getColumnIndex(DownloadManager.COLUMN_STATUS);
+                        int st = si >= 0 ? c.getInt(si) : -1;
+                        if (st == DownloadManager.STATUS_RUNNING || st == DownloadManager.STATUS_PAUSED) {
+                            int di = c.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR);
+                            int ti = c.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
+                            long dl = di >= 0 ? c.getLong(di) : 0;
+                            long tot = ti >= 0 ? c.getLong(ti) : 0;
+                            int pct = tot > 0 ? (int) Math.min(99, (dl * 100L) / tot) : 0;
+                            reportUpdateProgress("downloading", pct);
+                            progressHandler.postDelayed(this, 250);
+                        }
+                    }
+                } catch (RuntimeException ignored) {
+                } finally {
+                    if (c != null) c.close();
+                }
+            }
+        };
+        progressHandler.postDelayed(progressPoller, 250);
     }
 
     private boolean canInstallPackages() {
@@ -578,7 +624,8 @@ public class MainActivity extends AppCompatActivity {
             req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
             req.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, UPDATE_FILE_NAME);
             updateDownloadId = dm.enqueue(req);
-            reportUpdateProgress("downloading");
+            reportUpdateProgress("downloading", 0);
+            startProgressPoll(updateDownloadId);
         } catch (RuntimeException e) {
             updateDownloadId = -1;
             reportUpdateError("Не удалось начать загрузку: " + e.getMessage());
@@ -586,6 +633,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void onUpdateDownloadComplete(long id) {
+        stopProgressPoll();
         updateDownloadId = -1;
         DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
         if (dm == null) {
@@ -655,7 +703,7 @@ public class MainActivity extends AppCompatActivity {
             i.setDataAndType(uri, APK_MIME);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
-            reportUpdateProgress("installing");
+            reportUpdateProgress("installing", 100);
         } catch (ActivityNotFoundException | IllegalArgumentException | SecurityException e) {
             reportUpdateError("Не удалось запустить установку: " + e.getMessage());
         }

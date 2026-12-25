@@ -6,7 +6,7 @@ use crate::updater::{check_update, install_update, UpdateInfo, VERSION};
 use crate::win::{
     admin_task_exists, autostart_enabled, disable_admin_task, enable_admin_task, firewall_status,
     fix_firewall, get_audio_state, hostname, is_faceit_active, is_self_elevated, lan_ips,
-    press_combo, relaunch_after_exit, send_chat, set_audio_state, set_autostart,
+    press_combo, relaunch_after_exit, send_chat, set_audio_state, set_autostart, toggle_mic_mute,
     trigger_media_action, FirewallStatus,
 };
 use axum::extract::{ConnectInfo, Query, State};
@@ -512,6 +512,14 @@ async fn run_button(st: &AppState, b: &Button) -> Result<(), (u16, String)> {
         }
         "sp_stop" => st.soundpad.stop().await.map_err(|e| (500, e)),
         "sp_pause" => st.soundpad.toggle_pause().await.map_err(|e| (500, e)),
+        "mic_mute" => {
+            let a = toggle_mic_mute().await.map_err(|e| (500, e))?;
+            if let Ok(j) = serde_json::to_string(&serde_json::json!({ "type": "audio", "audio": a })) {
+                *st.last_audio.lock().await = j.clone();
+                st.broadcast_json(j);
+            }
+            Ok(())
+        }
         "sound" => {
             let target = b.sound.as_deref().unwrap_or("");
             let sounds = st.soundpad.get_sounds().await.map_err(|e| (500, e))?;
@@ -762,6 +770,8 @@ async fn api_sp_volume(
 struct AudioPatch {
     volume: Option<u8>,
     muted: Option<bool>,
+    #[serde(rename = "micMuted")]
+    mic_muted: Option<bool>,
 }
 
 async fn api_audio(
@@ -785,8 +795,9 @@ async fn api_audio(
     let parsed: AudioPatch = serde_json::from_slice(&body).unwrap_or(AudioPatch {
         volume: None,
         muted: None,
+        mic_muted: None,
     });
-    let a = set_audio_state(parsed.volume, parsed.muted).await;
+    let a = set_audio_state(parsed.volume, parsed.muted, parsed.mic_muted).await;
     if let Ok(j) = serde_json::to_string(&serde_json::json!({ "type": "audio", "audio": a })) {
         *st.last_audio.lock().await = j.clone();
         st.broadcast_json(j);
@@ -1058,7 +1069,7 @@ async fn api_adminmode(
     let _ = cached_admin_task(&st, true).await;
 
     let exe2 = std::env::current_exe().unwrap_or_else(|_| st.dir.join("PhoneDeck.exe"));
-    relaunch_after_exit(&exe2, on);
+    relaunch_after_exit(&exe2, &st.dir, on);
     let ui_tx = st.ui_tx.clone();
     tokio::spawn(async move {
         tokio::time::sleep(Duration::from_millis(350)).await;
@@ -1077,7 +1088,7 @@ async fn api_update_check(
     if let Err(r) = local_post_or_reject(&st, &method, addr, &headers, &q).await {
         return r;
     }
-    let upd = check_update(&st.update).await;
+    let upd = check_update(&st.update, Some(&st.tx_events)).await;
     json_ok(serde_json::json!({ "update": upd }))
 }
 
@@ -1093,7 +1104,7 @@ async fn api_update_install(
     }
     let current_state = st.update.lock().await.state.clone();
     if current_state != "available" {
-        let upd = check_update(&st.update).await;
+        let upd = check_update(&st.update, Some(&st.tx_events)).await;
         if upd.state != "available" {
             let msg = if upd.error.is_empty() {
                 "Новой версии нет".to_string()
@@ -1105,8 +1116,9 @@ async fn api_update_install(
     }
     let upd_arc = st.update.clone();
     let dir = st.dir.clone();
+    let tx = st.tx_events.clone();
     tokio::spawn(async move {
-        let _ = install_update(&upd_arc, &dir).await;
+        let _ = install_update(&upd_arc, &dir, Some(&tx)).await;
     });
     json_ok(serde_json::json!({ "ok": true }))
 }
@@ -1211,10 +1223,15 @@ pub async fn tick_now_once(st: &AppState) {
     }
 }
 
-pub fn create_state(dir: PathBuf, port: u16, ui_tx: mpsc::UnboundedSender<UiCommand>) -> Arc<AppState> {
+pub fn create_state(
+    dir: PathBuf,
+    port: u16,
+    ui_tx: mpsc::UnboundedSender<UiCommand>,
+    just_updated: bool,
+) -> Arc<AppState> {
     let cfg = load_config(&dir);
     let is_release = dir.join(".release").exists();
-    let upd = UpdateInfo::new(is_release, cfg.auto_update);
+    let upd = UpdateInfo::new(is_release, cfg.auto_update, just_updated);
     let (tx_events, _) = broadcast::channel(64);
     Arc::new(AppState {
         dir,

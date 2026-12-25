@@ -1,4 +1,5 @@
 use serde::Serialize;
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -14,6 +15,8 @@ pub struct SoundItem {
     pub index: u32,
     pub title: String,
     pub duration: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
 }
 
 #[derive(Clone)]
@@ -31,7 +34,7 @@ impl SoundpadClient {
     }
 
     async fn raw(&self, cmd: &str, timeout_ms: u64) -> Result<String, String> {
-        let is_list = cmd.starts_with("GetSoundlist");
+        let is_xml = cmd.starts_with("GetSoundlist") || cmd.starts_with("GetCategories");
         let connect_deadline = Instant::now() + Duration::from_millis(400);
         let mut client = loop {
             match ClientOptions::new().open(PIPE_NAME) {
@@ -50,7 +53,7 @@ impl SoundpadClient {
                 .map_err(|_| "Soundpad не запущен".to_string())?;
             let _ = client.flush().await;
 
-            let mut buf = Vec::with_capacity(if is_list { 16384 } else { 128 });
+            let mut buf = Vec::with_capacity(if is_xml { 16384 } else { 128 });
             let mut tmp = [0u8; 4096];
             loop {
                 match client.read(&mut tmp).await {
@@ -59,9 +62,11 @@ impl SoundpadClient {
                         buf.extend_from_slice(&tmp[..n]);
                         let s = String::from_utf8_lossy(&buf);
                         let tail = s.trim_end();
-                        if !is_list
+                        if !is_xml
                             || tail.ends_with("</Soundlist>")
-                            || tail.ends_with("/>") && tail.contains("<Soundlist")
+                            || tail.ends_with("</Categories>")
+                            || (tail.ends_with("/>")
+                                && (tail.contains("<Soundlist") || tail.contains("<Categories")))
                         {
                             break;
                         }
@@ -90,7 +95,18 @@ impl SoundpadClient {
 
     pub async fn get_sounds(&self) -> Result<Vec<SoundItem>, String> {
         let xml = self.cmd("GetSoundlist()", 2500).await?;
-        Ok(parse_soundlist(&xml))
+        let mut sounds = parse_soundlist(&xml);
+        if !sounds.is_empty() {
+            if let Ok(cats_xml) = self.cmd("GetCategories(true, false)", 2000).await {
+                let cats = parse_categories(&cats_xml);
+                for s in &mut sounds {
+                    if let Some(cat) = cats.get(&s.index) {
+                        s.category = Some(cat.clone());
+                    }
+                }
+            }
+        }
+        Ok(sounds)
     }
 
     pub async fn play_sound(&self, index: u32, title: Option<String>) -> Result<(), String> {
@@ -215,7 +231,49 @@ fn parse_soundlist(xml: &str) -> Vec<SoundItem> {
             index,
             title,
             duration,
+            category: None,
         });
     }
     sounds
+}
+
+fn parse_categories(xml: &str) -> HashMap<u32, String> {
+    let mut map = HashMap::new();
+    let mut rest = xml;
+    while let Some(pos) = rest.find("<Category ") {
+        let after = &rest[pos + 10..];
+        let Some(end) = after.find('>') else { break };
+        let attrs = &after[..end];
+        let self_closing = attrs.ends_with('/');
+        rest = &after[end + 1..];
+
+        let hidden = parse_attr(attrs, "hidden").as_deref() == Some("true");
+        let cat_type = parse_attr(attrs, "type").unwrap_or_default();
+        let name = parse_attr(attrs, "name").unwrap_or_default();
+        if self_closing {
+            continue;
+        }
+        let Some(close_pos) = rest.find("</Category>") else {
+            break;
+        };
+        let body = &rest[..close_pos];
+        rest = &rest[close_pos + 11..];
+
+        if hidden || cat_type == "1" || name.trim().is_empty() {
+            continue;
+        }
+        let mut inner = body;
+        while let Some(spos) = inner.find("<Sound ") {
+            let safter = &inner[spos + 7..];
+            let Some(send) = safter.find('>') else { break };
+            let sattrs = &safter[..send];
+            inner = &safter[send + 1..];
+            if let Some(idx) = parse_attr(sattrs, "index").and_then(|s| s.parse::<u32>().ok()) {
+                if idx > 0 {
+                    map.entry(idx).or_insert_with(|| name.clone());
+                }
+            }
+        }
+    }
+    map
 }

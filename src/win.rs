@@ -16,7 +16,9 @@ use windows::Media::Control::{
 use windows::Win32::Foundation::{CloseHandle, GlobalFree, HANDLE, HGLOBAL, HWND};
 use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
-use windows::Win32::Media::Audio::{eConsole, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
+use windows::Win32::Media::Audio::{
+    eCapture, eConsole, eRender, IMMDeviceEnumerator, MMDeviceEnumerator,
+};
 use windows::Win32::Security::{
     GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY,
 };
@@ -40,7 +42,8 @@ use windows::Win32::System::Services::{
     SERVICE_QUERY_STATUS, SERVICE_RUNNING, SERVICE_STATUS,
 };
 use windows::Win32::System::Threading::{
-    GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
+    GetCurrentProcess, OpenProcess, OpenProcessToken, WaitForSingleObject,
+    PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT,
@@ -362,20 +365,22 @@ pub struct MediaState {
 pub struct AudioState {
     pub volume: u8,
     pub muted: bool,
+    #[serde(rename = "micMuted", skip_serializing_if = "Option::is_none")]
+    pub mic_muted: Option<bool>,
     pub media: MediaState,
 }
 
-fn default_endpoint() -> Option<IAudioEndpointVolume> {
+fn default_endpoint(flow: windows::Win32::Media::Audio::EDataFlow) -> Option<IAudioEndpointVolume> {
     unsafe {
         let enumerator: IMMDeviceEnumerator =
             CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
-        let device = enumerator.GetDefaultAudioEndpoint(eRender, eConsole).ok()?;
+        let device = enumerator.GetDefaultAudioEndpoint(flow, eConsole).ok()?;
         device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None).ok()
     }
 }
 
 fn volume_action(vk: u8) -> bool {
-    let Some(ep) = default_endpoint() else {
+    let Some(ep) = default_endpoint(eRender) else {
         return false;
     };
     let ctx: *const GUID = &GUID::zeroed();
@@ -393,7 +398,7 @@ fn volume_action(vk: u8) -> bool {
 }
 
 fn read_volume() -> (u8, bool) {
-    let Some(ep) = default_endpoint() else {
+    let Some(ep) = default_endpoint(eRender) else {
         return (50, false);
     };
     unsafe {
@@ -403,20 +408,36 @@ fn read_volume() -> (u8, bool) {
     }
 }
 
-fn write_volume(volume: Option<u8>, muted: Option<bool>) -> (u8, bool) {
-    if let Some(ep) = default_endpoint() {
-        let ctx: *const GUID = &GUID::zeroed();
-        unsafe {
-            if let Some(v) = volume {
-                let s = (v.min(100) as f32) / 100.0;
-                let _ = ep.SetMasterVolumeLevelScalar(s, ctx);
-            }
-            if let Some(m) = muted {
-                let _ = ep.SetMute(m, ctx);
+fn read_mic_muted() -> Option<bool> {
+    let ep = default_endpoint(eCapture)?;
+    unsafe { ep.GetMute().ok().map(|b| b.as_bool()) }
+}
+
+fn write_volume(volume: Option<u8>, muted: Option<bool>, mic_muted: Option<bool>) -> (u8, bool, Option<bool>) {
+    if volume.is_some() || muted.is_some() {
+        if let Some(ep) = default_endpoint(eRender) {
+            let ctx: *const GUID = &GUID::zeroed();
+            unsafe {
+                if let Some(v) = volume {
+                    let s = (v.min(100) as f32) / 100.0;
+                    let _ = ep.SetMasterVolumeLevelScalar(s, ctx);
+                }
+                if let Some(m) = muted {
+                    let _ = ep.SetMute(m, ctx);
+                }
             }
         }
     }
-    read_volume()
+    if let Some(mm) = mic_muted {
+        if let Some(ep) = default_endpoint(eCapture) {
+            let ctx: *const GUID = &GUID::zeroed();
+            unsafe {
+                let _ = ep.SetMute(mm, ctx);
+            }
+        }
+    }
+    let (v, m) = read_volume();
+    (v, m, read_mic_muted())
 }
 
 fn read_media(mgr: &Option<GlobalSystemMediaTransportControlsSessionManager>) -> MediaState {
@@ -573,6 +594,7 @@ enum WinMsg {
     SetAudio {
         volume: Option<u8>,
         muted: Option<bool>,
+        mic_muted: Option<bool>,
         tx: mpsc::Sender<AudioState>,
     },
     Media {
@@ -641,16 +663,28 @@ fn worker_tx() -> &'static mpsc::Sender<WinMsg> {
                     WinMsg::GetAudio { tx } => {
                         ensure_media_mgr(&mut media_mgr, &mut media_tried);
                         let (volume, muted) = read_volume();
+                        let mic_muted = read_mic_muted();
                         let media = read_media(&media_mgr);
-                        let _ = tx.send(AudioState { volume, muted, media });
+                        let _ = tx.send(AudioState {
+                            volume,
+                            muted,
+                            mic_muted,
+                            media,
+                        });
                     }
-                    WinMsg::SetAudio { volume, muted, tx } => {
+                    WinMsg::SetAudio {
+                        volume,
+                        muted,
+                        mic_muted,
+                        tx,
+                    } => {
                         ensure_media_mgr(&mut media_mgr, &mut media_tried);
-                        let (v, m) = write_volume(volume, muted);
+                        let (v, m, mm) = write_volume(volume, muted, mic_muted);
                         let media = read_media(&media_mgr);
                         let _ = tx.send(AudioState {
                             volume: v,
                             muted: m,
+                            mic_muted: mm,
                             media,
                         });
                     }
@@ -661,8 +695,14 @@ fn worker_tx() -> &'static mpsc::Sender<WinMsg> {
                         }
                         thread::sleep(Duration::from_millis(80));
                         let (volume, muted) = read_volume();
+                        let mic_muted = read_mic_muted();
                         let media = read_media(&media_mgr);
-                        let _ = tx.send(AudioState { volume, muted, media });
+                        let _ = tx.send(AudioState {
+                            volume,
+                            muted,
+                            mic_muted,
+                            media,
+                        });
                     }
                 }
             }
@@ -681,6 +721,7 @@ pub async fn get_audio_state() -> AudioState {
     AudioState {
         volume: 50,
         muted: false,
+        mic_muted: None,
         media: MediaState {
             active: false,
             playing: false,
@@ -690,10 +731,19 @@ pub async fn get_audio_state() -> AudioState {
     }
 }
 
-pub async fn set_audio_state(volume: Option<u8>, muted: Option<bool>) -> AudioState {
+pub async fn set_audio_state(
+    volume: Option<u8>,
+    muted: Option<bool>,
+    mic_muted: Option<bool>,
+) -> AudioState {
     let (tx, rx) = mpsc::channel();
     if worker_tx()
-        .send(WinMsg::SetAudio { volume, muted, tx })
+        .send(WinMsg::SetAudio {
+            volume,
+            muted,
+            mic_muted,
+            tx,
+        })
         .is_ok()
     {
         if let Ok(Ok(st)) = tokio::task::spawn_blocking(move || rx.recv()).await {
@@ -701,6 +751,14 @@ pub async fn set_audio_state(volume: Option<u8>, muted: Option<bool>) -> AudioSt
         }
     }
     get_audio_state().await
+}
+
+pub async fn toggle_mic_mute() -> Result<AudioState, String> {
+    let cur = get_audio_state().await;
+    let Some(was) = cur.mic_muted else {
+        return Err("Микрофон Windows по умолчанию не найден".into());
+    };
+    Ok(set_audio_state(None, None, Some(!was)).await)
 }
 
 pub async fn trigger_media_action(action: &str) -> AudioState {
@@ -891,21 +949,52 @@ pub fn start_admin_task() -> bool {
         .unwrap_or(false)
 }
 
-pub fn enable_admin_task(exe: &Path, dir: &Path) -> Result<(), String> {
+fn build_admin_task_ps(exe: &Path, dir: &Path) -> String {
     let exe_q = exe.to_string_lossy().replace('\'', "''");
     let dir_q = dir.to_string_lossy().replace('\'', "''");
-    let script = format!(
+    format!(
         "$a = New-ScheduledTaskAction -Execute '{exe_q}' -Argument '--background' -WorkingDirectory '{dir_q}'\n\
          $p = New-ScheduledTaskPrincipal -UserId (\"$env:USERDOMAIN\\$env:USERNAME\") -LogonType Interactive -RunLevel Highest\n\
          $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew\n\
          Register-ScheduledTask -TaskName 'PhoneDeck' -Description 'PhoneDeck с правами администратора: нажатия доходят до игр, запущенных от администратора' -Action $a -Principal $p -Settings $s -Force | Out-Null"
-    );
-    let enc = utf16_base64(&script);
-    let _ = ps_quiet(&format!(
-        "Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '-NoProfile','-EncodedCommand','{enc}'"
-    ));
+    )
+}
+
+pub fn migrate_admin_task_if_needed(exe: &Path, dir: &Path) {
+    if !is_self_elevated() {
+        return;
+    }
+    let exec = ps_quiet("(Get-ScheduledTask -TaskName 'PhoneDeck' -ErrorAction SilentlyContinue).Actions[0].Execute");
+    if exec.is_empty() {
+        return;
+    }
+    let exe_str = exe.to_string_lossy();
+    let lower = exec.to_ascii_lowercase();
+    if lower.contains("powershell") || !exec.eq_ignore_ascii_case(&exe_str) {
+        let _ = ps_quiet(&build_admin_task_ps(exe, dir));
+        let ps1 = dir.join("PhoneDeck.ps1");
+        if ps1.exists() {
+            let _ = std::fs::remove_file(ps1);
+        }
+    }
+}
+
+pub fn enable_admin_task(exe: &Path, dir: &Path) -> Result<(), String> {
+    let script = build_admin_task_ps(exe, dir);
+    if is_self_elevated() {
+        let _ = ps_quiet(&script);
+    } else {
+        let enc = utf16_base64(&script);
+        let _ = ps_quiet(&format!(
+            "Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '-NoProfile','-EncodedCommand','{enc}'"
+        ));
+    }
     if !admin_task_exists() {
         return Err("Windows не дал прав администратора — окно подтверждения закрыли?".into());
+    }
+    let ps1 = dir.join("PhoneDeck.ps1");
+    if ps1.exists() {
+        let _ = std::fs::remove_file(ps1);
     }
     Ok(())
 }
@@ -928,42 +1017,45 @@ pub fn disable_admin_task() -> Result<(), String> {
     Ok(())
 }
 
-pub fn relaunch_after_exit(exe: &Path, elevated_task: bool) {
-    let pid = std::process::id();
+pub fn mark_relaunching(dir: &Path) {
+    let _ = std::fs::write(dir.join(".relaunching"), std::process::id().to_string());
+}
+
+pub fn consume_relaunching(dir: &Path) -> bool {
+    let p = dir.join(".relaunching");
+    let Ok(meta) = std::fs::metadata(&p) else {
+        return false;
+    };
+    let fresh = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.elapsed().ok())
+        .map(|d| d < Duration::from_secs(12))
+        .unwrap_or(false);
+    let _ = std::fs::remove_file(&p);
+    fresh
+}
+
+pub fn wait_for_pid_exit(pid: u32, max_wait: Duration) {
+    if pid == 0 {
+        return;
+    }
+    unsafe {
+        if let Ok(h) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid) {
+            let ms = max_wait.as_millis().min(u32::MAX as u128) as u32;
+            let _ = WaitForSingleObject(h, ms);
+            let _ = CloseHandle(h);
+        }
+    }
+}
+
+pub fn relaunch_after_exit(exe: &Path, dir: &Path, elevated_task: bool) {
+    mark_relaunching(dir);
     if elevated_task {
-        let cmd = format!(
-            "while (Get-Process -Id {pid} -ErrorAction SilentlyContinue) {{ Start-Sleep -Milliseconds 150 }}; Start-Sleep -Milliseconds 400; Start-ScheduledTask -TaskName 'PhoneDeck'"
-        );
-        let enc = utf16_base64(&cmd);
-        let _ = Command::new("cmd.exe")
-            .args([
-                "/d",
-                "/s",
-                "/c",
-                &format!(
-                    "start \"\" /b powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand {enc}"
-                ),
-            ])
-            .creation_flags(CREATE_NO_WINDOW)
-            .spawn();
+        let _ = start_admin_task();
     } else {
         // Explorer launches with standard user privileges even when called from an elevated process
-        let exe_q = exe.to_string_lossy().replace('\'', "''");
-        let cmd = format!(
-            "while (Get-Process -Id {pid} -ErrorAction SilentlyContinue) {{ Start-Sleep -Milliseconds 150 }}; Start-Sleep -Milliseconds 400; Start-Process explorer.exe -ArgumentList '\"{exe_q}\"'"
-        );
-        let enc = utf16_base64(&cmd);
-        let _ = Command::new("cmd.exe")
-            .args([
-                "/d",
-                "/s",
-                "/c",
-                &format!(
-                    "start \"\" /b powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand {enc}"
-                ),
-            ])
-            .creation_flags(CREATE_NO_WINDOW)
-            .spawn();
+        let _ = Command::new("explorer.exe").arg(exe).spawn();
     }
 }
 

@@ -12,23 +12,29 @@
 
   :root {
     color-scheme: dark;
-    --bg-sidebar:#161618;
-    --bg-canvas:#101012;
-    --bg-inspector:#18181a;
+    --bg-sidebar:#141416;
+    --bg-canvas:#0e0e10;
+    --bg-inspector:#141416;
     --bg-card:#1c1c1e;
     --bg-grouped:#242426;
     --bg-elevated:#2c2c2e;
+    --popover:#242428;
     --fill-1:rgba(120,120,128,.18);
     --fill-2:rgba(120,120,128,.28);
     --label:#ffffff;
     --label-2:rgba(235,235,245,.62);
-    --label-3:rgba(235,235,245,.34);
+    --label-3:rgba(235,235,245,.36);
     --sep:rgba(84,84,88,.48);
-    --sep-soft:rgba(255,255,255,.07);
+    --sep-soft:rgba(255,255,255,.06);
     --blue:#0a84ff;
     --green:#30d158;
     --orange:#ff9f0a;
     --red:#ff453a;
+    --indigo:#5e5ce6;
+    --cyan:#64d2ff;
+    --rim-in:inset 0 1px 0 rgba(255,255,255,.06);
+    --rim-card:inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 1px rgba(255,255,255,.04);
+    --rim-pop:inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(255,255,255,.08), 0 18px 44px rgba(0,0,0,.62);
     --sans:"PD Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
     --spring:cubic-bezier(.32,.72,0,1);
     --bounce:cubic-bezier(.34,1.56,.64,1);
@@ -88,23 +94,28 @@
   .nav-count { margin-left:auto; font-size:12px; color:var(--label-3); font-weight:500; }
   .nav-item[aria-selected="true"] .nav-count { color:rgba(255,255,255,.8); }
 
-  .sb-group { padding:12px 10px 10px; border-top:1px solid var(--sep-soft); flex:1; min-height:0; overflow-y:auto; }
-  .sb-label { padding:0 10px 6px; font-size:11.5px; font-weight:600; color:var(--label-3); }
-  .preset-list { display:grid; gap:2px; }
-  .preset-row {
-    display:flex; align-items:center; gap:9px; height:30px; padding:0 10px;
-    border-radius:7px; font-size:13px; color:var(--label-2);
-    transition:background-color .12s, color .12s, transform .12s var(--spring);
-  }
-  .preset-row:hover { background:rgba(255,255,255,.06); color:var(--label); }
-  .preset-row:active { transform:scale(.97); }
+  .sb-spacer { flex:1; min-height:12px; }
   .preset-ico { width:20px; height:20px; border-radius:5px; display:grid; place-items:center; flex:none; background:color-mix(in srgb, var(--c) 18%, transparent); color:var(--c); }
   .preset-ico svg.i { width:12px; height:12px; }
 
   .sb-vol {
-    margin:0 10px 8px; padding:8px 10px; border-radius:9px; background:var(--bg-card);
-    display:grid; gap:6px;
+    margin:0 10px 8px; padding:9px 10px; border-radius:10px; background:var(--bg-card); box-shadow:var(--rim-card);
+    display:grid; gap:7px;
   }
+  .sb-mic-btn {
+    margin-top:2px; height:26px; padding:0 8px; border-radius:7px; font-size:11.5px; font-weight:600;
+    display:flex; align-items:center; justify-content:space-between; gap:6px;
+    background:color-mix(in srgb, var(--green) 14%, var(--bg-grouped)); color:var(--green);
+    box-shadow:inset 0 0 0 1px rgba(48,209,88,.24);
+    transition:transform .14s var(--bounce), background-color .14s, color .14s;
+  }
+  .sb-mic-btn:active { transform:scale(.96); }
+  .sb-mic-btn.muted {
+    background:color-mix(in srgb, var(--red) 18%, var(--bg-grouped)); color:var(--red);
+    box-shadow:inset 0 0 0 1px rgba(255,69,58,.30);
+  }
+  .sb-mic-left { display:inline-flex; align-items:center; gap:6px; }
+  .sb-mic-left svg.i { width:13px; height:13px; }
   .sb-vol-top { display:flex; align-items:center; justify-content:space-between; font-size:12px; color:var(--label-2); }
   .sb-vol-btn { display:inline-flex; align-items:center; gap:6px; color:var(--label); font-weight:550; }
   .sb-vol-btn svg.i { width:14px; height:14px; }
@@ -183,8 +194,8 @@
   .canvas { padding:22px 26px 34px; overflow-y:auto; }
   .canvas-inner { max-width:780px; margin:0 auto; display:grid; gap:24px; }
 
-  .sec-head { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10px; }
-  .sec-title { margin:0; font-size:13px; font-weight:600; color:var(--label-2); }
+  .sec-head { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:9px; }
+  .sec-title { margin:0; font-size:11.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--label-3); }
   .sec-sub { font-size:12px; color:var(--label-3); }
 
   .tiles-grid { display:grid; grid-template-columns:repeat(var(--cols, 4), minmax(0, 1fr)); gap:10px; }
@@ -196,15 +207,16 @@
   .tile {
     --c: var(--blue);
     position:relative; min-height:102px; padding:13px; border-radius:16px;
-    background:var(--bg-card); border:2px solid transparent;
+    background:linear-gradient(180deg, color-mix(in srgb, var(--c) 8%, var(--bg-card)) 0%, var(--bg-card) 72%);
+    box-shadow:var(--rim-card);
     display:flex; flex-direction:column; justify-content:space-between; gap:10px;
     user-select:none; min-width:0; contain:layout style;
-    transition:transform .18s var(--bounce), background-color .14s, border-color .14s;
+    transition:transform .18s var(--bounce), background-color .14s, box-shadow .14s;
     will-change:transform;
   }
-  .tile:hover { background:#232326; }
+  .tile:hover { box-shadow:inset 0 1px 0 rgba(255,255,255,.09), 0 0 0 1px color-mix(in srgb, var(--c) 24%, rgba(255,255,255,.06)); }
   .tile:active { transform:scale(.96); }
-  .tile.sel { background:#252529; border-color:var(--blue); }
+  .tile.sel { box-shadow:inset 0 1px 0 rgba(255,255,255,.10), 0 0 0 1.5px var(--blue); }
   .tile.lit { transform:scale(.95); }
   .tile.drag { opacity:.4; transform:scale(.94); }
   .tile.over { border-color:rgba(10,132,255,.55); border-style:dashed; }
@@ -255,8 +267,82 @@
   .insp-title { margin:0; font-size:15.5px; font-weight:600; letter-spacing:-.015em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .insp-sub { font-size:12px; color:var(--label-2); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
-  .group-label { font-size:12px; font-weight:600; color:var(--label-2); margin:0 0 6px 8px; }
-  .group { background:var(--bg-grouped); border-radius:10px; overflow:hidden; }
+  .group-label { font-size:11.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--label-3); margin:0 0 6px 8px; }
+  .group { background:var(--bg-grouped); border-radius:10px; box-shadow:var(--rim-card); overflow:hidden; }
+  .style-trigger {
+    display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%;
+    padding:8px 12px; min-height:42px; transition:background-color .12s;
+  }
+  .style-trigger:hover { background:rgba(255,255,255,.04); }
+  .style-prev {
+    width:26px; height:26px; border-radius:8px; flex:none;
+    background:color-mix(in srgb, var(--c, #0a84ff) 20%, transparent); color:var(--c, #0a84ff);
+    box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--c, #0a84ff) 32%, transparent);
+    display:grid; place-items:center;
+  }
+  .style-prev svg.i { width:14px; height:14px; }
+  .style-meta { font-size:12.5px; color:var(--label-2); display:inline-flex; align-items:center; gap:6px; }
+
+  .popover {
+    position:fixed; z-index:35; min-width:230px; max-width:296px; padding:8px;
+    border-radius:12px; background:var(--popover); box-shadow:var(--rim-pop); isolation:isolate;
+    opacity:0; transform:translate3d(0,-5px,0) scale(.97); transform-origin:top right;
+    pointer-events:none;
+    transition:opacity .08s ease-out, transform .14s var(--spring);
+  }
+  .popover.open { opacity:1; transform:none; pointer-events:auto; }
+  .pop-sec { padding:4px 6px 8px; display:grid; gap:6px; }
+  .pop-sec + .pop-sec { border-top:1px solid var(--sep-soft); padding-top:8px; }
+  .pop-lbl { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--label-3); }
+  .pop-item {
+    display:flex; align-items:center; gap:9px; height:32px; padding:0 8px;
+    border-radius:7px; font-size:13px; color:var(--label); width:100%;
+    transition:background-color .1s, transform .1s var(--spring);
+  }
+  .pop-item:hover { background:rgba(255,255,255,.07); }
+  .pop-item:active { transform:scale(.98); }
+
+  .upd-card {
+    background:linear-gradient(180deg, rgba(10,132,255,.10) 0%, var(--bg-card) 72%);
+    border-radius:14px; padding:14px 16px; display:grid; gap:11px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(10,132,255,.22);
+  }
+  .upd-card.neutral { background:var(--bg-card); box-shadow:var(--rim-card); }
+  .upd-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .upd-ver-badge {
+    height:22px; padding:0 8px; border-radius:99px;
+    background:rgba(10,132,255,.18); color:var(--blue);
+    font-size:11.5px; font-weight:600; font-variant-numeric:tabular-nums;
+    display:inline-flex; align-items:center;
+  }
+  .upd-notes {
+    max-height:150px; overflow-y:auto; padding:10px 12px; border-radius:9px;
+    background:rgba(0,0,0,.22); font-size:12.5px; line-height:1.48; color:var(--label-2);
+    white-space:pre-wrap;
+  }
+  .upd-prog-row { display:grid; gap:6px; }
+  .upd-prog-top { display:flex; justify-content:space-between; font-size:12px; font-weight:550; color:var(--label-2); }
+  .upd-pct { font-variant-numeric:tabular-nums; color:var(--blue); }
+  progress.upd-native-prog {
+    appearance:none; border:0 solid; overflow:clip; width:100%; height:6px;
+    border-radius:1e5px; background:rgba(255,255,255,.10);
+  }
+  progress.upd-native-prog::-webkit-progress-bar { background:transparent; }
+  progress.upd-native-prog::-webkit-progress-value { background:var(--blue); border-radius:1e5px; transition:inline-size .2s; }
+  progress.upd-native-prog::-moz-progress-bar { background:var(--blue); border-radius:1e5px; transition:inline-size .2s; }
+  dialog.upd-dlg {
+    margin:auto; width:min(440px, calc(100vw - 32px)); padding:20px; border-radius:16px;
+    background:var(--bg-grouped); box-shadow:var(--rim-pop); color:var(--label);
+    display:grid; gap:14px;
+    opacity:0; transform:scale(.95);
+    transition:opacity .16s var(--spring), transform .2s var(--spring), display .2s, overlay .2s;
+    transition-behavior:allow-discrete;
+  }
+  dialog.upd-dlg:not([open]) { display:none; }
+  dialog.upd-dlg::backdrop { background:rgba(0,0,0,.62); opacity:0; transition:opacity .16s, display .16s, overlay .16s; transition-behavior:allow-discrete; }
+  dialog.upd-dlg[open] { opacity:1; transform:none; }
+  dialog.upd-dlg[open]::backdrop { opacity:1; }
+  @starting-style { dialog.upd-dlg[open] { opacity:0; transform:scale(.95); } dialog.upd-dlg[open]::backdrop { opacity:0; } }
   .g-row { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:40px; padding:8px 12px; border-bottom:1px solid var(--sep-soft); }
   .g-row:last-child { border-bottom:0; }
   .g-key { font-size:13px; color:var(--label); white-space:nowrap; flex:none; }
@@ -325,9 +411,9 @@
   .search-bar.disabled { opacity:.45; }
   .search-bar input { background:none; border:0; outline:0; flex:1; min-width:0; font-size:13px; color:var(--label); }
 
-  .inset-table { background:var(--bg-card); border-radius:12px; overflow:hidden; }
+  .inset-table { background:var(--bg-card); border-radius:12px; box-shadow:var(--rim-card); overflow:hidden; }
   .sp-desk {
-    background:var(--bg-card); border-radius:14px; padding:14px 16px; display:grid; gap:12px;
+    background:var(--bg-card); border-radius:14px; box-shadow:var(--rim-card); padding:14px 16px; display:grid; gap:12px;
   }
   .sp-desk-top { display:flex; align-items:center; justify-content:space-between; gap:14px; min-width:0; }
   .sp-desk-meta { display:flex; align-items:baseline; gap:10px; min-width:0; flex:1; }
@@ -384,7 +470,7 @@
   .conn-grid { display:grid; grid-template-columns:270px minmax(0,1fr); gap:22px; align-items:start; }
   @media (max-width:780px) { .conn-grid { grid-template-columns:1fr; } }
 
-  .qr-card { background:var(--bg-card); border-radius:16px; padding:18px; display:grid; gap:14px; justify-items:center; text-align:center; }
+  .qr-card { background:var(--bg-card); border-radius:16px; box-shadow:var(--rim-card); padding:18px; display:grid; gap:14px; justify-items:center; text-align:center; }
   .qr-frame { width:196px; height:196px; border-radius:12px; background:#ffffff; padding:10px; display:grid; place-items:center; color:#666; font-size:12px; }
   .qr-frame img { width:100%; height:100%; display:block; }
 
@@ -424,6 +510,7 @@
     font-size:13px; font-weight:550; box-shadow:0 12px 32px rgba(0,0,0,.45);
     transition:opacity .16s, transform .2s var(--spring);
   }
+  .toast.ok { background:#1f2b22; box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(48,209,88,.34), 0 12px 32px rgba(0,0,0,.45); color:#d8ffe2; }
   .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
 
   @media (prefers-reduced-motion:reduce) {
@@ -459,10 +546,7 @@
     </button>
   </nav>
 
-  <div class="sb-group scroller">
-    <div class="sb-label">Быстро добавить</div>
-    <div class="preset-list" id="quickPresets"></div>
-  </div>
+  <div class="sb-spacer"></div>
 
   <div class="sb-vol">
     <div class="sb-vol-top">
@@ -475,6 +559,10 @@
     <div class="sb-vol-track" id="sbVolTrack" role="slider" aria-label="Системная громкость" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
       <div class="sb-vol-fill" id="sbVolFill"></div>
     </div>
+    <button type="button" class="sb-mic-btn" id="sbMicBtn" hidden>
+      <span class="sb-mic-left"><span id="sbMicIco"><svg class="i"><use href="#i-mic"/></svg></span><span>Микрофон</span></span>
+      <span id="sbMicState">Вкл</span>
+    </button>
   </div>
 
   <div class="sb-foot">
@@ -502,19 +590,15 @@
         <span class="saved-badge fade" id="saved">Сохранено</span>
       </h1>
       <div class="tb-tools">
-        <label class="switch-wrap">
-          <span>Звуки на телефоне</span>
-          <button type="button" class="switch" id="swSounds" role="switch" aria-checked="true" aria-label="Показывать вкладку Soundpad на телефоне"></button>
-        </label>
-        <div class="seg" id="cols" role="group" aria-label="Колонки сетки">
-          <span class="seg-glider" id="colsGlider" aria-hidden="true"></span>
-          <button type="button" data-c="3" aria-pressed="false">3</button>
-          <button type="button" data-c="4" aria-pressed="true">4</button>
-          <button type="button" data-c="5" aria-pressed="false">5</button>
-        </div>
-        <button type="button" class="btn primary" id="newBtn">
+        <button type="button" class="btn" id="gridOptsBtn" aria-expanded="false" aria-controls="gridPopover">
+          <svg class="i" style="width:14px;height:14px"><use href="#i-sliders"/></svg>
+          <span>Сетка</span>
+          <svg class="i" style="width:12px;height:12px"><use href="#i-chevron-down"/></svg>
+        </button>
+        <button type="button" class="btn primary" id="newBtn" aria-expanded="false" aria-controls="addPopover">
           <svg class="i" style="width:14px;height:14px"><use href="#i-plus"/></svg>
           <span>Добавить</span>
+          <svg class="i" style="width:12px;height:12px"><use href="#i-chevron-down"/></svg>
         </button>
       </div>
     </header>
@@ -621,6 +705,32 @@
             </div>
 
             <div>
+              <div class="group-label">Обновления</div>
+              <div class="upd-card neutral" id="updCard">
+                <div class="upd-head">
+                  <div class="sys-txt">
+                    <div class="sys-title" id="updTitle" style="display:flex;align-items:center;gap:8px"><span class="dot" id="updLed"></span><span>Обновления</span></div>
+                    <div class="sys-sub" id="updText">—</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex:none">
+                    <span class="upd-ver-badge" id="updVerBadge" hidden></span>
+                    <button type="button" class="btn primary" id="updBtn" hidden>Обновить</button>
+                    <button type="button" class="btn" id="updCheck">Проверить</button>
+                  </div>
+                </div>
+                <div class="upd-notes scroller" id="updNotes" hidden></div>
+                <div class="upd-prog-row" id="updProgRow" hidden>
+                  <div class="upd-prog-top"><span id="updProgLbl">Скачивание…</span><span class="upd-pct" id="updProgPct">0%</span></div>
+                  <progress class="upd-native-prog" id="updProgBar" max="100" value="0"></progress>
+                </div>
+                <div class="sys-row" style="padding:8px 0 0;border-top:1px solid var(--sep-soft);border-bottom:0">
+                  <div class="sys-txt"><div class="sys-title">Автоматически ставить обновления</div></div>
+                  <button type="button" class="switch" id="swUpd" role="switch" aria-checked="true" aria-label="Автоматически обновлять PhoneDeck"></button>
+                </div>
+              </div>
+            </div>
+
+            <div>
               <div class="group-label">Диагностика и параметры Windows</div>
               <div class="inset-table">
                 <div class="sys-row">
@@ -642,14 +752,6 @@
                 <div class="sys-row">
                   <div class="sys-txt"><div class="sys-title">Автозапуск с Windows</div></div>
                   <button type="button" class="switch" id="swAuto" role="switch" aria-checked="false" aria-label="Автозапуск с Windows"></button>
-                </div>
-                <div class="sys-row">
-                  <div class="sys-txt"><div class="sys-title" id="updTitle">Обновления</div><div class="sys-sub" id="updText">—</div></div>
-                  <span class="sys-right"><span class="dot" id="updLed"></span><button type="button" class="btn primary" id="updBtn" hidden>Обновить</button><button type="button" class="btn" id="updCheck">Проверить</button></span>
-                </div>
-                <div class="sys-row">
-                  <div class="sys-txt"><div class="sys-title">Автоматически ставить обновления</div></div>
-                  <button type="button" class="switch" id="swUpd" role="switch" aria-checked="true" aria-label="Автоматически обновлять PhoneDeck"></button>
                 </div>
               </div>
             </div>
@@ -677,6 +779,56 @@
     </div>
   </section>
 </main>
+
+<div class="popover" id="addPopover" hidden>
+  <div class="pop-sec">
+    <button type="button" class="pop-item" id="popBlankBtn">
+      <span class="preset-ico" style="--c:#0a84ff"><svg class="i"><use href="#i-plus"/></svg></span>
+      <span>Пустая кнопка</span>
+    </button>
+  </div>
+  <div class="pop-sec">
+    <div class="pop-lbl">Пресеты</div>
+    <div id="quickPresets" style="display:grid;gap:2px"></div>
+  </div>
+</div>
+
+<div class="popover" id="gridPopover" hidden>
+  <div class="pop-sec">
+    <div class="pop-lbl">Колонок на ПК</div>
+    <div class="seg" id="cols" role="group" aria-label="Колонки сетки" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr)">
+      <span class="seg-glider" id="colsGlider" aria-hidden="true"></span>
+      <button type="button" data-c="3" aria-pressed="false">3</button>
+      <button type="button" data-c="4" aria-pressed="true">4</button>
+      <button type="button" data-c="5" aria-pressed="false">5</button>
+    </div>
+  </div>
+  <div class="pop-sec">
+    <div class="pop-lbl">На телефоне</div>
+    <label class="switch-wrap" style="justify-content:space-between;padding:2px 2px">
+      <span>Вкладка «Звуки»</span>
+      <button type="button" class="switch" id="swSounds" role="switch" aria-checked="true" aria-label="Показывать вкладку Soundpad на телефоне"></button>
+    </label>
+  </div>
+</div>
+
+<div class="popover" id="stylePopover" style="width:276px" hidden></div>
+
+<dialog id="updDlg" class="upd-dlg" closedby="any" aria-labelledby="updDlgTitle">
+  <div class="upd-head">
+    <h4 id="updDlgTitle" style="margin:0;font-size:16px;font-weight:600">Обновление PhoneDeck</h4>
+    <span class="upd-ver-badge" id="updDlgBadge">—</span>
+  </div>
+  <div class="upd-notes scroller" id="updDlgNotes" hidden></div>
+  <div class="upd-prog-row" id="updDlgProgRow" hidden>
+    <div class="upd-prog-top"><span id="updDlgProgLbl">Скачивание…</span><span class="upd-pct" id="updDlgProgPct">0%</span></div>
+    <progress class="upd-native-prog" id="updDlgProgBar" max="100" value="0"></progress>
+  </div>
+  <div class="confirm-acts">
+    <button type="button" class="btn" id="updDlgClose">Позже</button>
+    <button type="button" class="btn primary" id="updDlgInstall">Обновить и перезапустить</button>
+  </div>
+</dialog>
 
 <dialog id="confirmDlg" class="confirm" closedby="any" aria-labelledby="cTitle">
   <h4 id="cTitle">Подтверждение</h4>
@@ -725,6 +877,12 @@
     <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   </defs>
 </svg>
 
@@ -806,6 +964,7 @@ const ACTIONS = [
   { type:'hotkey',   short:'Хоткей' },
   { type:'chat',     short:'Чат' },
   { type:'sound',    short:'Звук' },
+  { type:'mic_mute', short:'Микро ПК' },
   { type:'sp_stop',  short:'Стоп' },
   { type:'sp_pause', short:'Пауза' },
 ];
@@ -822,26 +981,55 @@ const KEY_GROUPS = [
 ];
 const KEY_LABEL = Object.fromEntries(KEY_GROUPS.flatMap(([, ks]) => ks));
 const PRESETS = [
+  { label:'Микро ПК (везде)', icon:'mic', color:'#30d158', type:'mic_mute' },
   { label:'Микрофон', icon:'mic', color:'#64d2ff', type:'hotkey', keys:'ctrl+shift+f9' },
   { label:'Звук', icon:'headphones', color:'#5e5ce6', type:'hotkey', keys:'ctrl+shift+f10' },
-  { label:'Стоп', icon:'stop', color:'#ff453a', type:'sp_stop' },
-  { label:'Пауза', icon:'pause', color:'#ff9f0a', type:'sp_pause' },
+  { label:'Стоп Soundpad', icon:'stop', color:'#ff453a', type:'sp_stop' },
+  { label:'Пауза Soundpad', icon:'pause', color:'#ff9f0a', type:'sp_pause' },
   { label:'Музыка', icon:'play-pause', color:'#0a84ff', type:'hotkey', keys:'media_play_pause' },
   { label:'Громче', icon:'volume-up', color:'#ebebf5', type:'hotkey', keys:'volume_up' },
   { label:'Тише', icon:'volume-down', color:'#ebebf5', type:'hotkey', keys:'volume_down' },
   { label:'Чат CS2', icon:'chat', color:'#30d158', type:'chat', text:'', scope:'all' },
 ];
 
-let state = { buttons: [], columns: 4, showSounds: true, sounds: [], soundpadOk: false, spVol: 50, faceit: false, audio: { volume: 50, muted: false } };
+let state = { buttons: [], columns: 4, showSounds: true, sounds: [], soundpadOk: false, spVol: 50, faceit: false, audio: { volume: 50, muted: false, micMuted: undefined } };
 let admin = null, selId = null, qrMode = 'app', ipIdx = 0, recording = false;
 let volDrag = false, volTimer = 0, volAt = 0;
 let spNow = { status: 'off', title: '', pos: 0, dur: 0, at: 0 };
 let spProgRaf = 0, spVolDrag = false, spVolTimer = 0, spVolAt = 0, spSeekDrag = false, spLastNonZero = 50, spDeskRefs = null;
+let openPop = null, popTrigger = null;
 
-function toast(m) {
-  const t = $('toast'); t.textContent = m; t.classList.add('show');
-  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), m.length > 60 ? 4500 : 2800);
+function toast(m, isOk = false) {
+  const t = $('toast'); t.textContent = m; t.classList.toggle('ok', !!isOk); t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), isOk || m.length > 60 ? 3800 : 2600);
 }
+function closePopovers() {
+  if (!openPop) return;
+  openPop.classList.remove('open');
+  const p = openPop; setTimeout(() => { if (!p.classList.contains('open')) p.hidden = true; }, 160);
+  popTrigger?.setAttribute('aria-expanded', 'false');
+  openPop = null; popTrigger = null;
+}
+function togglePopover(pop, trigger, onOpen) {
+  if (openPop === pop) { closePopovers(); return; }
+  closePopovers();
+  pop.hidden = false;
+  if (onOpen) onOpen();
+  const tr = trigger.getBoundingClientRect();
+  const pw = pop.offsetWidth || 256, ph = pop.offsetHeight || 220;
+  const left = Math.max(10, Math.min(window.innerWidth - pw - 10, tr.right - pw));
+  const top = tr.bottom + 8 + ph > window.innerHeight - 10 ? Math.max(10, tr.top - ph - 8) : tr.bottom + 8;
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  requestAnimationFrame(() => pop.classList.add('open'));
+  trigger.setAttribute('aria-expanded', 'true');
+  openPop = pop; popTrigger = trigger;
+}
+document.addEventListener('pointerdown', (e) => {
+  if (!openPop) return;
+  if (openPop.contains(e.target) || popTrigger?.contains(e.target)) return;
+  closePopovers();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openPop) { e.stopPropagation(); closePopovers(); } });
 async function api(p, body) {
   const r = await fetch('/api/' + p, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const d = await r.json().catch(() => ({}));
@@ -888,22 +1076,34 @@ function wireTrackDrag(tr, onMove, onCommit) {
 
 /* Системная громкость в сайдбаре */
 function renderSidebarAudio(a) {
-  if (!a || volDrag) return;
+  if (!a) return;
   state.audio = a;
-  const muted = !!a.muted || a.volume === 0;
-  $('sbVolMute').classList.toggle('muted', muted);
-  $('sbVolTrack').classList.toggle('muted', muted);
-  $('sbVolTrack').setAttribute('aria-valuenow', String(a.volume));
-  $('sbVolFill').style.transform = `scaleX(${Math.max(0, Math.min(100, a.volume)) / 100})`;
-  $('sbVolPct').textContent = muted ? 'Выкл' : `${a.volume}%`;
-  $('sbVolIco').replaceChildren(svgEl(muted ? 'volume-x' : a.volume < 45 ? 'volume-down' : 'volume-up'));
+  if (!volDrag) {
+    const muted = !!a.muted || a.volume === 0;
+    $('sbVolMute').classList.toggle('muted', muted);
+    $('sbVolTrack').classList.toggle('muted', muted);
+    $('sbVolTrack').setAttribute('aria-valuenow', String(a.volume));
+    $('sbVolFill').style.transform = `scaleX(${Math.max(0, Math.min(100, a.volume)) / 100})`;
+    $('sbVolPct').textContent = muted ? 'Выкл' : `${a.volume}%`;
+    $('sbVolIco').replaceChildren(svgEl(muted ? 'volume-x' : a.volume < 45 ? 'volume-down' : 'volume-up'));
+  }
+  const mb = $('sbMicBtn');
+  const hasMic = typeof a.micMuted === 'boolean';
+  mb.hidden = !hasMic;
+  if (hasMic) {
+    const mm = !!a.micMuted;
+    mb.classList.toggle('muted', mm);
+    $('sbMicIco').replaceChildren(svgEl(mm ? 'mic-off' : 'mic'));
+    $('sbMicState').textContent = mm ? 'Mute' : 'Вкл';
+  }
 }
-function postAudio(vol, muted, immediate) {
+function postAudio(vol, muted, immediate, micMuted) {
   clearTimeout(volTimer);
   const now = performance.now();
   const payload = {};
   if (typeof vol === 'number') payload.volume = Math.max(0, Math.min(100, Math.round(vol)));
   if (typeof muted === 'boolean') payload.muted = muted;
+  if (typeof micMuted === 'boolean') payload.micMuted = micMuted;
   const run = () => { volAt = performance.now(); api('audio', payload).then(renderSidebarAudio).catch(() => {}); };
   if (immediate || now - volAt > 70) run();
   else volTimer = setTimeout(run, 70);
@@ -912,6 +1112,12 @@ $('sbVolMute').onclick = () => {
   const next = !state.audio?.muted;
   state.audio.muted = next; renderSidebarAudio(state.audio);
   postAudio(undefined, next, true);
+};
+$('sbMicBtn').onclick = () => {
+  if (typeof state.audio?.micMuted !== 'boolean') return;
+  const next = !state.audio.micMuted;
+  state.audio.micMuted = next; renderSidebarAudio(state.audio);
+  postAudio(undefined, undefined, true, next);
 };
 (() => {
   const tr = $('sbVolTrack');
@@ -967,6 +1173,7 @@ function codeToName(code) {
 function metaTag(b) {
   if (b.type === 'hotkey') return b.keys ? comboText(b.keys) : 'Не задано';
   if (b.type === 'sound') return (b.sound && b.sound !== b.label) ? b.sound : 'Soundpad';
+  if (b.type === 'mic_mute') return 'Микрофон Windows';
   if (b.type === 'chat') return b.text || 'Пустая фраза';
   return 'Soundpad';
 }
@@ -977,12 +1184,19 @@ function isDuplicateChatLabel(b) {
 }
 
 $('quickPresets').replaceChildren(...PRESETS.map((p) => {
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'preset-row';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'pop-item';
   const ic = document.createElement('span'); ic.className = 'preset-ico'; ic.style.setProperty('--c', p.color); ic.appendChild(svgEl(p.icon));
   const sp = document.createElement('span'); sp.textContent = p.label;
-  b.append(ic, sp); b.onclick = () => { addButton(p); showTab('deck'); };
+  b.append(ic, sp); b.onclick = () => { closePopovers(); addButton(p); showTab('deck'); };
   return b;
 }));
+$('popBlankBtn').onclick = () => {
+  closePopovers();
+  addButton({ label: 'Новая кнопка', icon: 'keyboard', color: '#0a84ff', type: 'hotkey', keys: '' });
+};
+$('gridOptsBtn').onclick = () => togglePopover($('gridPopover'), $('gridOptsBtn'), () => {
+  positionGlider($('cols'), $('colsGlider'), 'button[aria-pressed="true"]');
+});
 
 let dragId = null;
 function lightUp(el) { el.classList.remove('lit'); void el.offsetWidth; el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 380); }
@@ -1066,7 +1280,7 @@ function renderPreview() {
   $('swSounds').setAttribute('aria-checked', state.showSounds);
 }
 
-$('newBtn').onclick = () => addButton({ label: 'Новая кнопка', icon: 'keyboard', color: '#0a84ff', type: 'hotkey', keys: '' });
+$('newBtn').onclick = () => togglePopover($('addPopover'), $('newBtn'));
 
 function fmtMs(ms) {
   const s = Math.max(0, Math.floor((ms || 0) / 1000));
@@ -1354,9 +1568,13 @@ function renderInspector() {
           </div>
 
           <div ${b.type === 'chat' ? '' : 'hidden'} style="display:grid;gap:8px">
-            <div><span class="seg" id="fScope"><button type="button" data-scope="all" aria-pressed="${b.scope !== 'team'}">Всем (Y)</button><button type="button" data-scope="team" aria-pressed="${b.scope === 'team'}">Команде (U)</button></span></div>
+            <div><span class="seg" id="fScope"><span class="seg-glider" id="fScopeGlider" aria-hidden="true"></span><button type="button" data-scope="all" aria-pressed="${b.scope !== 'team'}">Всем (Y)</button><button type="button" data-scope="team" aria-pressed="${b.scope === 'team'}">Команде (U)</button></span></div>
             <textarea class="txt-area" id="fText" maxlength="250" placeholder="Сообщение в чат CS2">${esc(b.text || '')}</textarea>
             <p class="hint">Отправляется в активное окно CS2 (блокируется FACEIT)</p>
+          </div>
+
+          <div ${b.type === 'mic_mute' ? '' : 'hidden'} style="display:grid;gap:6px">
+            <p class="hint">Переключает микрофон Windows напрямую через Audio API — работает в любой игре, даже с активным античитом FACEIT, и показывает живой статус.</p>
           </div>
 
           <div ${b.type === 'sound' ? '' : 'hidden'} style="display:grid;gap:8px">
@@ -1380,33 +1598,29 @@ function renderInspector() {
         <div class="g-row">
           <span class="g-key">Размер</span>
           <div class="seg" id="fWide" style="background:var(--bg-sidebar)">
+            <span class="seg-glider" id="fWideGlider" aria-hidden="true"></span>
             <button type="button" data-wide="0" aria-pressed="${!b.wide}">Обычная</button>
             <button type="button" data-wide="1" aria-pressed="${!!b.wide}">Широкая</button>
           </div>
         </div>` : ''}
-        <div class="g-pad">
-          <div class="swatches">
-            ${PALETTE.map(([c, n]) => `<button type="button" class="swatch" style="--c:${c}" data-color="${c}" aria-pressed="${col.toLowerCase() === c}" title="${n}"></button>`).join('')}
-            <label class="custom-col" title="Свой цвет"><input type="color" id="fColor" value="${col}"></label>
-          </div>
-        </div>
-        <div class="g-pad">
-          <div class="icons-grid" id="iGrid"></div>
-          <div class="g-row" style="padding:0;min-height:28px;border:0">
-            <span class="g-key" style="color:var(--label-2);font-size:12.5px">Свой эмодзи</span>
-            <input class="g-in" id="fEmoji" maxlength="8" value="${ICONS.includes(b.icon) ? '' : esc(b.icon)}" placeholder="Вставить…">
-          </div>
-        </div>
+        <button type="button" class="style-trigger" id="styleTrigger" aria-expanded="false" aria-controls="stylePopover">
+          <span class="g-key">Иконка и цвет</span>
+          <span class="style-meta">
+            <span class="style-prev" id="stylePrev" style="--c:${col}"></span>
+            <span>Изменить</span>
+            <svg class="i" style="width:12px;height:12px"><use href="#i-chevron-down"/></svg>
+          </span>
+        </button>
       </div>
     </div>`;
 
   fillIconNode($('iBadge'), b.icon);
+  fillIconNode($('stylePrev'), b.icon);
   renderComboBox($('fCombo'), b.keys);
-  $('iGrid').replaceChildren(...ICONS.map((n) => {
-    const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'ico-pick';
-    bt.dataset.icon = n; bt.setAttribute('aria-pressed', b.icon === n); bt.title = n;
-    bt.appendChild(svgEl(n)); return bt;
-  }));
+  requestAnimationFrame(() => {
+    positionGlider($('fWide'), $('fWideGlider'), 'button[aria-pressed="true"]');
+    positionGlider($('fScope'), $('fScopeGlider'), 'button[aria-pressed="true"]');
+  });
 
   $('bDelay').hidden = b.type !== 'hotkey';
   const upd = (patch, full) => {
@@ -1417,10 +1631,38 @@ function renderInspector() {
 
   $('fLabel').oninput = (e) => upd({ label: e.target.value }, false);
   box.querySelectorAll('[data-wide]').forEach((x) => x.onclick = () => upd({ wide: x.dataset.wide === '1' }, true));
-  box.querySelectorAll('[data-icon]').forEach((x) => x.onclick = () => upd({ icon: x.dataset.icon }, true));
-  $('fEmoji').oninput = (e) => { const v = e.target.value.trim(); if (v) { upd({ icon: v }, false); box.querySelectorAll('[data-icon]').forEach((x) => x.setAttribute('aria-pressed', 'false')); fillIconNode($('iBadge'), v); } };
-  box.querySelectorAll('[data-color]').forEach((x) => x.onclick = () => upd({ color: x.dataset.color }, true));
-  $('fColor').oninput = (e) => { upd({ color: e.target.value }, false); $('iBadge').style.setProperty('--c', e.target.value); box.querySelectorAll('[data-color]').forEach((x) => x.setAttribute('aria-pressed', 'false')); };
+  $('styleTrigger').onclick = () => {
+    const sp = $('stylePopover');
+    sp.innerHTML = `
+      <div class="pop-sec">
+        <div class="pop-lbl">Цвет</div>
+        <div class="swatches">
+          ${PALETTE.map(([c, n]) => `<button type="button" class="swatch" style="--c:${c}" data-color="${c}" aria-pressed="${col.toLowerCase() === c}" title="${n}"></button>`).join('')}
+          <label class="custom-col" title="Свой цвет"><input type="color" id="fColor" value="${esc(col)}"></label>
+        </div>
+      </div>
+      <div class="pop-sec">
+        <div class="pop-lbl">Иконка</div>
+        <div class="icons-grid" id="iGrid"></div>
+      </div>
+      <div class="pop-sec">
+        <div class="g-row" style="padding:0;min-height:28px;border:0">
+          <span class="g-key" style="color:var(--label-2);font-size:12px">Свой эмодзи</span>
+          <input class="g-in" id="fEmoji" maxlength="8" value="${ICONS.includes(b.icon) ? '' : esc(b.icon)}" placeholder="Вставить…">
+        </div>
+      </div>`;
+    $('iGrid').replaceChildren(...ICONS.map((n) => {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'ico-pick';
+      bt.style.height = '30px';
+      bt.dataset.icon = n; bt.setAttribute('aria-pressed', b.icon === n); bt.title = n;
+      bt.appendChild(svgEl(n)); return bt;
+    }));
+    sp.querySelectorAll('[data-color]').forEach((x) => x.onclick = () => { upd({ color: x.dataset.color }, false); $('iBadge').style.setProperty('--c', x.dataset.color); $('stylePrev').style.setProperty('--c', x.dataset.color); sp.querySelectorAll('[data-color]').forEach((y) => y.setAttribute('aria-pressed', y === x)); });
+    $('fColor').oninput = (e) => { upd({ color: e.target.value }, false); $('iBadge').style.setProperty('--c', e.target.value); $('stylePrev').style.setProperty('--c', e.target.value); sp.querySelectorAll('[data-color]').forEach((y) => y.setAttribute('aria-pressed', 'false')); };
+    sp.querySelectorAll('[data-icon]').forEach((x) => x.onclick = () => { upd({ icon: x.dataset.icon }, false); fillIconNode($('iBadge'), x.dataset.icon); fillIconNode($('stylePrev'), x.dataset.icon); $('fEmoji').value = ''; sp.querySelectorAll('[data-icon]').forEach((y) => y.setAttribute('aria-pressed', y === x)); });
+    $('fEmoji').oninput = (e) => { const v = e.target.value.trim(); if (v) { upd({ icon: v }, false); fillIconNode($('iBadge'), v); fillIconNode($('stylePrev'), v); sp.querySelectorAll('[data-icon]').forEach((y) => y.setAttribute('aria-pressed', 'false')); } };
+    togglePopover(sp, $('styleTrigger'));
+  };
   box.querySelectorAll('[data-type]').forEach((x) => x.onclick = () => {
     const t = x.dataset.type; if (t === b.type) return;
     const patch = { type: t };
@@ -1642,23 +1884,69 @@ $('inImport').onchange = async (e) => {
   } catch (err) { toast('Ошибка импорта: ' + err.message); }
 };
 
+function fmtMb(bytes) { return (Math.max(0, Number(bytes || 0)) / (1024 * 1024)).toFixed(1); }
 function renderUpdate() {
   const u = admin?.update; if (!u) return;
   const busy = u.state === 'downloading' || u.state === 'installing';
   const avail = u.state === 'available';
+  const pct = Math.max(0, Math.min(100, Number(u.progress || 0)));
   let dot = 'ok', title, text;
   if (!u.isRelease) { dot = ''; title = `Версия ${u.current}`; text = 'Локальная сборка'; }
-  else if (u.state === 'downloading') { dot = 'warn'; title = `Скачивается ${u.latest}`; text = 'Подожди немного…'; }
-  else if (u.state === 'installing') { dot = 'warn'; title = `Установка ${u.latest}`; text = 'Приложение перезапустится'; }
-  else if (avail) { dot = 'warn'; title = `Доступна версия ${u.latest}`; text = 'Нажми «Обновить»'; }
+  else if (u.state === 'downloading') {
+    dot = 'warn'; title = `Скачивается ${u.latest}`;
+    text = u.total > 0 ? `${fmtMb(u.downloaded)} / ${fmtMb(u.total)} МБ` : 'Подключение…';
+  } else if (u.state === 'installing') { dot = 'warn'; title = `Установка ${u.latest}`; text = 'Приложение перезапустится'; }
+  else if (avail) { dot = 'warn'; title = `Доступна версия ${u.latest}`; text = 'Готово к установке с сохранением настроек'; }
   else if (u.state === 'error') { dot = 'err'; title = `Версия ${u.current}`; text = u.error; }
-  else if (u.state === 'uptodate') { title = `Версия ${u.current} — актуальна`; text = 'Проверка каждые 6 часов'; }
+  else if (u.state === 'uptodate') { title = `Версия ${u.current} — актуальна`; text = 'Проверка каждые 2 часа'; }
   else { dot = ''; title = `Версия ${u.current}`; text = 'Ожидается проверка…'; }
-  $('updLed').className = 'dot ' + dot; $('updTitle').textContent = title; $('updText').textContent = text;
+
+  $('updCard').classList.toggle('neutral', !(avail || busy));
+  $('updLed').className = 'dot ' + dot;
+  $('updTitle').lastElementChild.textContent = title;
+  $('updText').textContent = text;
+  $('updVerBadge').hidden = !(avail || busy);
+  if (avail || busy) $('updVerBadge').textContent = `v${u.current} → v${u.latest}`;
+  $('updNotes').textContent = u.notes || '';
+  $('updNotes').hidden = !((avail || busy) && u.notes);
+  $('updProgRow').hidden = !busy;
+  if (busy) {
+    $('updProgLbl').textContent = u.state === 'installing' ? 'Запуск новой версии…' : text;
+    $('updProgPct').textContent = `${pct}%`;
+    $('updProgBar').value = pct;
+  }
   $('updBtn').hidden = !(avail && u.isRelease); $('updCheck').hidden = busy;
   $('swUpd').setAttribute('aria-checked', u.auto);
   $('updPill').hidden = !(u.isRelease && (avail || busy));
-  $('updVer').textContent = avail ? `Обновить до ${u.latest}` : 'Обновление…';
+  $('updVer').textContent = busy ? `Скачивание ${pct}%` : `Обновить до ${u.latest}`;
+
+  if ($('updDlg').open) {
+    $('updDlgBadge').textContent = `v${u.current} → v${u.latest || u.current}`;
+    $('updDlgNotes').textContent = u.notes || ''; $('updDlgNotes').hidden = !u.notes;
+    $('updDlgProgRow').hidden = !busy;
+    if (busy) {
+      $('updDlgProgLbl').textContent = u.state === 'installing' ? 'Перезапуск…' : text;
+      $('updDlgProgPct').textContent = `${pct}%`;
+      $('updDlgProgBar').value = pct;
+    }
+    $('updDlgInstall').disabled = busy || !avail;
+    $('updDlgInstall').textContent = busy ? `Обновление ${pct}%` : 'Обновить и перезапустить';
+  }
+}
+function runUpdateInstall() {
+  return api('update/install', {}).then(() => {
+    if (admin?.update) { admin.update.state = 'downloading'; renderUpdate(); }
+    const wait = setInterval(async () => {
+      try {
+        const a = await api('admin');
+        if (a.version !== admin.version) {
+          clearInterval(wait);
+          try { sessionStorage.setItem('pd.updatedTo', a.version); } catch {}
+          location.reload();
+        } else { admin.update = a.update; renderUpdate(); }
+      } catch {}
+    }, 1000);
+  }).catch((e) => toast(e.message));
 }
 $('updCheck').onclick = async () => {
   const b = $('updCheck'); b.disabled = true; b.textContent = '…';
@@ -1666,13 +1954,13 @@ $('updCheck').onclick = async () => {
   catch (e) { toast(e.message); }
   b.disabled = false; b.textContent = 'Проверить';
 };
-$('updBtn').onclick = async () => {
-  try {
-    await api('update/install', {}); admin.update.state = 'downloading'; renderUpdate();
-    const wait = setInterval(async () => {
-      try { const a = await api('admin'); if (a.version !== admin.version) { clearInterval(wait); location.reload(); } else { admin.update = a.update; renderUpdate(); } } catch {}
-    }, 2000);
-  } catch (e) { toast(e.message); }
+$('updBtn').onclick = runUpdateInstall;
+$('updDlgInstall').onclick = runUpdateInstall;
+$('updDlgClose').onclick = () => closeTopLayer($('updDlg'));
+$('updPill').onclick = () => {
+  renderUpdate();
+  const d = $('updDlg'); d.removeAttribute('data-closing'); d.showModal();
+  renderUpdate();
 };
 const toggleUpd = async () => {
   const on = $('swUpd').getAttribute('aria-checked') !== 'true';
@@ -1736,7 +2024,18 @@ async function loadAdmin() { admin = await api('admin'); renderAdmin(); }
   try { await loadState(); } catch (e) { toast(e.message); }
   if (!selId && state.buttons.length) selId = state.buttons[0].id;
   renderPreview(); renderSoundsTab(); renderInspector();
-  loadAdmin().catch((e) => toast(e.message));
+  loadAdmin().then(() => {
+    if (!admin) return;
+    let updBannerVer = null;
+    try {
+      const sVer = sessionStorage.getItem('pd.updatedTo');
+      if (sVer) { sessionStorage.removeItem('pd.updatedTo'); updBannerVer = sVer; }
+      const seen = localStorage.getItem('pd.seenVer');
+      if (!updBannerVer && (admin.update?.justUpdated || (seen && seen !== admin.version && admin.update?.isRelease))) updBannerVer = admin.version;
+      localStorage.setItem('pd.seenVer', admin.version);
+    } catch {}
+    if (updBannerVer) toast(`PhoneDeck обновлён до v${updBannerVer}`, true);
+  }).catch((e) => toast(e.message));
   try {
     const ev = new EventSource('/api/events');
     ev.onmessage = (e) => {
@@ -1747,6 +2046,9 @@ async function loadAdmin() { admin = await api('admin'); renderAdmin(); }
           if ((msg.status !== 'off') !== state.soundpadOk) loadState().then(renderSoundsTab).catch(() => {});
         } else if (msg.type === 'audio' && msg.audio) {
           renderSidebarAudio(msg.audio);
+        } else if (msg.type === 'update' && msg.update && admin) {
+          admin.update = msg.update;
+          renderUpdate();
         }
       } catch {}
     };

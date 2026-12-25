@@ -335,7 +335,7 @@ pub fn clean_button(b: &Button) -> Result<Button, String> {
         "#334155".to_string()
     };
     let kind = match b.kind.as_str() {
-        "hotkey" | "sound" | "sp_stop" | "sp_pause" | "chat" => b.kind.clone(),
+        "hotkey" | "sound" | "sp_stop" | "sp_pause" | "mic_mute" | "chat" => b.kind.clone(),
         _ => "hotkey".to_string(),
     };
     let mut out = Button {
