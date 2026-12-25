@@ -21,9 +21,9 @@
     --popover:#242428;
     --fill-1:rgba(120,120,128,.18);
     --fill-2:rgba(120,120,128,.28);
-    --label:#ffffff;
-    --label-2:rgba(235,235,245,.62);
-    --label-3:rgba(235,235,245,.36);
+    --label:#f5f5f7;
+    --label-2:rgba(235,235,245,.68);
+    --label-3:rgba(235,235,245,.50);
     --sep:rgba(84,84,88,.48);
     --sep-soft:rgba(255,255,255,.06);
     --blue:#0a84ff;
@@ -33,9 +33,10 @@
     --indigo:#5e5ce6;
     --cyan:#64d2ff;
     --rim-in:inset 0 1px 0 rgba(255,255,255,.06);
-    --rim-card:inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 1px rgba(255,255,255,.04);
-    --rim-pop:inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(255,255,255,.08), 0 18px 44px rgba(0,0,0,.62);
+    --rim-card:inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 1px rgba(255,255,255,.05);
+    --rim-pop:inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(255,255,255,.09), 0 18px 44px rgba(0,0,0,.64);
     --sans:"PD Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
     --spring:cubic-bezier(.32,.72,0,1);
     --bounce:cubic-bezier(.34,1.56,.64,1);
     --scrollbar-thumb:rgba(255,255,255,.18);
@@ -49,7 +50,10 @@
     font-family:var(--sans); font-optical-sizing:auto; font-synthesis:none;
     font-size:13.5px; line-height:1.42; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums;
   }
-  body { display:grid; grid-template-columns:226px minmax(0,1fr); height:100vh; overflow:hidden; }
+  body {
+    display:grid; grid-template-columns:228px minmax(0,1fr); grid-template-rows:minmax(0,1fr);
+    height:100vh; height:100dvh; overflow:hidden;
+  }
   button { font:inherit; color:inherit; border:0; background:none; padding:0; cursor:pointer; text-align:inherit; }
   input, select, textarea { font:inherit; color:inherit; }
   svg.i { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.85; stroke-linecap:round; stroke-linejoin:round; flex:none; display:block; }
@@ -72,18 +76,22 @@
   /* ================= ЛЕВЫЙ САЙДБАР (macOS Source List) ================= */
   .sidebar {
     background:var(--bg-sidebar); border-right:1px solid var(--sep-soft);
-    display:flex; flex-direction:column; min-height:0; user-select:none;
+    display:flex; flex-direction:column; height:100%; min-height:0; overflow:hidden; user-select:none;
   }
+  .sb-head, .sb-nav, .sb-vol, .sb-foot { flex-shrink:0; }
   .sb-head { padding:16px 14px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
-  .brand { display:flex; align-items:center; gap:9px; font-weight:600; font-size:14.5px; letter-spacing:-.015em; }
+  .brand { display:flex; align-items:center; gap:9px; font-weight:650; font-size:15px; letter-spacing:-.018em; }
   .app-icon { width:24px; height:24px; border-radius:6px; background:rgba(10,132,255,.18); color:var(--blue); display:grid; place-items:center; flex:none; }
   .app-icon svg.i { width:14px; height:14px; }
-  .ver-pill { font-size:11.5px; font-weight:500; color:var(--label-3); }
+  .ver-pill {
+    font-size:11px; font-weight:600; color:var(--label-2); font-variant-numeric:tabular-nums;
+    padding:2px 7px; border-radius:6px; background:var(--fill-1);
+  }
 
   .sb-nav { padding:4px 10px 10px; display:grid; gap:2px; }
   .nav-item {
-    display:flex; align-items:center; gap:9px; height:32px; padding:0 10px;
-    border-radius:7px; font-size:13.5px; font-weight:500; color:var(--label-2);
+    display:flex; align-items:center; gap:9px; height:33px; padding:0 10px;
+    border-radius:8px; font-size:13.5px; font-weight:500; color:var(--label-2);
     transition:background-color .14s, color .14s, transform .12s var(--spring);
   }
   .nav-item svg.i { width:16px; height:16px; color:var(--label-2); transition:color .14s; }
@@ -91,10 +99,10 @@
   .nav-item:active { transform:scale(.97); }
   .nav-item[aria-selected="true"] { background:var(--blue); color:#ffffff; font-weight:550; }
   .nav-item[aria-selected="true"] svg.i { color:#ffffff; }
-  .nav-count { margin-left:auto; font-size:12px; color:var(--label-3); font-weight:500; }
-  .nav-item[aria-selected="true"] .nav-count { color:rgba(255,255,255,.8); }
+  .nav-count { margin-left:auto; font-size:12px; color:var(--label-3); font-weight:550; }
+  .nav-item[aria-selected="true"] .nav-count { color:rgba(255,255,255,.85); }
 
-  .sb-spacer { flex:1; min-height:12px; }
+  .sb-spacer { flex:1 1 auto; min-height:8px; }
   .preset-ico { width:20px; height:20px; border-radius:5px; display:grid; place-items:center; flex:none; background:color-mix(in srgb, var(--c) 18%, transparent); color:var(--c); }
   .preset-ico svg.i { width:12px; height:12px; }
 
@@ -130,27 +138,38 @@
   .sb-vol-track.dragging .sb-vol-fill { transition:none; }
   .sb-vol-track.muted .sb-vol-fill { background:var(--red); }
 
-  .sb-foot { padding:8px 12px 12px; border-top:1px solid var(--sep-soft); display:grid; gap:3px; }
+  .sb-foot { padding:8px 10px 10px; border-top:1px solid var(--sep-soft); display:grid; gap:2px; }
   .stat-line {
-    display:flex; align-items:center; gap:8px; height:26px; padding:0 6px;
-    border-radius:6px; font-size:12px; color:var(--label-2); width:100%; transition:background-color .12s, color .12s;
+    display:flex; align-items:center; gap:8px; height:27px; padding:0 8px;
+    border-radius:7px; font-size:12.5px; color:var(--label-2); width:100%; transition:background-color .12s, color .12s;
   }
   .stat-line:hover { background:rgba(255,255,255,.05); color:var(--label); }
-  .upd-link { color:var(--blue); font-weight:550; }
+  .upd-link { color:var(--blue); font-weight:600; }
+  @media (max-height:760px) {
+    .sb-head { padding:12px 14px 8px; }
+    .nav-item { height:30px; }
+    .sb-vol { padding:8px 9px; gap:6px; margin-bottom:6px; }
+    .sb-foot { padding:6px 10px 8px; }
+    .stat-line { height:25px; }
+  }
 
   /* ================= ОСНОВНАЯ ОБЛАСТЬ (БЕЗ BACKDROP-FILTER ДЛЯ 120 FPS) ================= */
-  .stage { display:flex; flex-direction:column; min-width:0; min-height:0; }
-  .stage-view { display:flex; flex-direction:column; flex:1; min-height:0; }
+  .stage { display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; }
+  .stage-view { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; overflow:hidden; }
   @keyframes view-in { from { opacity:.35; transform:translate3d(0,8px,0); } to { opacity:1; transform:none; } }
   .stage-view.anim { animation:view-in .2s var(--spring); }
 
   .toolbar {
-    height:52px; padding:0 22px; flex:none;
+    height:58px; padding:0 28px; flex:none;
     border-bottom:1px solid var(--sep-soft); background:rgba(16,16,18,.96);
-    display:flex; align-items:center; justify-content:space-between; gap:14px;
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
   }
-  .tb-title { margin:0; font-size:15px; font-weight:600; letter-spacing:-.015em; display:flex; align-items:center; gap:8px; }
-  .saved-badge { font-size:12px; font-weight:500; color:var(--green); opacity:1; transition:opacity .35s; }
+  .tb-title { margin:0; font-size:20px; font-weight:650; letter-spacing:-.022em; display:flex; align-items:center; gap:10px; }
+  .tb-badge {
+    font-size:12px; font-weight:550; color:var(--label-2); padding:2px 9px; border-radius:99px; background:var(--fill-1);
+    letter-spacing:0;
+  }
+  .saved-badge { font-size:12px; font-weight:550; color:var(--green); opacity:1; transition:opacity .35s; letter-spacing:0; }
   .saved-badge.fade { opacity:0; }
   .tb-tools { display:flex; align-items:center; gap:10px; }
 
@@ -190,18 +209,19 @@
   .btn.danger-solid { background:var(--red); color:#ffffff; }
 
   /* ================= SPLIT CONTENT (Grid + Inspector) ================= */
-  .deck-split { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 336px; }
-  .canvas { padding:22px 26px 34px; overflow-y:auto; }
-  .canvas-inner { max-width:780px; margin:0 auto; display:grid; gap:24px; }
+  .deck-split { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 356px; }
+  @media (max-width:1180px) { .deck-split { grid-template-columns:minmax(0,1fr) 332px; } }
+  .canvas { padding:24px 32px 36px; overflow-y:auto; }
+  .canvas-inner { max-width:1020px; margin:0 auto; display:grid; gap:26px; }
 
-  .sec-head { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:9px; }
-  .sec-title { margin:0; font-size:11.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--label-3); }
-  .sec-sub { font-size:12px; color:var(--label-3); }
+  .sec-head { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10px; }
+  .sec-title { margin:0; font-size:11px; font-weight:650; letter-spacing:.07em; text-transform:uppercase; color:var(--label-3); }
+  .sec-sub { font-size:12px; color:var(--label-2); }
 
   .tiles-grid { display:grid; grid-template-columns:repeat(var(--cols, 4), minmax(0, 1fr)); gap:10px; }
   .tiles-grid[data-cols="5"] .tile { padding:11px; }
   .tiles-grid[data-cols="5"] .tile.add { font-size:12px; gap:5px; }
-  .chat-tiles-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+  .chat-tiles-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
   @media (max-width:960px) { .chat-tiles-grid { grid-template-columns:1fr; } }
 
   .tile {
@@ -220,7 +240,7 @@
   .tile.lit { transform:scale(.95); }
   .tile.drag { opacity:.4; transform:scale(.94); }
   .tile.over { border-color:rgba(10,132,255,.55); border-style:dashed; }
-  .tile.is-wide { grid-column:span 2; min-height:76px; flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; }
+  .tile.is-wide { grid-column:span 2; min-height:78px; flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; padding:14px 16px; }
 
   .tile-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
   .tile-ico {
@@ -238,14 +258,14 @@
 
   .tile-ico svg.i { width:17px; height:17px; }
   .tile-ico .em { font-size:16px; line-height:1; }
-  .tile-scope { font-size:11px; font-weight:500; color:var(--label-3); flex:none; }
+  .tile-scope { padding:2px 8px; border-radius:99px; background:var(--fill-1); font-size:11px; font-weight:600; color:var(--label-2); flex:none; }
   .tile-txt { display:grid; gap:2px; min-width:0; flex:1; }
-  .tile-lb { font-size:13.5px; font-weight:600; letter-spacing:-.01em; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile-lb { font-size:14px; font-weight:600; letter-spacing:-.012em; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .tile-meta { font-size:12px; color:var(--label-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
   .tile.is-chat { min-height:84px; justify-content:flex-start; gap:8px; }
-  .tile.is-chat .tile-quote { font-size:12.5px; color:var(--label-2); line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
-  .tile.is-chat .tile-quote.primary { font-size:13px; color:var(--label); font-weight:500; }
+  .tile.is-chat .tile-quote { font-size:12.5px; color:rgba(235,235,245,.80); line-height:1.38; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
+  .tile.is-chat .tile-quote.primary { font-size:13.5px; color:var(--label); font-weight:500; }
 
   .tile.add {
     border:1.5px dashed var(--sep); background:transparent; color:var(--label-3);
@@ -264,10 +284,10 @@
     display:grid; place-items:center; animation:badge-pop .2s var(--bounce);
   }
   .insp-badge svg.i { width:20px; height:20px; }
-  .insp-title { margin:0; font-size:15.5px; font-weight:600; letter-spacing:-.015em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .insp-title { margin:0; font-size:17px; font-weight:650; letter-spacing:-.018em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .insp-sub { font-size:12px; color:var(--label-2); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
-  .group-label { font-size:11.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--label-3); margin:0 0 6px 8px; }
+  .group-label { font-size:11px; font-weight:650; letter-spacing:.07em; text-transform:uppercase; color:var(--label-3); margin:0 0 6px 6px; }
   .group { background:var(--bg-grouped); border-radius:10px; box-shadow:var(--rim-card); overflow:hidden; }
   .style-trigger {
     display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%;
@@ -352,10 +372,10 @@
   .g-pad { padding:10px 12px; border-bottom:1px solid var(--sep-soft); display:grid; gap:10px; }
   .g-pad:last-child { border-bottom:0; }
 
-  .mode-seg { display:flex; gap:2px; padding:2px; border-radius:8px; background:var(--bg-sidebar); }
+  .mode-seg { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:3px; padding:3px; border-radius:9px; background:var(--bg-sidebar); }
   .mode-seg button {
-    flex:1 1 auto; height:26px; padding:0 6px; border-radius:6px; text-align:center;
-    font-size:11.5px; font-weight:550; color:var(--label-2); white-space:nowrap;
+    height:29px; padding:0 6px; border-radius:6px; text-align:center;
+    font-size:12px; font-weight:550; color:var(--label-2); white-space:nowrap;
     transition:background-color .14s, color .14s;
   }
   .mode-seg button[aria-checked="true"] { background:var(--bg-elevated); color:var(--label); }
@@ -367,7 +387,11 @@
   }
   .combo-box.rec { border-color:var(--blue); }
   .combo-ph { font-size:12px; color:var(--label-3); }
-  kbd { padding:3px 7px; border-radius:5px; background:var(--bg-elevated); font-family:var(--sans); font-size:12px; font-weight:550; color:var(--label); }
+  kbd {
+    padding:3px 8px; border-radius:5px; background:var(--bg-elevated);
+    border-bottom:2px solid rgba(0,0,0,.38); box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
+    font-family:var(--mono); font-size:11.5px; font-weight:600; color:var(--label);
+  }
 
   .mods-row { display:grid; grid-template-columns:repeat(4, 1fr); gap:5px; }
   .mod-btn { height:28px; border-radius:6px; background:var(--bg-sidebar); font-size:12px; font-weight:550; color:var(--label-2); text-align:center; transition:background-color .14s, color .14s, transform .12s var(--bounce); }
@@ -397,27 +421,32 @@
   .ico-pick[aria-pressed="true"] { background:rgba(10,132,255,.22); color:var(--blue); }
 
   .insp-foot { padding:12px 16px; border-top:1px solid var(--sep-soft); background:var(--bg-inspector); display:flex; gap:6px; align-items:center; }
+  .insp-foot .btn { height:32px; padding:0 11px; }
   .insp-foot .spacer { flex:1; }
   .empty-insp { margin:auto 0; padding:24px 12px; text-align:center; color:var(--label-3); }
   .empty-insp h3 { margin:0 0 6px; font-size:15px; font-weight:600; color:var(--label-2); }
   .empty-insp p { margin:0; font-size:12.5px; line-height:1.45; }
 
-  /* ================= SOUNDPAD & ПОДКЛЮЧЕНИЕ ================= */
-  .page-scroll { flex:1; min-height:0; overflow-y:auto; padding:24px 28px 36px; display:flex; flex-direction:column; }
-  .page-box { max-width:820px; width:100%; margin:0 auto; display:grid; gap:18px; }
-  .page-box.fill { flex:1; display:flex; flex-direction:column; }
+  /* ================= SOUNDPAD & ПОДКЛЮЧЕНИЕ (Bento 2-col 1020px) ================= */
+  .page-scroll { flex:1; min-height:0; overflow-y:auto; padding:24px 32px 36px; display:flex; flex-direction:column; }
+  .page-box { max-width:1020px; width:100%; margin:0 auto; display:grid; gap:18px; }
+  .page-box.fill { flex:1; min-height:0; display:flex; flex-direction:column; }
 
-  .search-bar { height:32px; width:240px; padding:0 10px; border-radius:8px; background:var(--fill-1); display:flex; align-items:center; gap:7px; color:var(--label-3); }
+  .search-bar {
+    height:34px; width:264px; padding:0 11px; border-radius:9px; background:var(--fill-1);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+    display:flex; align-items:center; gap:7px; color:var(--label-3);
+  }
   .search-bar.disabled { opacity:.45; }
   .search-bar input { background:none; border:0; outline:0; flex:1; min-width:0; font-size:13px; color:var(--label); }
 
-  .inset-table { background:var(--bg-card); border-radius:12px; box-shadow:var(--rim-card); overflow:hidden; }
+  .inset-table { background:var(--bg-card); border-radius:14px; box-shadow:var(--rim-card); overflow:hidden; }
   .sp-desk {
-    background:var(--bg-card); border-radius:14px; box-shadow:var(--rim-card); padding:14px 16px; display:grid; gap:12px;
+    background:var(--bg-card); border-radius:14px; box-shadow:var(--rim-card); padding:16px 18px; display:grid; gap:14px;
   }
   .sp-desk-top { display:flex; align-items:center; justify-content:space-between; gap:14px; min-width:0; }
-  .sp-desk-meta { display:flex; align-items:baseline; gap:10px; min-width:0; flex:1; }
-  .sp-desk-title { font-size:14.5px; font-weight:600; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sp-desk-meta { display:flex; align-items:baseline; gap:10px; min-width:0; flex:1 1 200px; }
+  .sp-desk-title { font-size:16px; font-weight:650; letter-spacing:-.016em; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .sp-desk-time { font-size:12px; font-weight:550; font-variant-numeric:tabular-nums; color:var(--label-2); flex:none; }
   .sp-desk-acts { display:flex; align-items:center; gap:8px; flex:none; }
   .sp-desk-mid { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
@@ -448,51 +477,116 @@
   .sp-vol-pct { font-size:12px; font-weight:550; color:var(--label-2); width:34px; text-align:right; flex:none; font-variant-numeric:tabular-nums; }
 
   .sp-row {
-    display:grid; grid-template-columns:38px minmax(0,1fr) 56px auto auto; align-items:center; gap:12px;
-    height:48px; padding:0 14px; border-bottom:1px solid var(--sep-soft);
-    contain:layout style paint; content-visibility:auto; contain-intrinsic-size:auto 48px;
+    display:grid; grid-template-columns:44px minmax(0,1fr) 62px auto auto; align-items:center; gap:12px;
+    height:50px; padding:0 16px; border-bottom:1px solid var(--sep-soft);
+    contain:layout style paint; content-visibility:auto; contain-intrinsic-size:auto 50px;
     transition:background-color .1s;
   }
   .sp-row:last-child { border-bottom:0; }
   .sp-row:hover { background:rgba(255,255,255,.03); }
   .sp-row.playing { background:rgba(10,132,255,.12); }
   .sp-row.playing .sp-idx, .sp-row.playing .sp-name { color:var(--blue); font-weight:600; }
-  .sp-idx { font-size:12px; color:var(--label-3); }
+  .sp-idx { font-size:12px; font-variant-numeric:tabular-nums; text-align:right; color:var(--label-3); }
   .sp-name { font-size:13.5px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .sp-dur { font-size:12px; color:var(--label-2); text-align:right; }
+  .sp-dur { font-size:12px; font-variant-numeric:tabular-nums; color:var(--label-2); text-align:right; }
 
   .empty-state { margin:auto; max-width:340px; padding:48px 20px; text-align:center; display:grid; justify-items:center; gap:10px; }
-  .empty-ico { width:52px; height:52px; border-radius:14px; background:var(--bg-card); color:var(--label-2); display:grid; place-items:center; margin-bottom:2px; }
+  .empty-ico { width:52px; height:52px; border-radius:14px; background:var(--bg-card); box-shadow:var(--rim-card); color:var(--label-2); display:grid; place-items:center; margin-bottom:2px; }
   .empty-ico svg.i { width:24px; height:24px; }
-  .empty-state h3 { margin:0; font-size:16px; font-weight:600; color:var(--label); }
+  .empty-state h3 { margin:0; font-size:16px; font-weight:650; letter-spacing:-.015em; color:var(--label); }
   .empty-state p { margin:0 0 6px; font-size:13px; color:var(--label-2); line-height:1.45; }
 
-  .conn-grid { display:grid; grid-template-columns:270px minmax(0,1fr); gap:22px; align-items:start; }
-  @media (max-width:780px) { .conn-grid { grid-template-columns:1fr; } }
+  /* 2-колоночный Bento экран «Подключение» */
+  .conn-bento { display:grid; grid-template-columns:368px minmax(0,1fr); gap:20px; align-items:stretch; }
+  .conn-col { display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .conn-sec { display:grid; gap:7px; }
+  .conn-sec-head { display:flex; align-items:center; justify-content:space-between; padding:0 4px; }
+  .conn-sec-head .group-label { margin:0; }
+  .link-btn { font-size:12px; font-weight:550; color:var(--blue); transition:opacity .12s; }
+  .link-btn:hover { opacity:.8; }
 
   .qr-card { background:var(--bg-card); border-radius:16px; box-shadow:var(--rim-card); padding:18px; display:grid; gap:14px; justify-items:center; text-align:center; }
-  .qr-frame { width:196px; height:196px; border-radius:12px; background:#ffffff; padding:10px; display:grid; place-items:center; color:#666; font-size:12px; }
+  .qr-card .seg { width:100%; display:grid; grid-template-columns:1fr 1fr; }
+  .qr-frame { width:188px; height:188px; border-radius:14px; background:#ffffff; padding:10px; display:grid; place-items:center; color:#555; font-size:12px; }
   .qr-frame img { width:100%; height:100%; display:block; }
+  .qr-card .hint { font-size:12px; color:var(--label-2); max-width:28ch; }
 
-  .sys-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border-bottom:1px solid var(--sep-soft); }
+  /* Компактные строки копирования без текстового шума */
+  .cred-row {
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    min-height:44px; padding:7px 12px 7px 14px;
+    border-bottom:1px solid var(--sep-soft); cursor:pointer;
+    transition:background-color .1s;
+  }
+  .cred-row:last-child { border-bottom:0; }
+  .cred-row:hover { background:rgba(255,255,255,.035); }
+  .cred-key { font-size:13px; font-weight:500; color:var(--label-2); white-space:nowrap; flex:none; }
+  .cred-right { display:inline-flex; align-items:center; gap:7px; min-width:0; }
+  .cred-pill {
+    font-family:var(--mono); font-size:12.5px; font-weight:500; color:var(--label); letter-spacing:-.01em;
+    padding:3px 8px; border-radius:7px; background:rgba(255,255,255,.06);
+    max-width:210px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .cred-ico {
+    width:26px; height:26px; border-radius:7px; flex:none;
+    display:grid; place-items:center; color:var(--label-3);
+    transition:background-color .12s, color .12s;
+  }
+  .cred-ico svg.i { width:14px; height:14px; }
+  .cred-row:hover .cred-ico { background:rgba(255,255,255,.07); color:var(--label); }
+  .cred-row.copied .cred-ico { background:rgba(48,209,88,.18); color:var(--green); }
+  .cred-row.copied .cred-pill { color:var(--green); background:rgba(48,209,88,.10); }
+
+  /* Компактная диагностика: 3 тайла в ряд */
+  .diag-strip { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); border-bottom:1px solid var(--sep-soft); }
+  .diag-tile { padding:13px 14px; display:grid; gap:3px; min-width:0; border-right:1px solid var(--sep-soft); }
+  .diag-tile:last-child { border-right:0; }
+  .diag-top { display:flex; align-items:center; gap:6px; font-size:11px; font-weight:650; letter-spacing:.05em; text-transform:uppercase; color:var(--label-3); }
+  .diag-val { font-size:14.5px; font-weight:650; letter-spacing:-.015em; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .diag-sub { font-size:11.5px; color:var(--label-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fw-alert {
+    display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px;
+    background:rgba(255,69,58,.11); border-bottom:1px solid var(--sep-soft);
+  }
+  .fw-alert-txt { font-size:12.5px; color:#ffb3ae; font-weight:500; }
+
+  .sys-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 14px; border-bottom:1px solid var(--sep-soft); }
   .sys-row:last-child { border-bottom:0; }
   .sys-txt { flex:1; min-width:0; }
   .sys-title { font-size:13.5px; font-weight:550; }
   .sys-sub { font-size:12px; color:var(--label-2); margin-top:2px; }
   .sys-right { display:inline-flex; align-items:center; gap:8px; flex:none; }
-  .copy-row { cursor:pointer; transition:background-color .1s; }
-  .copy-row:hover { background:rgba(255,255,255,.03); }
-  .copy-val { font-size:13px; color:var(--label-2); max-width:240px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sys-badge {
+    font-size:11px; font-weight:600; padding:2px 8px; border-radius:99px;
+    background:var(--fill-1); color:var(--label-2); white-space:nowrap;
+  }
+  .sys-badge.ok { background:rgba(48,209,88,.15); color:var(--green); }
+  .sys-badge.warn { background:rgba(255,159,10,.15); color:var(--orange); }
+
+  .conn-foot { margin-top:auto; }
+  .backup-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 14px; }
+  .quit-row {
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:11px 14px; border-radius:14px; background:var(--bg-card); box-shadow:var(--rim-card);
+  }
+  @media (max-width:960px) {
+    .conn-bento { grid-template-columns:1fr; }
+    .diag-strip { grid-template-columns:1fr; }
+    .diag-tile { border-right:0; border-bottom:1px solid var(--sep-soft); }
+    .diag-tile:last-child { border-bottom:0; }
+  }
 
   /* ================= НАТИВНЫЕ ДИАЛОГИ ================= */
   dialog.confirm {
     margin:auto; width:min(340px, calc(100vw - 32px)); padding:20px; border-radius:14px;
-    background:var(--bg-grouped); border:1px solid var(--sep-soft); color:var(--label);
+    background:var(--bg-grouped); border:1px solid rgba(255,255,255,.09); color:var(--label);
     box-shadow:0 24px 60px rgba(0,0,0,.6);
     opacity:0; transform:scale(.95);
     transition:opacity .16s var(--spring), transform .2s var(--spring), display .2s, overlay .2s;
     transition-behavior:allow-discrete;
   }
+  dialog.upd-dlg { border:1px solid rgba(255,255,255,.09); }
+  dialog.upd-dlg .confirm-acts { display:flex; justify-content:flex-end; gap:8px; }
   dialog.confirm::backdrop { background:rgba(0,0,0,.62); opacity:0; transition:opacity .16s, display .16s, overlay .16s; transition-behavior:allow-discrete; }
   dialog.confirm[open] { opacity:1; transform:none; }
   dialog.confirm[open]::backdrop { opacity:1; }
@@ -640,7 +734,7 @@
   <!-- ============ 2. ЗВУКИ SOUNDPAD ============ -->
   <section id="viewSounds" class="stage-view" role="tabpanel" aria-labelledby="tabSounds" hidden="until-found">
     <header class="toolbar">
-      <h1 class="tb-title">Soundpad<span class="sec-sub" id="spStatus" style="font-weight:500"></span></h1>
+      <h1 class="tb-title"><span>Soundpad</span><span class="tb-badge" id="spStatus"></span></h1>
       <div class="tb-tools">
         <div class="search-bar" id="spSearchWrap">
           <svg class="i" style="width:14px;height:14px"><use href="#i-search"/></svg>
@@ -661,51 +755,65 @@
   <!-- ============ 3. ПОДКЛЮЧЕНИЕ И СИСТЕМА ============ -->
   <section id="viewConn" class="stage-view" role="tabpanel" aria-labelledby="tabConn" hidden="until-found">
     <header class="toolbar">
-      <h1 class="tb-title">Подключение<span class="sec-sub" id="hostLine" style="font-weight:500"></span></h1>
+      <h1 class="tb-title"><span>Подключение</span><span class="tb-badge" id="hostLine" hidden></span></h1>
     </header>
 
     <div class="page-scroll scroller">
       <div class="page-box">
-        <div class="conn-grid">
-          <div class="qr-card">
-            <div class="seg" id="qrMode">
-              <span class="seg-glider" id="qrGlider" aria-hidden="true"></span>
-              <button type="button" data-m="app" aria-pressed="true">Приложение</button>
-              <button type="button" data-m="web" aria-pressed="false">Браузер</button>
+        <div class="conn-bento">
+          <!-- ЛЕВАЯ КОЛОНКА: QR + РЕКВИЗИТЫ + ПРОФИЛЬ -->
+          <div class="conn-col">
+            <div class="qr-card">
+              <div class="seg" id="qrMode">
+                <span class="seg-glider" id="qrGlider" aria-hidden="true"></span>
+                <button type="button" data-m="app" aria-pressed="true">Приложение</button>
+                <button type="button" data-m="web" aria-pressed="false">Браузер</button>
+              </div>
+              <div class="qr-frame" id="qr">Загрузка…</div>
+              <p class="hint" id="qrNote"></p>
             </div>
-            <div class="qr-frame" id="qr">Загрузка…</div>
-            <p class="hint" id="qrNote"></p>
-          </div>
 
-          <div style="display:grid;gap:16px">
-            <div>
-              <div class="group-label">Данные для подключения</div>
+            <div class="conn-sec">
+              <div class="conn-sec-head">
+                <span class="group-label">Подключение</span>
+                <button type="button" class="link-btn" id="newToken">Сменить ключ</button>
+              </div>
               <div class="inset-table">
-                <div class="sys-row" id="ipWrap" hidden>
-                  <div class="sys-txt"><div class="sys-title">Сетевой адаптер</div></div>
-                  <select class="sel-in" id="ipSel" style="width:auto"></select>
+                <div class="cred-row" id="ipWrap" hidden style="cursor:default">
+                  <span class="cred-key">Адаптер</span>
+                  <select class="sel-in" id="ipSel" style="width:auto;padding:4px 8px;font-size:12px"></select>
                 </div>
-                <div class="sys-row copy-row" id="credHost">
-                  <div class="sys-txt"><div class="sys-title">IP-адрес ПК</div><div class="sys-sub">Нажми, чтобы скопировать</div></div>
-                  <span class="copy-val" id="cHost">—</span>
+                <div class="cred-row" id="credHost" role="button" tabindex="0">
+                  <span class="cred-key">IP-адрес</span>
+                  <span class="cred-right"><span class="cred-pill" id="cHost">—</span><span class="cred-ico"><svg class="i"><use href="#i-copy"/></svg></span></span>
                 </div>
-                <div class="sys-row copy-row" id="credKey">
-                  <div class="sys-txt"><div class="sys-title">Ключ доступа</div><div class="sys-sub">Нажми, чтобы скопировать</div></div>
-                  <span class="copy-val" id="cKey">—</span>
+                <div class="cred-row" id="credKey" role="button" tabindex="0">
+                  <span class="cred-key">Ключ</span>
+                  <span class="cred-right"><span class="cred-pill" id="cKey">—</span><span class="cred-ico"><svg class="i"><use href="#i-copy"/></svg></span></span>
                 </div>
-                <div class="sys-row copy-row" id="credUrl" hidden>
-                  <div class="sys-txt"><div class="sys-title">Ссылка для браузера</div><div class="sys-sub">Нажми, чтобы скопировать</div></div>
-                  <span class="copy-val" id="cUrl">—</span>
-                </div>
-                <div class="sys-row">
-                  <div class="sys-txt"><div class="sys-title">Сбросить ключ доступа</div><div class="sys-sub">Отключит все привязанные телефоны</div></div>
-                  <button type="button" class="btn" id="newToken">Сменить</button>
+                <div class="cred-row" id="credUrl" role="button" tabindex="0" hidden>
+                  <span class="cred-key">Ссылка</span>
+                  <span class="cred-right"><span class="cred-pill" id="cUrl">—</span><span class="cred-ico"><svg class="i"><use href="#i-copy"/></svg></span></span>
                 </div>
               </div>
             </div>
 
-            <div>
-              <div class="group-label">Обновления</div>
+            <div class="inset-table conn-foot">
+              <div class="backup-row">
+                <div class="sys-txt"><div class="sys-title">Профиль раскладки</div><div class="sys-sub">Экспорт и импорт JSON</div></div>
+                <span class="sys-right">
+                  <button type="button" class="btn" id="btnExport">Экспорт</button>
+                  <button type="button" class="btn" id="btnImport">Импорт</button>
+                  <input type="file" id="inImport" accept=".json,application/json" hidden>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ПРАВАЯ КОЛОНКА: ОБНОВЛЕНИЯ + СИСТЕМА + ВЫХОД -->
+          <div class="conn-col">
+            <div class="conn-sec">
+              <span class="group-label">Обновления</span>
               <div class="upd-card neutral" id="updCard">
                 <div class="upd-head">
                   <div class="sys-txt">
@@ -723,31 +831,40 @@
                   <div class="upd-prog-top"><span id="updProgLbl">Скачивание…</span><span class="upd-pct" id="updProgPct">0%</span></div>
                   <progress class="upd-native-prog" id="updProgBar" max="100" value="0"></progress>
                 </div>
-                <div class="sys-row" style="padding:8px 0 0;border-top:1px solid var(--sep-soft);border-bottom:0">
+                <div class="sys-row" style="padding:10px 0 0;border-top:1px solid var(--sep-soft);border-bottom:0">
                   <div class="sys-txt"><div class="sys-title">Автоматически ставить обновления</div></div>
                   <button type="button" class="switch" id="swUpd" role="switch" aria-checked="true" aria-label="Автоматически обновлять PhoneDeck"></button>
                 </div>
               </div>
             </div>
 
-            <div>
-              <div class="group-label">Диагностика и параметры Windows</div>
+            <div class="conn-sec">
+              <span class="group-label">Состояние и Windows</span>
               <div class="inset-table">
-                <div class="sys-row">
-                  <div class="sys-txt"><div class="sys-title" id="phTitle">Телефоны</div><div class="sys-sub">Активные подключения по Wi‑Fi</div></div>
-                  <span class="sys-right"><span class="dot" id="phLed"></span></span>
+                <div class="diag-strip">
+                  <div class="diag-tile">
+                    <div class="diag-top"><span class="dot" id="phLed"></span><span>Телефоны</span></div>
+                    <div class="diag-val" id="phTitle">—</div>
+                    <div class="diag-sub" id="phSub">По Wi‑Fi</div>
+                  </div>
+                  <div class="diag-tile">
+                    <div class="diag-top"><span class="dot" id="fwLed"></span><span>Брандмауэр</span></div>
+                    <div class="diag-val" id="fwTitle">—</div>
+                    <div class="diag-sub" id="fwText">Порт 8777</div>
+                  </div>
+                  <div class="diag-tile" id="fcTile">
+                    <div class="diag-top"><span class="dot" id="fcLed"></span><span>FACEIT AC</span></div>
+                    <div class="diag-val" id="fcTitle">—</div>
+                    <div class="diag-sub" id="fcText">—</div>
+                  </div>
                 </div>
-                <div class="sys-row">
-                  <div class="sys-txt"><div class="sys-title" id="fwTitle">Брандмауэр</div><div class="sys-sub" id="fwText">—</div></div>
-                  <span class="sys-right"><button type="button" class="btn primary" id="fwBtn" hidden>Разрешить</button><span class="dot" id="fwLed"></span></span>
-                </div>
-                <div class="sys-row">
-                  <div class="sys-txt"><div class="sys-title" id="fcTitle">Античит FACEIT</div><div class="sys-sub" id="fcText">—</div></div>
-                  <span class="sys-right"><span class="dot" id="fcLed"></span></span>
+                <div class="fw-alert" id="fwAlert" hidden>
+                  <span class="fw-alert-txt">Порт 8777 закрыт — телефоны не могут подключиться</span>
+                  <button type="button" class="btn primary" id="fwBtn">Разрешить</button>
                 </div>
                 <div class="sys-row">
                   <div class="sys-txt"><div class="sys-title">Запуск от администратора</div><div class="sys-sub" id="admText">—</div></div>
-                  <span class="sys-right"><span class="dot" id="admLed"></span><button type="button" class="switch" id="swAdmin" role="switch" aria-checked="false" aria-label="Запуск от администратора"></button></span>
+                  <span class="sys-right"><span class="sys-badge" id="admBadge">—</span><button type="button" class="switch" id="swAdmin" role="switch" aria-checked="false" aria-label="Запуск от администратора"></button></span>
                 </div>
                 <div class="sys-row">
                   <div class="sys-txt"><div class="sys-title">Автозапуск с Windows</div></div>
@@ -756,21 +873,8 @@
               </div>
             </div>
 
-            <div>
-              <div class="group-label">Резервная копия кнопок</div>
-              <div class="inset-table">
-                <div class="sys-row">
-                  <div class="sys-txt"><div class="sys-title">Профиль раскладки</div><div class="sys-sub">Сохранить или загрузить кнопки из JSON</div></div>
-                  <span class="sys-right">
-                    <button type="button" class="btn" id="btnExport">Экспорт</button>
-                    <button type="button" class="btn" id="btnImport">Импорт</button>
-                    <input type="file" id="inImport" accept=".json,application/json" hidden>
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div style="display:flex;justify-content:flex-end">
+            <div class="quit-row conn-foot">
+              <div class="sys-txt"><div class="sys-title">Сервер PhoneDeck</div><div class="sys-sub">Остановить фон и закрыть окно</div></div>
               <button type="button" class="btn danger" id="quit">Выключить PhoneDeck</button>
             </div>
           </div>
@@ -883,6 +987,7 @@
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6z"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
   </defs>
 </svg>
 
@@ -1446,7 +1551,7 @@ function updateSpDesktop(msg) {
 
 function renderSoundsTab() {
   $('cntSp').textContent = state.soundpadOk ? String(state.sounds.length) : '—';
-  $('spStatus').textContent = state.soundpadOk ? `· ${state.sounds.length}` : '· не запущен';
+  $('spStatus').textContent = state.soundpadOk ? `${state.sounds.length} зв.` : 'Не запущен';
   const host = $('spPlayerHost'), box = $('spBox'), sIn = $('spSearch'), sWrap = $('spSearchWrap');
   const canSearch = state.soundpadOk && state.sounds.length > 0;
   sIn.disabled = !canSearch; sWrap.classList.toggle('disabled', !canSearch);
@@ -1793,7 +1898,8 @@ function renderQr() {
 function renderAdmin() {
   if (!admin) return;
   $('verTag').textContent = admin.version;
-  $('hostLine').textContent = '· ' + admin.name;
+  $('hostLine').textContent = admin.name || '';
+  $('hostLine').hidden = !admin.name;
 
   const l = admin.links[ipIdx] || admin.links[0];
   $('cHost').textContent = l ? l.ip : 'нет сети';
@@ -1809,22 +1915,24 @@ function renderAdmin() {
 
   const fw = admin.firewall;
   $('fwLed').className = 'dot ' + (fw.ok ? 'ok' : 'err');
-  $('fwTitle').textContent = fw.ok ? 'Брандмауэр открыт' : 'Порт 8777 закрыт';
-  $('fwText').textContent = fw.ok ? 'Доступ разрешён в локальной сети' : 'Нажми «Разрешить» и подтверди UAC';
-  $('fwBtn').hidden = fw.ok;
+  $('fwTitle').textContent = fw.ok ? 'Открыт' : 'Закрыт';
+  $('fwText').textContent = fw.ok ? 'Порт 8777' : 'Нужен доступ';
+  $('fwAlert').hidden = fw.ok;
   $('ledFw').className = 'dot ' + (fw.ok ? 'ok' : 'err');
   $('txtFw').textContent = fw.ok ? 'Сеть готова' : 'Порт закрыт';
 
   const n = admin.phones;
   $('phLed').className = 'dot ' + (n ? 'ok' : '');
-  $('phTitle').textContent = n ? `Подключено устройств: ${n}` : 'Телефон не подключён';
+  $('phTitle').textContent = n ? `${n} подключ.` : 'Не подключён';
+  $('phSub').textContent = n ? 'Активно по Wi‑Fi' : 'Ожидание QR';
   $('ledPhones').className = 'dot ' + (n ? 'ok' : '');
   $('txtPhones').textContent = n ? `Подключено: ${n}` : 'Нет телефона';
 
   $('fcLed').className = 'dot ' + (admin.faceit ? 'warn' : 'ok');
-  $('fcTitle').textContent = admin.faceit ? 'Активен FACEIT Anti-Cheat' : 'Античит не активен';
-  $('fcText').textContent = admin.faceit
-    ? 'Громкость и медиа работают; игровые бинды могут блокироваться'
+  $('fcTitle').textContent = admin.faceit ? 'Активен' : 'Выключен';
+  $('fcText').textContent = admin.faceit ? 'Бинды ограничены' : 'Без ограничений';
+  $('fcTile').title = admin.faceit
+    ? 'Громкость, Win Микро, медиа и Soundpad работают; игровые хоткеи и чат CS2 могут блокироваться'
     : 'Все кнопки и макросы работают без ограничений';
 
   $('swAuto').setAttribute('aria-checked', admin.autostart);
@@ -1838,13 +1946,22 @@ $('qrMode').onclick = (e) => {
 async function copyCred(row, valEl) {
   try {
     await navigator.clipboard.writeText(valEl.textContent);
-    const sub = row.querySelector('.sys-sub'); const old = sub.textContent;
-    sub.textContent = 'Скопировано'; setTimeout(() => { sub.textContent = old; }, 1200);
+    row.classList.add('copied');
+    const use = row.querySelector('.cred-ico use');
+    if (use) use.setAttribute('href', '#i-check');
+    clearTimeout(row._ct);
+    row._ct = setTimeout(() => {
+      row.classList.remove('copied');
+      if (use) use.setAttribute('href', '#i-copy');
+    }, 1200);
   } catch { toast('Не удалось скопировать'); }
 }
 $('credHost').onclick = () => copyCred($('credHost'), $('cHost'));
 $('credKey').onclick = () => copyCred($('credKey'), $('cKey'));
 $('credUrl').onclick = () => copyCred($('credUrl'), $('cUrl'));
+['credHost','credKey','credUrl'].forEach((id) => $(id).addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(id).click(); }
+}));
 $('fwBtn').onclick = async () => {
   const btn = $('fwBtn'); btn.disabled = true; btn.textContent = 'Жду UAC…';
   try { const r = await api('firewall', {}); admin.firewall = r.firewall; renderAdmin(); toast(r.firewall.ok ? 'Порт 8777 открыт' : 'Отклонено'); }
@@ -1974,15 +2091,24 @@ function renderAdminMode() {
   const a = admin?.admin; if (!a || admBusy) return;
   const on = a.mode && a.task;
   $('swAdmin').setAttribute('aria-checked', on);
-  if (on && a.elevated) { $('admLed').className = 'dot ok'; $('admText').textContent = 'Активно: нажатия работают поверх игр'; }
-  else if (on) { $('admLed').className = 'dot warn'; $('admText').textContent = 'Включено, перезапусти PhoneDeck'; }
-  else { $('admLed').className = 'dot'; $('admText').textContent = 'Нужно для игр с правами администратора'; }
+  const bg = $('admBadge');
+  if (on && a.elevated) {
+    bg.className = 'sys-badge ok'; bg.textContent = 'Активно';
+    $('admText').textContent = 'Нажатия работают поверх игр';
+  } else if (on) {
+    bg.className = 'sys-badge warn'; bg.textContent = 'Перезапусти';
+    $('admText').textContent = 'Перезапусти PhoneDeck для прав';
+  } else {
+    bg.className = 'sys-badge'; bg.textContent = 'Обычный';
+    $('admText').textContent = 'Нужно для игр от администратора';
+  }
 }
 const toggleAdmin = async () => {
   if (admBusy) return;
   const on = $('swAdmin').getAttribute('aria-checked') !== 'true';
   if (on && !await askConfirm('Запуск от администратора?', 'Нажатия будут доходить до игр с повышенными правами. Windows покажет UAC один раз.', 'Включить')) return;
-  admBusy = true; $('swAdmin').setAttribute('aria-checked', on); $('admLed').className = 'dot warn';
+  admBusy = true; $('swAdmin').setAttribute('aria-checked', on);
+  $('admBadge').className = 'sys-badge warn'; $('admBadge').textContent = 'Жду…';
   $('admText').textContent = on ? 'Подтверди UAC…' : 'Выключаю…';
   try {
     await api('adminmode', { on }); $('admText').textContent = 'Перезапуск…';
