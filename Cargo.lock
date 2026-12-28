@@ -2372,7 +2372,7 @@ dependencies = [
 
 [[package]]
 name = "phonedeck"
-version = "2.4.1"
+version = "2.4.2"
 dependencies = [
  "axum",
  "image",

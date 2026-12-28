@@ -12,6 +12,7 @@
 
   :root {
     color-scheme: dark;
+    interpolate-size: allow-keywords;
     --bg-sidebar:#141416;
     --bg-canvas:#0e0e10;
     --bg-inspector:#141416;
@@ -32,9 +33,16 @@
     --red:#ff453a;
     --indigo:#5e5ce6;
     --cyan:#64d2ff;
+    --sp-1:4px;
+    --sp-2:8px;
+    --sp-3:12px;
+    --sp-4:16px;
+    --sp-5:20px;
+    --sp-6:24px;
+    --sp-7:28px;
     --rim-in:inset 0 1px 0 rgba(255,255,255,.06);
     --rim-card:inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 1px rgba(255,255,255,.05);
-    --rim-pop:inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(255,255,255,.09), 0 18px 44px rgba(0,0,0,.64);
+    --rim-pop:inset 0 1px 0 rgba(255,255,255,.10), 0 0 0 1px rgba(255,255,255,.10), 0 20px 50px rgba(0,0,0,.62);
     --sans:"PD Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
     --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
     --spring:cubic-bezier(.32,.72,0,1);
@@ -51,9 +59,10 @@
     font-size:13.5px; line-height:1.42; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums;
   }
   body {
-    display:grid; grid-template-columns:228px minmax(0,1fr); grid-template-rows:minmax(0,1fr);
+    display:grid; grid-template-columns:216px minmax(0,1fr); grid-template-rows:minmax(0,1fr);
     height:100vh; height:100dvh; overflow:hidden;
   }
+  @media (max-width:1180px) { body { grid-template-columns:200px minmax(0,1fr); } }
   button { font:inherit; color:inherit; border:0; background:none; padding:0; cursor:pointer; text-align:inherit; }
   input, select, textarea { font:inherit; color:inherit; }
   svg.i { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.85; stroke-linecap:round; stroke-linejoin:round; flex:none; display:block; }
@@ -153,15 +162,18 @@
     .stat-line { height:25px; }
   }
 
-  /* ================= ОСНОВНАЯ ОБЛАСТЬ (БЕЗ BACKDROP-FILTER ДЛЯ 120 FPS) ================= */
+  /* ================= ОСНОВНАЯ ОБЛАСТЬ (Стекло только на chrome) ================= */
   .stage { display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; }
   .stage-view { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; overflow:hidden; }
   @keyframes view-in { from { opacity:.35; transform:translate3d(0,8px,0); } to { opacity:1; transform:none; } }
   .stage-view.anim { animation:view-in .2s var(--spring); }
 
   .toolbar {
-    height:58px; padding:0 28px; flex:none;
-    border-bottom:1px solid var(--sep-soft); background:rgba(16,16,18,.96);
+    position:sticky; top:0; z-index:15;
+    height:58px; padding:0 24px; flex:none;
+    border-bottom:1px solid rgba(255,255,255,.07);
+    background:rgba(16,16,20,.78);
+    backdrop-filter:blur(20px) saturate(165%); -webkit-backdrop-filter:blur(20px) saturate(165%);
     display:flex; align-items:center; justify-content:space-between; gap:16px;
   }
   .tb-title { margin:0; font-size:20px; font-weight:650; letter-spacing:-.022em; display:flex; align-items:center; gap:10px; }
@@ -195,100 +207,151 @@
   .switch[aria-checked="true"]::after { transform:translateX(16px); }
 
   .btn {
-    height:30px; padding:0 12px; border-radius:7px; background:var(--fill-2); color:var(--label);
+    height:30px; padding:0 12px; border-radius:8px;
+    background:rgba(120,120,128,.24); border:1px solid rgba(255,255,255,.06); color:var(--label);
     font-size:12.5px; font-weight:550; display:inline-flex; align-items:center; justify-content:center; gap:6px;
-    transition:transform .14s var(--bounce), background-color .12s, opacity .12s;
+    transition:transform .14s var(--bounce), background-color .12s, border-color .12s, opacity .12s;
   }
-  .btn:hover { background:rgba(120,120,128,.38); }
+  .btn:hover { background:rgba(120,120,128,.36); }
   .btn:active { transform:scale(.95); }
   .btn:disabled { opacity:.45; pointer-events:none; }
-  .btn.primary { background:var(--blue); color:#ffffff; }
+  .btn.primary {
+    background:var(--blue); color:#ffffff; border-color:rgba(255,255,255,.14);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+  }
   .btn.primary:hover { background:#1c8eff; }
-  .btn.danger { color:var(--red); background:rgba(255,69,58,.14); }
+  .btn.ghost { background:transparent; color:var(--label-2); border-color:transparent; }
+  .btn.ghost:hover { background:rgba(255,255,255,.07); color:var(--label); }
+  .btn.danger { color:var(--red); background:rgba(255,69,58,.14); border-color:rgba(255,69,58,.18); }
   .btn.danger:hover { background:rgba(255,69,58,.24); }
-  .btn.danger-solid { background:var(--red); color:#ffffff; }
+  .btn.danger-ghost { background:transparent; color:var(--red); border-color:transparent; }
+  .btn.danger-ghost:hover { background:rgba(255,69,58,.14); }
+  .btn.danger-solid { background:var(--red); color:#ffffff; border-color:rgba(255,255,255,.14); }
 
   /* ================= SPLIT CONTENT (Grid + Inspector) ================= */
-  .deck-split { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 356px; }
-  @media (max-width:1180px) { .deck-split { grid-template-columns:minmax(0,1fr) 332px; } }
-  .canvas { padding:24px 32px 36px; overflow-y:auto; }
-  .canvas-inner { max-width:1020px; margin:0 auto; display:grid; gap:26px; }
+  .deck-split { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 336px; }
+  @media (max-width:1180px) { .deck-split { grid-template-columns:minmax(0,1fr) 316px; } }
+  .canvas { padding:var(--sp-5) var(--sp-6) 36px; overflow-y:auto; }
+  .canvas-inner { max-width:1040px; margin:0 auto; container-type:inline-size; display:grid; gap:var(--sp-7); }
 
-  .sec-head { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10px; }
+  .sec-head { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10px; padding:0 2px; }
   .sec-title { margin:0; font-size:11px; font-weight:650; letter-spacing:.07em; text-transform:uppercase; color:var(--label-3); }
   .sec-sub { font-size:12px; color:var(--label-2); }
 
-  .tiles-grid { display:grid; grid-template-columns:repeat(var(--cols, 4), minmax(0, 1fr)); gap:10px; }
-  .tiles-grid[data-cols="5"] .tile { padding:11px; }
-  .tiles-grid[data-cols="5"] .tile.add { font-size:12px; gap:5px; }
-  .chat-tiles-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
-  @media (max-width:960px) { .chat-tiles-grid { grid-template-columns:1fr; } }
+  .tiles-grid { display:grid; grid-template-columns:repeat(var(--cols, 4), minmax(0, 1fr)); gap:var(--sp-3); }
+  @container (max-width:720px) { .tiles-grid[data-cols="5"] { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+  @container (max-width:560px) { .tiles-grid[data-cols="5"], .tiles-grid[data-cols="4"] { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+  @container (max-width:410px) { .tiles-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+
+  .chat-tiles-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:var(--sp-3); align-items:stretch; }
 
   .tile {
     --c: var(--blue);
-    position:relative; min-height:102px; padding:13px; border-radius:16px;
-    background:linear-gradient(180deg, color-mix(in srgb, var(--c) 8%, var(--bg-card)) 0%, var(--bg-card) 72%);
+    position:relative; min-height:98px; padding:13px; border-radius:16px;
+    background:linear-gradient(180deg, color-mix(in srgb, var(--c) 8%, var(--bg-card)) 0%, var(--bg-card) 74%);
     box-shadow:var(--rim-card);
-    display:flex; flex-direction:column; justify-content:space-between; gap:10px;
+    display:flex; flex-direction:column; justify-content:flex-start; gap:12px;
     user-select:none; min-width:0; contain:layout style;
     transition:transform .18s var(--bounce), background-color .14s, box-shadow .14s;
     will-change:transform;
   }
-  .tile:hover { box-shadow:inset 0 1px 0 rgba(255,255,255,.09), 0 0 0 1px color-mix(in srgb, var(--c) 24%, rgba(255,255,255,.06)); }
+  .tile:hover { box-shadow:inset 0 1px 0 rgba(255,255,255,.10), 0 0 0 1px color-mix(in srgb, var(--c) 28%, rgba(255,255,255,.07)); }
   .tile:active { transform:scale(.96); }
-  .tile.sel { box-shadow:inset 0 1px 0 rgba(255,255,255,.10), 0 0 0 1.5px var(--blue); }
+  .tile.sel { box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 0 0 1.5px var(--blue); }
   .tile.lit { transform:scale(.95); }
   .tile.drag { opacity:.4; transform:scale(.94); }
   .tile.over { border-color:rgba(10,132,255,.55); border-style:dashed; }
-  .tile.is-wide { grid-column:span 2; min-height:78px; flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; padding:14px 16px; }
+  .tile.is-wide { grid-column:span 2; min-height:76px; flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; padding:13px 16px; }
 
   .tile-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
   .tile-ico {
-    position:relative; width:32px; height:32px; border-radius:50%; flex:none;
+    position:relative; width:30px; height:30px; border-radius:9px; flex:none;
     background:color-mix(in srgb, var(--c) 18%, transparent); color:var(--c);
+    box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--c) 24%, transparent);
     display:grid; place-items:center; transition:transform .18s var(--bounce), background-color .14s, color .14s;
   }
   .tile-ico::after {
-    content:""; position:absolute; inset:-4px; border-radius:50%; border:2px solid var(--c);
+    content:""; position:absolute; inset:-4px; border-radius:11px; border:2px solid var(--c);
     opacity:0; transform:scale(.75); pointer-events:none;
   }
   .tile.lit .tile-ico { background:var(--c); color:#ffffff; transform:scale(1.08); }
   .tile.lit .tile-ico::after { animation:ico-pulse .38s var(--spring) forwards; }
   @keyframes ico-pulse { from { opacity:.65; transform:scale(.8); } to { opacity:0; transform:scale(1.5); } }
 
-  .tile-ico svg.i { width:17px; height:17px; }
-  .tile-ico .em { font-size:16px; line-height:1; }
-  .tile-scope { padding:2px 8px; border-radius:99px; background:var(--fill-1); font-size:11px; font-weight:600; color:var(--label-2); flex:none; }
-  .tile-txt { display:grid; gap:2px; min-width:0; flex:1; }
-  .tile-lb { font-size:14px; font-weight:600; letter-spacing:-.012em; color:var(--label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .tile-meta { font-size:12px; color:var(--label-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile-ico svg.i { width:16px; height:16px; }
+  .tile-ico .em { font-size:15.5px; line-height:1; }
+  .tile-txt { display:grid; gap:3px; min-width:0; flex:none; }
+  .tile.is-wide .tile-txt { flex:1; }
+  .tile-lb {
+    font-size:13.5px; font-weight:600; letter-spacing:-.014em; line-height:1.22; color:var(--label);
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;
+  }
+  .tile-meta { font-size:11.5px; font-weight:500; color:var(--label-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
-  .tile.is-chat { min-height:84px; justify-content:flex-start; gap:8px; }
-  .tile.is-chat .tile-quote { font-size:12.5px; color:rgba(235,235,245,.80); line-height:1.38; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
-  .tile.is-chat .tile-quote.primary { font-size:13.5px; color:var(--label); font-weight:500; }
+  .tile.is-chat {
+    display:flex; flex-direction:row; align-items:flex-start; justify-content:flex-start; gap:12px;
+    min-height:76px; padding:12px 14px; border-radius:14px;
+    background:linear-gradient(180deg, color-mix(in srgb, var(--c) 5%, var(--bg-card)) 0%, var(--bg-card) 100%);
+  }
+  .tile.is-chat.single { align-items:center; }
+  .chat-ico-sq {
+    width:28px; height:28px; border-radius:8px; flex:none; margin-top:1px;
+    display:grid; place-items:center;
+    background:color-mix(in srgb, var(--c) 16%, transparent); color:var(--c);
+    box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, transparent);
+    transition:background-color .14s, color .14s, transform .18s var(--bounce);
+  }
+  .tile.is-chat.single .chat-ico-sq { margin-top:0; }
+  .tile.is-chat.lit .chat-ico-sq { background:var(--c); color:#ffffff; transform:scale(1.06); }
+  .chat-ico-sq svg.i { width:15px; height:15px; }
+  .chat-col { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+  .chat-head-row { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+  .tile.is-chat.single .chat-head-row { align-items:flex-start; }
+  .tile.is-chat .tile-lb { flex:1; min-width:0; white-space:nowrap; text-overflow:ellipsis; display:block; -webkit-line-clamp:unset; }
+  .tile.is-chat .tile-quote { font-size:12.5px; color:var(--label-2); line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
+  .tile.is-chat .tile-quote.primary { flex:1; min-width:0; font-size:13.5px; color:var(--label); font-weight:500; }
+  .tile-scope {
+    flex:none; height:20px; padding:0 8px; border-radius:99px;
+    display:inline-flex; align-items:center; font-size:11px; font-weight:600; letter-spacing:.01em;
+    background:var(--fill-1); color:var(--label-2);
+  }
+  .tile-scope.is-all { background:rgba(48,209,88,.14); color:#4de071; box-shadow:inset 0 0 0 1px rgba(48,209,88,.22); }
+  .tile-scope.is-team { background:rgba(255,159,10,.15); color:#ffb340; box-shadow:inset 0 0 0 1px rgba(255,159,10,.24); }
 
   .tile.add {
     border:1.5px dashed var(--sep); background:transparent; color:var(--label-3);
     align-items:center; justify-content:center; flex-direction:row; gap:8px; font-weight:550; font-size:13px;
+    min-height:84px;
   }
   .tile.add:hover { border-color:var(--blue); color:var(--blue); background:rgba(10,132,255,.06); }
 
-  /* ================= ИНСПЕКТОР (InsetGrouped) ================= */
+  /* ================= ИНСПЕКТОР (InsetGrouped + Accordions) ================= */
   .inspector { background:var(--bg-inspector); border-left:1px solid var(--sep-soft); display:flex; flex-direction:column; min-height:0; }
-  .insp-scroll { flex:1; min-height:0; overflow-y:auto; padding:18px 16px; display:flex; flex-direction:column; gap:16px; }
+  .insp-scroll { flex:1; min-height:0; overflow-y:auto; padding:var(--sp-4); display:flex; flex-direction:column; gap:14px; }
   @keyframes badge-pop { from { transform:scale(.85); opacity:.5; } to { transform:none; opacity:1; } }
-  .insp-head { display:flex; align-items:center; gap:12px; padding:2px 2px 4px; }
+  .insp-hero {
+    display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:14px;
+    background:linear-gradient(180deg, color-mix(in srgb, var(--c, #0a84ff) 11%, var(--bg-grouped)) 0%, var(--bg-grouped) 100%);
+    box-shadow:var(--rim-card);
+  }
   .insp-badge {
     width:38px; height:38px; border-radius:10px; flex:none;
     background:color-mix(in srgb, var(--c, #0a84ff) 18%, transparent); color:var(--c, #0a84ff);
+    box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--c, #0a84ff) 24%, transparent);
     display:grid; place-items:center; animation:badge-pop .2s var(--bounce);
   }
   .insp-badge svg.i { width:20px; height:20px; }
-  .insp-title { margin:0; font-size:17px; font-weight:650; letter-spacing:-.018em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .insp-sub { font-size:12px; color:var(--label-2); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .insp-badge .em { font-size:19px; line-height:1; }
+  .insp-title { margin:0; font-size:16px; font-weight:650; letter-spacing:-.018em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .insp-sub { font-size:12px; color:var(--label-2); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
-  .group-label { font-size:11px; font-weight:650; letter-spacing:.07em; text-transform:uppercase; color:var(--label-3); margin:0 0 6px 6px; }
-  .group { background:var(--bg-grouped); border-radius:10px; box-shadow:var(--rim-card); overflow:hidden; }
+  .group-label { font-size:11px; font-weight:650; letter-spacing:.07em; text-transform:uppercase; color:var(--label-3); margin:0 0 6px 8px; }
+  .group { background:var(--bg-grouped); border-radius:12px; box-shadow:var(--rim-card); overflow:hidden; }
+  .insp-sub-card {
+    padding:10px; border-radius:10px; background:rgba(0,0,0,.24);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);
+    display:grid; gap:8px;
+  }
   .style-trigger {
     display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%;
     padding:8px 12px; min-height:42px; transition:background-color .12s;
@@ -301,18 +364,56 @@
     display:grid; place-items:center;
   }
   .style-prev svg.i { width:14px; height:14px; }
+  .style-prev .em { font-size:13.5px; line-height:1; }
   .style-meta { font-size:12.5px; color:var(--label-2); display:inline-flex; align-items:center; gap:6px; }
 
+  /* Сворачиваемые блоки (<details class="acc">) */
+  details.acc {
+    background:var(--bg-grouped); border-radius:12px; box-shadow:var(--rim-card); overflow:hidden;
+  }
+  details.acc > summary {
+    list-style:none; cursor:pointer; user-select:none;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    min-height:42px; padding:10px 12px; font-size:13px; font-weight:550; color:var(--label);
+    transition:background-color .12s;
+  }
+  details.acc > summary::-webkit-details-marker { display:none; }
+  details.acc > summary:hover { background:rgba(255,255,255,.04); }
+  details.acc[open] > summary { border-bottom:1px solid var(--sep-soft); }
+  .acc-left { display:inline-flex; align-items:center; gap:8px; min-width:0; }
+  .acc-meta { display:inline-flex; align-items:center; gap:7px; color:var(--label-3); font-size:12px; font-weight:500; flex:none; }
+  .acc-pill {
+    font-size:11px; font-weight:600; padding:2px 7px; border-radius:99px;
+    background:var(--fill-1); color:var(--label-2); white-space:nowrap;
+  }
+  .acc-pill.ok { background:rgba(48,209,88,.14); color:var(--green); }
+  .acc-pill.warn { background:rgba(255,159,10,.15); color:var(--orange); }
+  .acc-chev { width:14px; height:14px; color:var(--label-3); transition:transform .22s var(--spring); flex:none; }
+  details.acc[open] > summary .acc-chev { transform:rotate(180deg); }
+  details.acc::details-content {
+    block-size:0; opacity:0; overflow:clip; contain:layout;
+    transition:block-size .24s var(--spring), opacity .18s ease, content-visibility .24s allow-discrete;
+  }
+  details.acc[open]::details-content { block-size:auto; opacity:1; }
+  .acc-body { padding:10px 12px 12px; display:grid; gap:10px; }
+  .acc-body.flush { padding:0; gap:0; }
+
   .popover {
-    position:fixed; z-index:35; min-width:230px; max-width:296px; padding:8px;
-    border-radius:12px; background:var(--popover); box-shadow:var(--rim-pop); isolation:isolate;
+    position:fixed; z-index:35; min-width:244px; max-width:304px; padding:10px;
+    border-radius:14px; background:rgba(32,32,36,.92);
+    backdrop-filter:blur(28px) saturate(180%); -webkit-backdrop-filter:blur(28px) saturate(180%);
+    border:1px solid rgba(255,255,255,.11); box-shadow:var(--rim-pop); isolation:isolate;
     opacity:0; transform:translate3d(0,-5px,0) scale(.97); transform-origin:top right;
     pointer-events:none;
     transition:opacity .08s ease-out, transform .14s var(--spring);
   }
+  #addPopover { width:252px; }
+  #gridPopover { width:256px; }
+  #stylePopover { width:296px; padding:12px; }
   .popover.open { opacity:1; transform:none; pointer-events:auto; }
-  .pop-sec { padding:4px 6px 8px; display:grid; gap:6px; }
-  .pop-sec + .pop-sec { border-top:1px solid var(--sep-soft); padding-top:8px; }
+  .pop-sec { padding:6px 2px 10px; display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+  .pop-sec + .pop-sec { border-top:1px solid var(--sep-soft); padding-top:10px; }
+  .pop-sec:last-child { padding-bottom:4px; }
   .pop-lbl { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--label-3); }
   .pop-item {
     display:flex; align-items:center; gap:9px; height:32px; padding:0 8px;
@@ -321,6 +422,14 @@
   }
   .pop-item:hover { background:rgba(255,255,255,.07); }
   .pop-item:active { transform:scale(.98); }
+  .pop-emoji-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .pop-in {
+    flex:0 0 112px; width:112px; height:30px; padding:0 10px; border-radius:8px;
+    background:rgba(0,0,0,.30); border:1px solid rgba(255,255,255,.10);
+    text-align:center; font-size:13px; color:var(--label); outline:none; transition:border-color .15s;
+  }
+  .pop-in:focus { border-color:var(--blue); }
+  .pop-in::placeholder { color:var(--label-3); }
 
   .upd-card {
     background:linear-gradient(180deg, rgba(10,132,255,.10) 0%, var(--bg-card) 72%);
@@ -372,13 +481,16 @@
   .g-pad { padding:10px 12px; border-bottom:1px solid var(--sep-soft); display:grid; gap:10px; }
   .g-pad:last-child { border-bottom:0; }
 
-  .mode-seg { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:3px; padding:3px; border-radius:9px; background:var(--bg-sidebar); }
+  .mode-seg { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:3px; padding:3px; border-radius:10px; background:rgba(0,0,0,.28); }
   .mode-seg button {
-    height:29px; padding:0 6px; border-radius:6px; text-align:center;
+    height:29px; padding:0 6px; border-radius:7px; text-align:center;
     font-size:12px; font-weight:550; color:var(--label-2); white-space:nowrap;
-    transition:background-color .14s, color .14s;
+    transition:background-color .14s, color .14s, box-shadow .14s;
   }
-  .mode-seg button[aria-checked="true"] { background:var(--bg-elevated); color:var(--label); }
+  .mode-seg button[aria-checked="true"] {
+    background:#343438; color:var(--label);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10), 0 1px 3px rgba(0,0,0,.40);
+  }
 
   .combo-box {
     min-height:38px; padding:6px 10px; border-radius:8px; background:var(--bg-sidebar);
@@ -414,15 +526,22 @@
   .custom-col { position:relative; width:22px; height:22px; border-radius:50%; overflow:hidden; border:1px solid var(--sep); background:conic-gradient(#ff453a,#ff9f0a,#ffd60a,#30d158,#0a84ff,#bf5af2,#ff453a); cursor:pointer; }
   .custom-col input { position:absolute; inset:0; opacity:0; cursor:pointer; }
 
-  .icons-grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; }
+  .icons-grid { display:grid; grid-template-columns:repeat(6, 1fr); gap:4px; }
   .ico-pick { height:34px; border-radius:8px; display:grid; place-items:center; color:var(--label-2); transition:background-color .1s, color .1s, transform .12s var(--bounce); }
   .ico-pick:hover { background:rgba(255,255,255,.06); color:var(--label); }
   .ico-pick:active { transform:scale(.88); }
   .ico-pick[aria-pressed="true"] { background:rgba(10,132,255,.22); color:var(--blue); }
 
-  .insp-foot { padding:12px 16px; border-top:1px solid var(--sep-soft); background:var(--bg-inspector); display:flex; gap:6px; align-items:center; }
-  .insp-foot .btn { height:32px; padding:0 11px; }
-  .insp-foot .spacer { flex:1; }
+  .insp-foot {
+    padding:12px 16px 14px; border-top:1px solid rgba(255,255,255,.07);
+    background:rgba(20,20,24,.82);
+    backdrop-filter:blur(18px) saturate(160%); -webkit-backdrop-filter:blur(18px) saturate(160%);
+    display:grid; gap:8px;
+  }
+  .insp-cta { width:100%; height:36px; border-radius:9px; font-size:13px; font-weight:600; }
+  .insp-foot-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .insp-foot-sec { display:inline-flex; align-items:center; gap:4px; }
+  .insp-foot-row .btn { height:28px; padding:0 10px; font-size:12px; border-radius:7px; }
   .empty-insp { margin:auto 0; padding:24px 12px; text-align:center; color:var(--label-3); }
   .empty-insp h3 { margin:0 0 6px; font-size:15px; font-weight:600; color:var(--label-2); }
   .empty-insp p { margin:0; font-size:12.5px; line-height:1.45; }
@@ -579,15 +698,19 @@
   /* ================= НАТИВНЫЕ ДИАЛОГИ ================= */
   dialog.confirm {
     margin:auto; width:min(340px, calc(100vw - 32px)); padding:20px; border-radius:14px;
-    background:var(--bg-grouped); border:1px solid rgba(255,255,255,.09); color:var(--label);
+    background:rgba(34,34,38,.88); border:1px solid rgba(255,255,255,.10); color:var(--label);
+    backdrop-filter:blur(24px) saturate(170%); -webkit-backdrop-filter:blur(24px) saturate(170%);
     box-shadow:0 24px 60px rgba(0,0,0,.6);
     opacity:0; transform:scale(.95);
     transition:opacity .16s var(--spring), transform .2s var(--spring), display .2s, overlay .2s;
     transition-behavior:allow-discrete;
   }
-  dialog.upd-dlg { border:1px solid rgba(255,255,255,.09); }
+  dialog.upd-dlg {
+    background:rgba(34,34,38,.88); border:1px solid rgba(255,255,255,.10);
+    backdrop-filter:blur(24px) saturate(170%); -webkit-backdrop-filter:blur(24px) saturate(170%);
+  }
   dialog.upd-dlg .confirm-acts { display:flex; justify-content:flex-end; gap:8px; }
-  dialog.confirm::backdrop { background:rgba(0,0,0,.62); opacity:0; transition:opacity .16s, display .16s, overlay .16s; transition-behavior:allow-discrete; }
+  dialog.confirm::backdrop, dialog.upd-dlg::backdrop { background:rgba(0,0,0,.52); backdrop-filter:blur(4px); opacity:0; transition:opacity .16s, display .16s, overlay .16s; transition-behavior:allow-discrete; }
   dialog.confirm[open] { opacity:1; transform:none; }
   dialog.confirm[open]::backdrop { opacity:1; }
   dialog.confirm[data-closing] { opacity:0; transform:scale(.95); }
@@ -600,15 +723,26 @@
   .toast {
     position:fixed; left:50%; bottom:20px; z-index:40; transform:translateX(-50%) translateY(10px);
     opacity:0; pointer-events:none; padding:9px 16px; border-radius:99px;
-    background:var(--bg-elevated); border:1px solid var(--sep-soft); color:var(--label);
+    background:rgba(44,44,48,.84); backdrop-filter:blur(18px) saturate(160%); -webkit-backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid rgba(255,255,255,.10); color:var(--label);
     font-size:13px; font-weight:550; box-shadow:0 12px 32px rgba(0,0,0,.45);
     transition:opacity .16s, transform .2s var(--spring);
   }
-  .toast.ok { background:#1f2b22; box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(48,209,88,.34), 0 12px 32px rgba(0,0,0,.45); color:#d8ffe2; }
+  .toast.ok { background:rgba(31,43,34,.90); box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(48,209,88,.34), 0 12px 32px rgba(0,0,0,.45); color:#d8ffe2; }
   .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
 
+  @supports not (backdrop-filter: blur(1px)) {
+    .toolbar, .insp-foot { background:rgba(16,16,20,.96); }
+    .popover, .toast, dialog.upd-dlg, dialog.confirm { background:#242428; }
+  }
+  @media (prefers-reduced-transparency:reduce) {
+    .toolbar, .insp-foot, .popover, .toast, dialog.upd-dlg, dialog.confirm {
+      backdrop-filter:none !important; -webkit-backdrop-filter:none !important; background:#1f1f23 !important;
+    }
+  }
   @media (prefers-reduced-motion:reduce) {
     *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+    details.acc::details-content { transition:none !important; }
   }
 </style>
 </head>
@@ -721,11 +855,14 @@
       <aside class="inspector">
         <div class="insp-scroll scroller" id="insp"></div>
         <div class="insp-foot" id="inspFoot" hidden>
-          <button type="button" class="btn primary" id="bTest">Проверить</button>
-          <button type="button" class="btn" id="bDelay" title="С задержкой 3 секунды">3 с</button>
-          <button type="button" class="btn" id="bDup" title="Дублировать">Копия</button>
-          <span class="spacer"></span>
-          <button type="button" class="btn danger" id="bDel">Удалить</button>
+          <button type="button" class="btn primary insp-cta" id="bTest">Проверить</button>
+          <div class="insp-foot-row">
+            <div class="insp-foot-sec">
+              <button type="button" class="btn ghost" id="bDelay" title="С задержкой 3 секунды">3 с</button>
+              <button type="button" class="btn ghost" id="bDup" title="Дублировать">Копия</button>
+            </div>
+            <button type="button" class="btn danger-ghost" id="bDel">Удалить</button>
+          </div>
         </div>
       </aside>
     </div>
@@ -862,20 +999,31 @@
                   <span class="fw-alert-txt">Порт 8777 закрыт — телефоны не могут подключиться</span>
                   <button type="button" class="btn primary" id="fwBtn">Разрешить</button>
                 </div>
-                <div class="sys-row">
-                  <div class="sys-txt"><div class="sys-title">Запуск от администратора</div><div class="sys-sub" id="admText">—</div></div>
-                  <span class="sys-right"><span class="sys-badge" id="admBadge">—</span><button type="button" class="switch" id="swAdmin" role="switch" aria-checked="false" aria-label="Запуск от администратора"></button></span>
-                </div>
-                <div class="sys-row">
-                  <div class="sys-txt"><div class="sys-title">Автозапуск с Windows</div></div>
-                  <button type="button" class="switch" id="swAuto" role="switch" aria-checked="false" aria-label="Автозапуск с Windows"></button>
-                </div>
               </div>
+              <details class="acc" id="winSysAcc">
+                <summary>
+                  <span class="acc-left">Система Windows</span>
+                  <span class="acc-meta">
+                    <span class="acc-pill" id="winSysMeta">Обычный</span>
+                    <svg class="i acc-chev"><use href="#i-chevron-down"/></svg>
+                  </span>
+                </summary>
+                <div class="acc-body flush">
+                  <div class="sys-row">
+                    <div class="sys-txt"><div class="sys-title">Запуск от администратора</div><div class="sys-sub" id="admText">—</div></div>
+                    <span class="sys-right"><span class="sys-badge" id="admBadge">—</span><button type="button" class="switch" id="swAdmin" role="switch" aria-checked="false" aria-label="Запуск от администратора"></button></span>
+                  </div>
+                  <div class="sys-row">
+                    <div class="sys-txt"><div class="sys-title">Автозапуск с Windows</div></div>
+                    <button type="button" class="switch" id="swAuto" role="switch" aria-checked="false" aria-label="Автозапуск с Windows"></button>
+                  </div>
+                </div>
+              </details>
             </div>
 
             <div class="quit-row conn-foot">
               <div class="sys-txt"><div class="sys-title">Сервер PhoneDeck</div><div class="sys-sub">Остановить фон и закрыть окно</div></div>
-              <button type="button" class="btn danger" id="quit">Выключить PhoneDeck</button>
+              <button type="button" class="btn danger-ghost" id="quit">Выключить PhoneDeck</button>
             </div>
           </div>
         </div>
@@ -916,7 +1064,7 @@
   </div>
 </div>
 
-<div class="popover" id="stylePopover" style="width:276px" hidden></div>
+<div class="popover" id="stylePopover" hidden></div>
 
 <dialog id="updDlg" class="upd-dlg" closedby="any" aria-labelledby="updDlgTitle">
   <div class="upd-head">
@@ -1115,20 +1263,30 @@ function closePopovers() {
   popTrigger?.setAttribute('aria-expanded', 'false');
   openPop = null; popTrigger = null;
 }
+function positionPopover(pop, trigger) {
+  if (!pop || !trigger) return;
+  const tr = trigger.getBoundingClientRect();
+  const pr = pop.getBoundingClientRect();
+  const pw = pr.width || pop.offsetWidth || 260;
+  const ph = pr.height || pop.offsetHeight || 220;
+  const openUp = tr.bottom + 8 + ph > window.innerHeight - 12;
+  const left = Math.max(12, Math.min(window.innerWidth - pw - 12, tr.right - pw));
+  const top = openUp ? Math.max(12, tr.top - ph - 8) : tr.bottom + 8;
+  pop.style.transformOrigin = openUp ? 'bottom right' : 'top right';
+  pop.style.left = Math.round(left) + 'px';
+  pop.style.top = Math.round(top) + 'px';
+}
 function togglePopover(pop, trigger, onOpen) {
   if (openPop === pop) { closePopovers(); return; }
   closePopovers();
   pop.hidden = false;
   if (onOpen) onOpen();
-  const tr = trigger.getBoundingClientRect();
-  const pw = pop.offsetWidth || 256, ph = pop.offsetHeight || 220;
-  const left = Math.max(10, Math.min(window.innerWidth - pw - 10, tr.right - pw));
-  const top = tr.bottom + 8 + ph > window.innerHeight - 10 ? Math.max(10, tr.top - ph - 8) : tr.bottom + 8;
-  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  positionPopover(pop, trigger);
   requestAnimationFrame(() => pop.classList.add('open'));
   trigger.setAttribute('aria-expanded', 'true');
   openPop = pop; popTrigger = trigger;
 }
+window.addEventListener('resize', () => { if (openPop && popTrigger) positionPopover(openPop, popTrigger); });
 document.addEventListener('pointerdown', (e) => {
   if (!openPop) return;
   if (openPop.contains(e.target) || popTrigger?.contains(e.target)) return;
@@ -1348,34 +1506,40 @@ function renderPreview() {
     return el;
   });
 
-  const add = document.createElement('button'); add.type = 'button'; add.className = 'tile add';
-  add.append(svgEl('plus'), Object.assign(document.createElement('span'), { textContent: 'Добавить' }));
-  add.onclick = () => addButton({ label: 'Новая кнопка', icon: 'keyboard', color: '#0a84ff', type: 'hotkey', keys: '' });
-  ctrlNodes.push(add);
+  if (!ctrls.length) {
+    const add = document.createElement('button'); add.type = 'button'; add.className = 'tile add';
+    add.append(svgEl('plus'), Object.assign(document.createElement('span'), { textContent: 'Добавить кнопку' }));
+    add.onclick = () => addButton({ label: 'Новая кнопка', icon: 'keyboard', color: '#0a84ff', type: 'hotkey', keys: '' });
+    ctrlNodes.push(add);
+  }
   cg.replaceChildren(...ctrlNodes);
 
   $('chatSec').hidden = chats.length === 0;
   $('chatCount').textContent = `${chats.length}`;
   $('chatPads').replaceChildren(...chats.map((b) => {
+    const isSingle = isDuplicateChatLabel(b);
     const el = document.createElement('button'); el.type = 'button';
-    el.className = 'tile is-chat' + (b.id === selId ? ' sel' : '');
+    el.className = 'tile is-chat' + (isSingle ? ' single' : '') + (b.id === selId ? ' sel' : '');
     el.style.setProperty('--c', /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#30d158');
 
-    const top = document.createElement('div'); top.className = 'tile-top';
-    const ico = document.createElement('span'); ico.className = 'tile-ico'; fillIconNode(ico, b.icon || 'chat');
-    const sc = document.createElement('span'); sc.className = 'tile-scope'; sc.textContent = b.scope === 'team' ? 'Команде' : 'Всем';
-    top.append(ico, sc);
+    const ico = document.createElement('span'); ico.className = 'chat-ico-sq'; fillIconNode(ico, b.icon || 'chat');
+    const col = document.createElement('div'); col.className = 'chat-col';
+    const headRow = document.createElement('div'); headRow.className = 'chat-head-row';
+    const sc = document.createElement('span');
+    sc.className = 'tile-scope ' + (b.scope === 'team' ? 'is-team' : 'is-all');
+    sc.textContent = b.scope === 'team' ? 'Команде' : 'Всем';
 
-    const txt = document.createElement('div'); txt.className = 'tile-txt';
-    if (isDuplicateChatLabel(b)) {
+    if (isSingle) {
       const q = document.createElement('span'); q.className = 'tile-quote primary'; q.textContent = b.text || b.label || 'Пустая фраза';
-      txt.appendChild(q);
+      headRow.append(q, sc);
+      col.appendChild(headRow);
     } else {
       const lb = document.createElement('span'); lb.className = 'tile-lb'; lb.textContent = b.label;
+      headRow.append(lb, sc);
       const q = document.createElement('span'); q.className = 'tile-quote'; q.textContent = b.text || '';
-      txt.append(lb, q);
+      col.append(headRow, q);
     }
-    el.append(top, txt); el.onclick = () => select(b.id); wireDrag(el, b);
+    el.append(ico, col); el.onclick = () => select(b.id); wireDrag(el, b);
     return el;
   }));
 
@@ -1598,9 +1762,9 @@ function renderSoundsTab() {
     const idx = document.createElement('span'); idx.className = 'sp-idx'; idx.textContent = String(s.index);
     const nm = document.createElement('span'); nm.className = 'sp-name'; nm.textContent = s.title;
     const dur = document.createElement('span'); dur.className = 'sp-dur'; dur.textContent = s.duration;
-    const play = document.createElement('button'); play.type = 'button'; play.className = 'btn'; play.textContent = 'Прослушать';
+    const play = document.createElement('button'); play.type = 'button'; play.className = 'btn ghost'; play.textContent = 'Прослушать';
     play.onclick = async () => { try { updateSpDesktop({ status: 'playing', title: s.title, pos: 0, dur: 0 }); await api('play', { index: s.index }); } catch (e) { toast(e.message); } };
-    const addB = document.createElement('button'); addB.type = 'button'; addB.className = 'btn primary'; addB.textContent = 'На пульт';
+    const addB = document.createElement('button'); addB.type = 'button'; addB.className = 'btn'; addB.textContent = 'На пульт';
     addB.onclick = () => {
       addButton({ label: s.title.slice(0, 30), icon: 'music', color: '#0a84ff', type: 'sound', sound: s.title });
       showTab('deck'); toast(`Добавлено на пульт: ${s.title}`);
@@ -1637,8 +1801,17 @@ function renderInspector() {
   const soundMissing = b.sound && !state.sounds.some((s) => s.title === b.sound);
   const col = /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#0a84ff';
 
+  const hasSub = b.type === 'hotkey' || b.type === 'chat' || b.type === 'sound';
+  const compatMap = {
+    hotkey: { pill: 'Частично', cls: 'warn', text: 'Громкость и медиа работают поверх античита FACEIT. Игровые хоткеи зависят от защиты и прав.' },
+    chat: { pill: 'Блокируется', cls: 'warn', text: 'Отправляется в активное окно CS2 (блокируется при активном античите FACEIT).' },
+    mic_mute: { pill: 'Везде', cls: 'ok', text: 'Переключает микрофон Windows напрямую через Audio API — работает в любой игре, даже с активным античитом FACEIT.' },
+  };
+  const compat = compatMap[b.type] || null;
+  const sizeLabel = b.type === 'chat' ? 'Карточка' : (b.wide ? 'Широкая' : 'Обычная');
+
   box.innerHTML = `
-    <div class="insp-head">
+    <div class="insp-hero" style="--c:${col}">
       <div class="insp-badge" id="iBadge" style="--c:${col}"></div>
       <div style="min-width:0">
         <h2 class="insp-title" id="iTitle">${esc(b.label) || 'Без названия'}</h2>
@@ -1646,63 +1819,82 @@ function renderInspector() {
       </div>
     </div>
 
+    <div class="group">
+      <div class="g-row">
+        <span class="g-key">Название</span>
+        <input class="g-in" id="fLabel" maxlength="30" value="${esc(b.label)}" placeholder="Например, Микрофон">
+      </div>
+    </div>
+
     <div>
-      <div class="group-label">Кнопка</div>
+      <div class="group-label">Действие</div>
       <div class="group">
-        <div class="g-row">
-          <span class="g-key">Название</span>
-          <input class="g-in" id="fLabel" maxlength="30" value="${esc(b.label)}" placeholder="Например, Микрофон">
-        </div>
         <div class="g-pad">
           <div class="mode-seg" role="radiogroup">
             ${ACTIONS.map((a) => `<button type="button" role="radio" data-type="${a.type}" aria-checked="${b.type === a.type}">${a.short}</button>`).join('')}
           </div>
 
-          <div ${b.type === 'hotkey' ? '' : 'hidden'} style="display:grid;gap:8px">
-            <div class="combo-box" id="fCombo" tabindex="0"></div>
-            <div class="mods-row">${MODS.map(([m, l]) => `<button type="button" class="mod-btn" data-mod="${m}" aria-pressed="${mods.includes(m)}">${l}</button>`).join('')}</div>
-            <div class="row-2">
-              <select class="sel-in" id="fKey" aria-label="Клавиша">
-                <option value="">Клавиша…</option>
-                ${KEY_GROUPS.map(([g, ks]) => `<optgroup label="${g}">${ks.map(([v, l]) => `<option value="${v}" ${v === key ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>`).join('')}
-                <optgroup label="Медиа и громкость">${Object.entries(SPECIAL).map(([v, l]) => `<option value="${v}" ${v === special ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>
-              </select>
-              <button type="button" class="btn" id="fRec">Запись</button>
+          <div class="insp-sub-card" ${hasSub ? '' : 'hidden'}>
+            <div ${b.type === 'hotkey' ? '' : 'hidden'} style="display:grid;gap:8px">
+              <div class="combo-box" id="fCombo" tabindex="0"></div>
+              <div class="mods-row">${MODS.map(([m, l]) => `<button type="button" class="mod-btn" data-mod="${m}" aria-pressed="${mods.includes(m)}">${l}</button>`).join('')}</div>
+              <div class="row-2">
+                <select class="sel-in" id="fKey" aria-label="Клавиша">
+                  <option value="">Клавиша…</option>
+                  ${KEY_GROUPS.map(([g, ks]) => `<optgroup label="${g}">${ks.map(([v, l]) => `<option value="${v}" ${v === key ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>`).join('')}
+                  <optgroup label="Медиа и громкость">${Object.entries(SPECIAL).map(([v, l]) => `<option value="${v}" ${v === special ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>
+                </select>
+                <button type="button" class="btn" id="fRec">Запись</button>
+              </div>
             </div>
-            <p class="hint">Громкость и медиа работают поверх античита FACEIT</p>
-          </div>
 
-          <div ${b.type === 'chat' ? '' : 'hidden'} style="display:grid;gap:8px">
-            <div><span class="seg" id="fScope"><span class="seg-glider" id="fScopeGlider" aria-hidden="true"></span><button type="button" data-scope="all" aria-pressed="${b.scope !== 'team'}">Всем (Y)</button><button type="button" data-scope="team" aria-pressed="${b.scope === 'team'}">Команде (U)</button></span></div>
-            <textarea class="txt-area" id="fText" maxlength="250" placeholder="Сообщение в чат CS2">${esc(b.text || '')}</textarea>
-            <p class="hint">Отправляется в активное окно CS2 (блокируется FACEIT)</p>
-          </div>
+            <div ${b.type === 'chat' ? '' : 'hidden'} style="display:grid;gap:8px">
+              <div><span class="seg" id="fScope"><span class="seg-glider" id="fScopeGlider" aria-hidden="true"></span><button type="button" data-scope="all" aria-pressed="${b.scope !== 'team'}">Всем (Y)</button><button type="button" data-scope="team" aria-pressed="${b.scope === 'team'}">Команде (U)</button></span></div>
+              <textarea class="txt-area" id="fText" maxlength="250" placeholder="Сообщение в чат CS2">${esc(b.text || '')}</textarea>
+            </div>
 
-          <div ${b.type === 'mic_mute' ? '' : 'hidden'} style="display:grid;gap:6px">
-            <p class="hint">Переключает микрофон Windows напрямую через Audio API — работает в любой игре, даже с активным античитом FACEIT, и показывает живой статус.</p>
-          </div>
-
-          <div ${b.type === 'sound' ? '' : 'hidden'} style="display:grid;gap:8px">
-            <div class="row-2">
-              <select class="sel-in" id="fSound" aria-label="Звук">
-                ${soundMissing ? `<option selected>${esc(b.sound)}</option>` : ''}
-                ${state.sounds.map((s) => `<option ${s.title === b.sound ? 'selected' : ''}>${esc(s.title)}</option>`).join('')}
-                ${!state.sounds.length && !b.sound ? '<option value="">Звуки не загружены</option>' : ''}
-              </select>
-              <button type="button" class="btn" id="fRefresh" title="Обновить">↻</button>
+            <div ${b.type === 'sound' ? '' : 'hidden'} style="display:grid;gap:8px">
+              <div class="row-2">
+                <select class="sel-in" id="fSound" aria-label="Звук">
+                  ${soundMissing ? `<option selected>${esc(b.sound)}</option>` : ''}
+                  ${state.sounds.map((s) => `<option ${s.title === b.sound ? 'selected' : ''}>${esc(s.title)}</option>`).join('')}
+                  ${!state.sounds.length && !b.sound ? '<option value="">Звуки не загружены</option>' : ''}
+                </select>
+                <button type="button" class="btn" id="fRefresh" title="Обновить">↻</button>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <div>
-      <div class="group-label">Оформление</div>
-      <div class="group">
+    ${compat ? `
+    <details class="acc" id="compatAcc">
+      <summary>
+        <span class="acc-left">Совместимость и FACEIT</span>
+        <span class="acc-meta">
+          <span class="acc-pill ${compat.cls}">${compat.pill}</span>
+          <svg class="i acc-chev"><use href="#i-chevron-down"/></svg>
+        </span>
+      </summary>
+      <div class="acc-body">
+        <p class="hint">${compat.text}</p>
+      </div>
+    </details>` : ''}
+
+    <details class="acc" id="styleAcc" open>
+      <summary>
+        <span class="acc-left">Оформление</span>
+        <span class="acc-meta">
+          <span>${sizeLabel}</span>
+          <svg class="i acc-chev"><use href="#i-chevron-down"/></svg>
+        </span>
+      </summary>
+      <div class="acc-body flush">
         ${b.type !== 'chat' ? `
         <div class="g-row">
           <span class="g-key">Размер</span>
-          <div class="seg" id="fWide" style="background:var(--bg-sidebar)">
+          <div class="seg" id="fWide" style="background:rgba(0,0,0,.28)">
             <span class="seg-glider" id="fWideGlider" aria-hidden="true"></span>
             <button type="button" data-wide="0" aria-pressed="${!b.wide}">Обычная</button>
             <button type="button" data-wide="1" aria-pressed="${!!b.wide}">Широкая</button>
@@ -1717,7 +1909,7 @@ function renderInspector() {
           </span>
         </button>
       </div>
-    </div>`;
+    </details>`;
 
   fillIconNode($('iBadge'), b.icon);
   fillIconNode($('stylePrev'), b.icon);
@@ -1725,6 +1917,9 @@ function renderInspector() {
   requestAnimationFrame(() => {
     positionGlider($('fWide'), $('fWideGlider'), 'button[aria-pressed="true"]');
     positionGlider($('fScope'), $('fScopeGlider'), 'button[aria-pressed="true"]');
+  });
+  $('styleAcc')?.addEventListener('toggle', () => {
+    if ($('styleAcc').open) requestAnimationFrame(() => positionGlider($('fWide'), $('fWideGlider'), 'button[aria-pressed="true"]'));
   });
 
   $('bDelay').hidden = b.type !== 'hotkey';
@@ -1751,9 +1946,9 @@ function renderInspector() {
         <div class="icons-grid" id="iGrid"></div>
       </div>
       <div class="pop-sec">
-        <div class="g-row" style="padding:0;min-height:28px;border:0">
-          <span class="g-key" style="color:var(--label-2);font-size:12px">Свой эмодзи</span>
-          <input class="g-in" id="fEmoji" maxlength="8" value="${ICONS.includes(b.icon) ? '' : esc(b.icon)}" placeholder="Вставить…">
+        <div class="pop-emoji-row">
+          <span class="g-key" style="color:var(--label-2);font-size:12.5px">Свой эмодзи</span>
+          <input class="pop-in" id="fEmoji" maxlength="8" value="${ICONS.includes(b.icon) ? '' : esc(b.icon)}" placeholder="Вставить…">
         </div>
       </div>`;
     $('iGrid').replaceChildren(...ICONS.map((n) => {
@@ -2091,16 +2286,19 @@ function renderAdminMode() {
   const a = admin?.admin; if (!a || admBusy) return;
   const on = a.mode && a.task;
   $('swAdmin').setAttribute('aria-checked', on);
-  const bg = $('admBadge');
+  const bg = $('admBadge'), meta = $('winSysMeta');
   if (on && a.elevated) {
     bg.className = 'sys-badge ok'; bg.textContent = 'Активно';
     $('admText').textContent = 'Нажатия работают поверх игр';
+    if (meta) { meta.className = 'acc-pill ok'; meta.textContent = 'Админ'; }
   } else if (on) {
     bg.className = 'sys-badge warn'; bg.textContent = 'Перезапусти';
     $('admText').textContent = 'Перезапусти PhoneDeck для прав';
+    if (meta) { meta.className = 'acc-pill warn'; meta.textContent = 'Перезапусти'; }
   } else {
     bg.className = 'sys-badge'; bg.textContent = 'Обычный';
     $('admText').textContent = 'Нужно для игр от администратора';
+    if (meta) { meta.className = 'acc-pill'; meta.textContent = 'Обычный'; }
   }
 }
 const toggleAdmin = async () => {
